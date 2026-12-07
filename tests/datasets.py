@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import http.client
+import hashlib
 import io
 import json
 import math
@@ -98,7 +99,7 @@ class HttpFile(io.RawIOBase):
         lo, hi = self._buf_start, self._buf_start + len(self._buf)
         if not (lo <= self.pos and self.pos + n <= hi):
             sequential = self.pos == self._last_end
-            want = max(n, (4 << 20) if sequential else (64 << 10))
+            want = max(n, (8 << 20) if sequential else (2 << 20))  # few big reads: each request costs seconds
             end = min(self.size, self.pos + want)
             for attempt in range(4):  # hosts occasionally cut a range short
                 try:
@@ -124,8 +125,28 @@ class HttpFile(io.RawIOBase):
         return len(d)
 
 
+WHOLE_FILE_MAX = 200 << 20   # smaller archives: one streamed download beats many slow Range requests
+
+
 def remote_zip(url: str) -> zipfile.ZipFile:
-    return zipfile.ZipFile(HttpFile(url))
+    """Small archives are downloaded whole (Zenodo serves ~0.8 MB/s per stream but takes 2-14 s per
+    request); big ones are read member by member with Range requests."""
+    f = HttpFile(url)
+    if f.size > WHOLE_FILE_MAX:
+        return zipfile.ZipFile(f)
+    cache = DATA / "_zips" / (hashlib.sha1(url.encode()).hexdigest()[:16] + ".zip")
+    if not (cache.exists() and cache.stat().st_size == f.size):
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(".part")
+        with _open(f.url) as r, open(tmp, "wb") as out:
+            got = 0
+            while chunk := r.read(1 << 20):
+                out.write(chunk)
+                got += len(chunk)
+                if got % (16 << 20) < (1 << 20):
+                    print(f"  … {got >> 20}/{f.size >> 20} MB {cache.name}", flush=True)
+        tmp.rename(cache)
+    return zipfile.ZipFile(cache)
 
 
 def _norm(s: str) -> str:
