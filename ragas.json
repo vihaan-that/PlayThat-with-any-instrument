@@ -342,20 +342,22 @@
   "arohana": [
    "S",
    "R2",
-   "G3",
    "M1",
-   "P",
-   "N2"
+   "D2",
+   "N3",
+   "G3",
+   "P"
   ],
   "avarohana": [
    "S",
-   "N2",
+   "N3",
+   "D2",
    "P",
    "M1",
    "G3",
    "R2"
   ],
-  "source": "UNSURE: written from memory, not verified against a textbook; verify with a teacher"
+  "source": "Wikipedia 'Kathanakuthuhalam' (janya of 29 Dheerasankarabharanam; vakra arohana); raga of Raghuvamsa Sudha (Patnam Subramania Iyer)"
  },
  {
   "name": "Sri",
