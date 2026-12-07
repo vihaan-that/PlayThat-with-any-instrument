@@ -239,6 +239,9 @@
 
   function arrangement(res, opts) {
     opts = opts || {};
+    // One cover engine: when arrange.js is loaded it owns the arrangement (legacy LH styles included).
+    const A = globalThis.Arrange;
+    if (A && typeof A.cover === "function") return A.cover(res, opts).notes;
     const tr = opts.transpose || 0;
     let r = normalizeResult(res);
     if (opts.chordEdits && Object.keys(opts.chordEdits).length) r = applyOverrides(r, { chords: opts.chordEdits });
