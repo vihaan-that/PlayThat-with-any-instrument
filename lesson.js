@@ -24,13 +24,15 @@
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   // ------------------------------------------------------------------ lectures
-  // Open Yale Courses, MUSI 112 (Craig Wright). Titles describe the topic of the unit.
+  // Open Yale Courses, MUSI 112 (Craig Wright). Official lecture titles; L5 is not confirmed.
   const LECTURE_TOPICS = {
-    2: "Instruments and sound colour", 3: "Rhythm: the basics", 4: "Rhythm: meter", 5: "Melody: the basics",
-    6: "Melody: phrases and scales", 7: "Harmony", 8: "Bass patterns", 9: "Form and repetition", 10: "Form: sections",
-    11: "Form: variation", 14: "Ostinato and review",
+    2: "Introduction to Instruments and Musical Genres", 3: "Rhythm: Fundamentals", 4: "Rhythm: Jazz, Pop and Classical",
+    5: "Melody: Notes, Scales, Nature's Way", 6: "Melody: Mozart and Wagner", 7: "Harmony: Chords and How to Build Them",
+    8: "Bass Patterns: Blues and Rock", 9: "Sonata-Allegro Form: Mozart and Beethoven", 10: "Sonata-Allegro and Theme and Variations",
+    11: "Form: Rondo, Sonata-Allegro and Theme and Variations (cont.)",
+    14: "Ostinato Form in the Music of Purcell, Pachelbel, Elton John and Vitamin C", 23: "Review of Musical Style",
   };
-  const lecture = (n, title) => ({ n, title: title || LECTURE_TOPICS[n] || `Lecture ${n}`, url: `https://oyc.yale.edu/music/musi-112/lecture-${n}` });
+  const lecture = (n) => ({ n, title: LECTURE_TOPICS[n] || `Lecture ${n}`, url: `https://oyc.yale.edu/music/musi-112/lecture-${n}`, verified: n !== 5 });
 
   // ------------------------------------------------------------------ conducting data (pure data for the UI)
   const P = {
@@ -63,16 +65,19 @@
   const act = (beat, action, count) => (count ? { beat, action, count } : { beat, action });
   const KRIYA = {
     Adi: {
-      name: "Adi", beats: 8, text: "Clap, then count three fingers, clap, wave, clap, wave.",
-      kriya: [act(1, "clap"), act(2, "finger", 1), act(3, "finger", 2), act(4, "finger", 3), act(5, "clap"), act(6, "wave"), act(7, "clap"), act(8, "wave")],
+      name: "Adi", beats: 8, source: "Standard Carnatic teaching: clap, little, ring and middle finger, clap, wave, clap, wave.",
+      text: "Clap, then the little finger, ring finger and middle finger, clap, wave, clap, wave.",
+      kriya: [act(1, "clap"), { ...act(2, "finger", 1), finger: "little" }, { ...act(3, "finger", 2), finger: "ring" }, { ...act(4, "finger", 3), finger: "middle" }, act(5, "clap"), act(6, "wave"), act(7, "clap"), act(8, "wave")],
     },
     Rupaka: {
-      name: "Rupaka", beats: 6, text: "Clap, wave, then clap and count three fingers.",
-      kriya: [act(1, "clap"), act(2, "wave"), act(3, "clap"), act(4, "finger", 1), act(5, "finger", 2), act(6, "finger", 3)],
+      name: "Rupaka", beats: 3, source: "Coordinator-supplied from sources: three counts, clap, clap, wave.",
+      text: "Three counts: clap, clap, wave.",
+      kriya: [act(1, "clap"), act(2, "clap"), act(3, "wave")],
     },
     "Misra Chapu": {
-      name: "Misra Chapu", beats: 7, text: "Seven beats in 3+2+2: clap on 1, wave on 4, clap on 6, and count the beats in between.",
-      kriya: [act(1, "clap"), act(2, "count"), act(3, "count"), act(4, "wave"), act(5, "count"), act(6, "clap"), act(7, "count")],
+      name: "Misra Chapu", beats: 7, source: "Coordinator-supplied from sources: 7 counts grouped 3+2+2, claps on counts 1, 4 and 6, the others silent.",
+      text: "Seven counts in 3+2+2: clap on 1, 4 and 6. The other counts are silent.",
+      kriya: [act(1, "clap"), act(2, "silent"), act(3, "silent"), act(4, "clap"), act(5, "silent"), act(6, "clap"), act(7, "silent")],
     },
   };
   const kriya = (name) => KRIYA[Object.keys(KRIYA).find((k) => k.toLowerCase() === String(name || "").toLowerCase())] || null;
@@ -516,13 +521,11 @@
   // ------------------------------------------------------------------ units
   const WESTERN_ORDER = ["instruments", "rhythm", "melody", "harmony", "bass", "form", "texture", "review"];
   const INDIAN_ORDER = ["instruments", "sruti", "tala", "raga", "melody", "form", "review"];
-  // Browser step list for the Indian classical lesson (task 11b).
-  const INDIAN_STEPS = ["sruti", "raga", "tala", "melody", "form"];
 
   const LECT = {
     instruments: lecture(2), rhythm: lecture(3), melody: lecture(5), harmony: lecture(7), bass: lecture(8),
-    form: lecture(9), texture: lecture(11), review: lecture(14),
-    sruti: lecture(5, "Pitch and the home note"), tala: lecture(3, "Rhythm: counting a cycle"), raga: lecture(6, "Melody: scales and phrases"),
+    form: lecture(9), texture: lecture(4), review: lecture(23),
+    sruti: lecture(5), tala: lecture(3), raga: lecture(6),
   };
   const TITLES = {
     instruments: "Instruments and sound colour", rhythm: "Rhythm: beat and meter", melody: "Melody", harmony: "Harmony: the bass moves, the chords follow",
@@ -754,14 +757,9 @@
       return { id, title: TITLES[id], lecture: LECT[id], html: u.html, listen: u.listen, exercises: ex.filter((e) => kinds.includes(e.kind)), play: u.play, ...(u.kriya !== undefined ? { kriya: u.kriya } : {}) };
     });
   }
-  // Step ids for the browser lesson (task 11b): Indian classical gets sruti, raga, tala, melody, form.
-  function steps(res) {
-    const r = prep(res);
-    return styleOf(r) === "indian-classical" ? [...INDIAN_STEPS] : [...WESTERN_ORDER];
-  }
 
   globalThis.Lesson = {
-    guide, units, exercises, ostinato, compare, steps, scoreTaps, conducting, kriya,
-    CONDUCTING, KRIYA, RAGAS, WESTERN_ORDER, INDIAN_ORDER, INDIAN_STEPS, lecture,
+    guide, units, exercises, ostinato, compare, scoreTaps, conducting, kriya,
+    CONDUCTING, KRIYA, RAGAS, WESTERN_ORDER, INDIAN_ORDER, lecture,
   };
 })();

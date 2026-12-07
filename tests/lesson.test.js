@@ -79,22 +79,24 @@ Deno.test("units order and lecture links", () => {
   for (const x of u) {
     assert(/^https:\/\/oyc\.yale\.edu\/music\/musi-112\/lecture-\d+$/.test(x.lecture.url), x.lecture.url);
     const n = +x.lecture.url.split("-").pop();
-    assert(n >= 2 && n <= 14 && n === x.lecture.n);
+    assert(n >= 2 && n <= 23 && n === x.lecture.n);
     assert(typeof x.html === "string" && x.html.length > 20);
     assert(Array.isArray(x.listen) && Array.isArray(x.exercises) && x.play && x.play.kind);
   }
   const byId = Object.fromEntries(u.map((x) => [x.id, x.lecture.n]));
-  assertEquals([byId.instruments, byId.rhythm, byId.melody, byId.harmony, byId.bass], [2, 3, 5, 7, 8]);
+  assertEquals([byId.instruments, byId.rhythm, byId.melody, byId.harmony, byId.bass, byId.form, byId.texture, byId.review], [2, 3, 5, 7, 8, 9, 4, 23]);
+  const T = Object.fromEntries(u.map((x) => [x.id, x.lecture]));
+  assertEquals(T.instruments.title, "Introduction to Instruments and Musical Genres");
+  assertEquals(T.review.title, "Review of Musical Style");
+  assertEquals(T.melody.verified, false);
+  assertEquals(T.rhythm.verified, true);
   assert(u.find((x) => x.id === "harmony").html.includes("bass"));
   assert(u.find((x) => x.id === "rhythm").exercises.some((e) => e.kind === "meter"));
   const ind = L.units(styled("indian-classical"));
   assertEquals(ind.map((x) => x.id), ["instruments", "sruti", "tala", "raga", "melody", "form", "review"]);
+  assertEquals(ind.map((x) => x.id), L.INDIAN_ORDER);
+  assert(!("steps" in L));
   for (const x of ind) assert(x.lecture.url.startsWith("https://oyc.yale.edu/"));
-});
-
-Deno.test("steps for indian-classical are sruti, raga, tala, melody, form", () => {
-  assertEquals(L.steps(styled("indian-classical")), ["sruti", "raga", "tala", "melody", "form"]);
-  assertEquals(L.steps(fixture())[0], "instruments");
 });
 
 // ---------------------------------------------------------------- exercises
@@ -174,8 +176,12 @@ Deno.test("conducting data and scoring", () => {
   }
   const k = L.KRIYA.Adi.kriya.map((x) => x.action + (x.count || ""));
   assertEquals(k, ["clap", "finger1", "finger2", "finger3", "clap", "wave", "clap", "wave"]);
-  assertEquals(L.KRIYA.Rupaka.kriya.length, 6);
-  assertEquals(L.KRIYA["Misra Chapu"].kriya.length, 7);
+  assertEquals(L.KRIYA.Adi.kriya.slice(1, 4).map((x) => x.finger), ["little", "ring", "middle"]);
+  assertEquals(L.KRIYA.Rupaka.kriya.map((x) => x.action), ["clap", "clap", "wave"]);
+  const mc = L.KRIYA["Misra Chapu"];
+  assertEquals(mc.kriya.length, 7);
+  assertEquals(mc.kriya.filter((x) => x.action === "clap").map((x) => x.beat), [1, 4, 6]);
+  for (const t of Object.values(L.KRIYA)) assert(t.source && t.beats === t.kriya.length);
   assertEquals(L.kriya("adi").beats, 8);
 
   const res = fixture();
