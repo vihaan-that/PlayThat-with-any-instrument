@@ -11,3 +11,4 @@ __pycache__/
 .superpowers/
 .DS_Store
 tests/scores.json
+.claude/
