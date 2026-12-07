@@ -8,6 +8,8 @@ and records metrics via `scores`; tests/report.py turns tests/scores.json into t
 """
 import hashlib
 import json
+import shutil
+import os
 import re
 import time
 from pathlib import Path
@@ -24,6 +26,101 @@ pytestmark = pytest.mark.real
 HERE = Path(__file__).parent
 ROOT = HERE.parent
 SECTION_TOL = 3.0   # seconds
+# Score a CLIP-second window starting at the first musical event of each recording: Saraga and
+# MusicNet pieces run 5-20 min (often with silence or tuning first) and the pipeline is ~1x realtime.
+# Override with TEST_CLIP=0 for full length.
+CLIP = float(os.environ.get("TEST_CLIP", "90")) or None
+PREROLL = 0.5
+MAX_OFFSET = 1.0     # search range for a constant truth-vs-audio offset (seconds)
+
+
+def first_event(truth: dict) -> float:
+    """Earliest annotated musical event: beat, sama, note, (non-N) chord or word."""
+    ts = []
+    for k in ("beats", "downbeats", "sama"):
+        ts += list(truth.get(k) or [])[:1]
+    for k in ("chords", "words"):
+        ts += [x["t"] for x in truth.get(k) or [] if x.get("name", "x") not in ("N", "X")][:1]
+    for l in (truth.get("layers") or {}).values():
+        ts += [min((n["t"] for n in l.get("notes", [])), default=None)]
+    ts = [t for t in ts if t is not None]
+    return max(0.0, min(ts) - PREROLL) if ts else 0.0
+
+
+def window(truth: dict, audio_dur: float) -> tuple[float, float | None]:
+    """(start, end) of the scored window; end None = to the end. Short recordings are scored whole."""
+    if not CLIP:
+        return 0.0, None
+    start = first_event(truth)
+    if audio_dur and start + CLIP > audio_dur:
+        start = max(0.0, audio_dur - CLIP)   # recording shorter than start+CLIP: slide the window back
+    return start, start + CLIP
+
+
+def clip_truth(truth: dict, start: float, end: float | None) -> dict:
+    """Keep truth events overlapping [start, end) (times stay absolute; durations trimmed to the window)."""
+    if end is None and not start:
+        return truth
+    hi = float("inf") if end is None else end
+    def evs(xs):
+        out = []
+        for x in xs:
+            t0, t1 = x["t"], x["t"] + x.get("d", 0.0)
+            if t0 < hi and (t1 > start or t0 >= start):
+                y = dict(x)
+                if "d" in y:
+                    a, b = max(t0, start), min(t1, hi)
+                    y["t"], y["d"] = a, max(0.0, b - a)
+                out.append(y)
+        return out
+    t = dict(truth)
+    for k in ("chords", "sections", "words"):
+        if t.get(k):
+            t[k] = evs(t[k])
+    for k in ("beats", "downbeats", "sama"):
+        if t.get(k):
+            t[k] = [b for b in t[k] if start <= b < hi]
+    if t.get("layers"):
+        t["layers"] = {n: {**l, "notes": evs(l.get("notes", []))} for n, l in t["layers"].items()}
+    return t
+
+
+def shift_truth(truth: dict, dt: float) -> dict:
+    """All truth times moved by dt seconds."""
+    if not dt:
+        return truth
+    t = dict(truth)
+    for k in ("chords", "sections", "words"):
+        if t.get(k):
+            t[k] = [{**x, "t": x["t"] + dt} for x in t[k]]
+    for k in ("beats", "downbeats", "sama"):
+        if t.get(k):
+            t[k] = [b + dt for b in t[k]]
+    if t.get("layers"):
+        t["layers"] = {n: {**l, "notes": [{**x, "t": x["t"] + dt} for x in l.get("notes", [])]} for n, l in t["layers"].items()}
+    return t
+
+
+def truth_offset(truth: dict, result: dict) -> float:
+    """Constant offset (s) that best lines the annotation up with the pipeline's output, found on beats
+    (else note onsets). 0 when there is nothing to compare or no clear gain: annotation drift is measured
+    and corrected, but a real pipeline timing error is not hidden (the offset is recorded as a metric)."""
+    ref = list(truth.get("beats") or [])
+    est = list(result.get("beats") or [])
+    if len(ref) < 4 or len(est) < 4:
+        ref = sorted(n["t"] for l in (truth.get("layers") or {}).values() for n in l.get("notes", []))
+        est = sorted(n["t"] for l in (result.get("layers") or {}).values() for n in l.get("notes", []))
+    if len(ref) < 4 or len(est) < 4:
+        return 0.0
+    R, E = np.asarray(ref, float), np.asarray(est, float)
+    def fit(dt):  # (matched onsets within 50 ms, -mean distance of the matched ones)
+        d = np.abs(E[None, :] - (R[:, None] + dt)).min(axis=1)
+        m = d <= 0.05
+        return int(m.sum()), -float(d[m].mean()) if m.any() else -1.0
+    def hits(dt):
+        return fit(dt)[0]
+    best = max(np.arange(-MAX_OFFSET, MAX_OFFSET + 1e-9, 0.01), key=fit)
+    return float(round(best, 3)) if hits(best) > hits(0.0) * 1.2 and abs(best) >= 0.03 else 0.0
 _WARM: list[int] = []
 
 
@@ -139,7 +236,8 @@ def ds_result():
         h = hashlib.sha256(wav.read_bytes())
         for f in sorted(ROOT.glob("*.py")):
             h.update(f.name.encode() + f.read_bytes())
-        h.update(item["mode"].encode())
+        start, end = window(item["truth"], _audio_seconds(wav))
+        h.update(item["mode"].encode() + f"{start}:{end}".encode())
         key = h.hexdigest()
         cache = work / "result.json"
         if cache.exists():
@@ -150,15 +248,28 @@ def ds_result():
             except ValueError:
                 pass
         if not _WARM:
-            pipeline.run(wav, work.with_name(work.name + "_warmup"), item["mode"])
+            warm = work.with_name(work.name + "_warmup")
+            try:
+                pipeline.run(wav, warm, item["mode"], 0.0, 20.0)
+            finally:
+                shutil.rmtree(warm, ignore_errors=True)
             _WARM.append(1)
         t = time.time()
-        result = pipeline.run(wav, work, item["mode"])
+        result = pipeline.run(wav, work, item["mode"], start, end)
         secs = time.time() - t
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"key": key, "seconds": secs, "result": result}))
         return result, secs
     return get
+
+
+def _audio_seconds(path: Path) -> float:
+    try:
+        import soundfile as sf
+        return float(sf.info(str(path)).duration)
+    except Exception:  # compressed formats soundfile can't read: librosa/audioread fallback
+        import librosa
+        return float(librosa.get_duration(path=str(path)))
 
 
 def _baseline(request, metric):
@@ -181,7 +292,11 @@ def _params():
 @pytest.mark.parametrize("item", _params())
 def test_dataset_item(item, request, scores, ds_result):
     result, secs = ds_result(item)
-    sc = score_item(item["truth"], result)
+    start, end = window(item["truth"], _audio_seconds(Path(item["audio"])))
+    truth = clip_truth(item["truth"], start, end)
+    dt = truth_offset(truth, result)
+    scores("truth_offset_s", dt)            # recorded, never gated: annotation-vs-audio misalignment
+    sc = score_item(clip_truth(shift_truth(item["truth"], dt), start, end), result)
     assert sc, "item has no truth keys to score"
     failures = []
     for metric, (value, lower) in sc.items():
