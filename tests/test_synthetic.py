@@ -1,6 +1,7 @@
 """Synthetic songs with exact answers; asserts are relative to tests/baseline.json."""
 import hashlib
 import json
+import shutil
 import time
 from pathlib import Path
 
@@ -49,7 +50,11 @@ def pipeline_result():
             except ValueError:
                 pass
         if not _WARM:  # untimed warm-up so the first timed song doesn't pay model loading
-            pipeline.run(wav, work.with_name(work.name + "_warmup"), "song")
+            warm = work.with_name(work.name + "_warmup")
+            try:
+                pipeline.run(wav, warm, "song")
+            finally:
+                shutil.rmtree(warm, ignore_errors=True)
             _WARM.append(1)
         t = time.time()
         result = pipeline.run(wav, work, "song")
