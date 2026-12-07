@@ -1,0 +1,617 @@
+[
+ {
+  "name": "Sankarabharanam",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M1",
+   "P",
+   "D2",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 29, same as Western major"
+ },
+ {
+  "name": "Kalyani",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M2",
+   "P",
+   "D2",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "P",
+   "M2",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 65, Lydian"
+ },
+ {
+  "name": "Kharaharapriya",
+  "arohana": [
+   "S",
+   "R2",
+   "G2",
+   "M1",
+   "P",
+   "D2",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 22, Dorian"
+ },
+ {
+  "name": "Harikambhoji",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M1",
+   "P",
+   "D2",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 28, Mixolydian"
+ },
+ {
+  "name": "Natabhairavi",
+  "arohana": [
+   "S",
+   "R2",
+   "G2",
+   "M1",
+   "P",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 20, natural minor"
+ },
+ {
+  "name": "Todi",
+  "arohana": [
+   "S",
+   "R1",
+   "G2",
+   "M1",
+   "P",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "P",
+   "M1",
+   "G2",
+   "R1"
+  ],
+  "source": "Standard Carnatic textbook scale; Hanumatodi, melakarta 8"
+ },
+ {
+  "name": "Mayamalavagowla",
+  "arohana": [
+   "S",
+   "R1",
+   "G3",
+   "M1",
+   "P",
+   "D1",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D1",
+   "P",
+   "M1",
+   "G3",
+   "R1"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 15, double harmonic"
+ },
+ {
+  "name": "Charukesi",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M1",
+   "P",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 26"
+ },
+ {
+  "name": "Shanmukhapriya",
+  "arohana": [
+   "S",
+   "R2",
+   "G2",
+   "M2",
+   "P",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "P",
+   "M2",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 56"
+ },
+ {
+  "name": "Keeravani",
+  "arohana": [
+   "S",
+   "R2",
+   "G2",
+   "M1",
+   "P",
+   "D1",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D1",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 21, harmonic minor"
+ },
+ {
+  "name": "Chakravakam",
+  "arohana": [
+   "S",
+   "R1",
+   "G3",
+   "M1",
+   "P",
+   "D2",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R1"
+  ],
+  "source": "Standard Carnatic textbook scale; melakarta 16"
+ },
+ {
+  "name": "Bhairavi",
+  "arohana": [
+   "S",
+   "R2",
+   "G2",
+   "M1",
+   "P",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; pitch set of Natabhairavi (Carnatic Bhairavi also uses R1 and D2 in places; simplified)"
+ },
+ {
+  "name": "Mohanam",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "D2",
+   "P",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; major pentatonic"
+ },
+ {
+  "name": "Hamsadhwani",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "P",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "P",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Sankarabharanam"
+ },
+ {
+  "name": "Hindolam",
+  "arohana": [
+   "S",
+   "G2",
+   "M1",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "M1",
+   "G2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Natabhairavi"
+ },
+ {
+  "name": "Abheri",
+  "arohana": [
+   "S",
+   "G2",
+   "M1",
+   "P",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Kharaharapriya (avarohana adds D2 and R2)"
+ },
+ {
+  "name": "Kadanakutuhalam",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M1",
+   "P",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "UNSURE: written from memory, not verified against a textbook; verify with a teacher"
+ },
+ {
+  "name": "Sri",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "P",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "P",
+   "M1",
+   "R2",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Kharaharapriya (G2 appears only in avarohana)"
+ },
+ {
+  "name": "Madhyamavati",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "P",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "P",
+   "M1",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Kharaharapriya"
+ },
+ {
+  "name": "Shuddha Saveri",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "D2",
+   "P",
+   "M1",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Sankarabharanam"
+ },
+ {
+  "name": "Durga",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "D2",
+   "P",
+   "M1",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; same pitch set as Shuddha Saveri in Carnatic usage"
+ },
+ {
+  "name": "Arabhi",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Sankarabharanam"
+ },
+ {
+  "name": "Bilahari",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Sankarabharanam"
+ },
+ {
+  "name": "Kambhoji",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M1",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Harikambhoji"
+ },
+ {
+  "name": "Begada",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M1",
+   "P",
+   "D2",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Sankarabharanam (vakra phrases simplified)"
+ },
+ {
+  "name": "Anandabhairavi",
+  "arohana": [
+   "S",
+   "G2",
+   "R2",
+   "M1",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; N2/D2 usage simplified"
+ },
+ {
+  "name": "Saveri",
+  "arohana": [
+   "S",
+   "R1",
+   "M1",
+   "P",
+   "D1"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "P",
+   "M1",
+   "G3",
+   "R1"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Mayamalavagowla (N2 and G3 in avarohana)"
+ },
+ {
+  "name": "Vasantha",
+  "arohana": [
+   "S",
+   "M1",
+   "G3",
+   "M1",
+   "D1",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D1",
+   "M1",
+   "G3",
+   "R1"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Mayamalavagowla"
+ },
+ {
+  "name": "Sahana",
+  "arohana": [
+   "S",
+   "R2",
+   "G2",
+   "M1",
+   "P",
+   "D2",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "P",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Kharaharapriya (vakra phrases simplified)"
+ },
+ {
+  "name": "Revati",
+  "arohana": [
+   "S",
+   "R1",
+   "M1",
+   "P",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "P",
+   "M1",
+   "R1"
+  ],
+  "source": "Standard Carnatic textbook scale; janya of Natabhairavi"
+ }
+]
