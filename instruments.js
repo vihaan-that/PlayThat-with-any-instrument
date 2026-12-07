@@ -347,35 +347,27 @@
     return best ? best.total : 0;
   }
 
-  // keyboard: Arrange.cover per level, plus thinner texture variants, clamped to the range
-  function leadOnly(notes) {
-    if (notes.some((n) => n.role === "melody")) return notes.filter((n) => n.role === "melody");
-    const rh = notes.filter((n) => n.h !== "l");
-    const top = new Map();
-    for (const n of rh) { const k = n.t.toFixed(2); if (!top.has(k) || n.p > top.get(k).p) top.set(k, n); }
-    return [...top.values()];
-  }
-  const VARIANTS = {
-    full: (a) => a,
-    rh: (a) => a.filter((n) => n.h !== "l"),
-    lead: leadOnly,
-    // harder: every note doubled an octave away (right hand up, left hand down)
-    octaves: (a) => [...a, ...a.map((n) => ({ ...n, p: n.p + (n.h === "l" ? -12 : 12), doubled: true }))],
-  };
+  // keyboard: real Arrange options only (levels 1-3, romantic-jazz at 2/3, arc), clamped to the range.
+  // Candidates that fail Arrange.check are dropped; the slider picks the closest measured score.
+  const KEY_OPTIONS = [
+    { name: "level1", o: { level: 1 } }, { name: "level2", o: { level: 2 } }, { name: "level3", o: { level: 3 } },
+    { name: "romantic-jazz2", o: { style: "romantic-jazz", level: 2 } },
+    { name: "romantic-jazz3", o: { style: "romantic-jazz", level: 3 } },
+    { name: "arc", o: { arc: true } },
+  ];
   function keyboardCandidates(res, opts) {
     const o = opts || {}, range = o.range || profiles.keyboard.range, total = (o.shift || 0) + 12 * (o.octave || 0);
-    const out = [], seen = new Set();
-    for (const level of [1, 2, 3]) {
-      const base = globalThis.Arrange.cover(res, { ...o, level });
-      for (const [variant, f] of Object.entries(VARIANTS)) {
-        const notes = moveNotes(f(base.notes), total, range);
-        if (!notes.length) continue;
-        const score = DF().score(notes, "keyboard").score;
-        const key = score + "/" + notes.length;
-        if (seen.has(key)) continue;   // same texture reached twice
-        seen.add(key);
-        out.push({ level, variant, score, notes, sectionStyles: base.sectionStyles });
-      }
+    const A = globalThis.Arrange, out = [], seen = new Set();
+    for (const { name, o: ao } of KEY_OPTIONS) {
+      const base = A.cover(res, { ...o, ...ao });
+      if (A.check && !A.check(base.notes, { level: ao.level || base.level || 2 }).playable) continue;
+      const notes = moveNotes(base.notes, total, range);
+      if (!notes.length) continue;
+      const score = DF().score(notes, "keyboard").score;
+      const key = score + "/" + notes.length;
+      if (seen.has(key)) continue;   // same texture reached twice
+      seen.add(key);
+      out.push({ level: ao.level || base.level || 2, variant: name, score, notes, sectionStyles: base.sectionStyles });
     }
     return out;
   }
