@@ -79,8 +79,9 @@ def _third_is_absent(c: np.ndarray, r: int) -> bool:
     return third < POWER_THIRD_RATIO * (c[r] + c[(r + 7) % 12]) / 2
 
 
-def apply_power_chord(name: str, chroma: np.ndarray) -> str:
-    """Turn a plain major/minor triad into `<root>5` when the chroma shows no third."""
+def apply_power_chord(name: str, chroma: np.ndarray, mix_chroma: np.ndarray | None = None) -> str:
+    """Turn a plain major/minor triad into `<root>5` when the third is weak in the guitar/other
+    stem chroma AND (if given) in the full-mix chroma."""
     if name == "N":
         return name
     root, qual, _ = _split_name(name)
@@ -88,6 +89,8 @@ def apply_power_chord(name: str, chroma: np.ndarray) -> str:
         return name
     c = np.asarray(chroma, dtype=float)
     if c[root] <= 0 or c[(root + 7) % 12] <= 0.2 * c[root] or not _third_is_absent(c, root):
+        return name
+    if mix_chroma is not None and not _third_is_absent(np.asarray(mix_chroma, dtype=float), root):
         return name
     return NAMES[root] + "5"
 
@@ -286,7 +289,7 @@ def recognise(mix, stems, beats, downbeats=None) -> list[dict]:
         t0, t1 = float(times[i]), float(times[j + 1])
         if name != "N":
             seg_g = np.median(gtr_ch[:, i:j + 1], axis=1)
-            name = apply_power_chord(name, seg_g)
+            name = apply_power_chord(name, seg_g, np.median(mix_ch[:, i:j + 1], axis=1))
             name = slash_bass(name, bass_pc[i:j + 1])
         conf = (float(np.mean(conf_src[i:j + 1])) if conf_src is not None
                 else _template_conf(name.split("/")[0], np.median(mix_ch[:, i:j + 1], axis=1)))
@@ -298,4 +301,7 @@ def recognise(mix, stems, beats, downbeats=None) -> list[dict]:
         else:
             out.append(c)
         i = j + 1
+    beat = float(np.median(np.diff(times))) if len(times) > 1 else 0.5
+    if len(out) > 1 and out[-1]["name"] == "N" and out[-1]["d"] < 2 * beat:
+        out.pop()  # trailing silence shorter than two beats (song-end tail)
     return out

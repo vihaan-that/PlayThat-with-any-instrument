@@ -32,6 +32,17 @@ def test_power_chord_rule_on_named_chord():
     assert chords.apply_power_chord("Cmaj7", chroma) == "Cmaj7"  # only plain triads
 
 
+def test_power_chord_needs_weak_third_in_mix_too():
+    stem = np.zeros(12)
+    stem[5] = 1.0   # F
+    stem[0] = 0.9   # C (5th), no A/Ab in the stem
+    mix = stem.copy()
+    mix[9] = 0.6    # clear major 3rd in the full mix
+    assert chords.apply_power_chord("F", stem, mix) == "F"
+    mix[9] = 0.05
+    assert chords.apply_power_chord("F", stem, mix) == "F5"
+
+
 def test_slash_bass():
     # C chord over an E bass for every beat
     assert chords.slash_bass("C", [PC["E"]] * 4) == "C/E"
