@@ -60,18 +60,24 @@ def _get(url: str) -> bytes:
         return r.read()
 
 
-def _size(url: str) -> int:
-    """Total size in bytes from a 1-byte range request (HEAD is not honoured by every host)."""
+def _probe(url: str) -> tuple[int, str]:
+    """(total size, final URL after redirects) from a 1-byte range request (HEAD isn't honoured everywhere).
+    Later range reads go straight to the final URL: Zenodo's /record/ links redirect, costing a round trip each."""
     with _open(url, 0, 0) as r:
         cr = r.headers.get("Content-Range")
-        return int(cr.split("/")[1]) if cr else int(r.headers["Content-Length"])
+        return (int(cr.split("/")[1]) if cr else int(r.headers["Content-Length"])), r.geturl()
+
+
+def _size(url: str) -> int:
+    return _probe(url)[0]
 
 
 class HttpFile(io.RawIOBase):
     """Read-only seekable file over HTTP Range requests (enough for zipfile)."""
 
     def __init__(self, url: str):
-        self.url, self.size, self.pos = url, _size(url), 0
+        self.size, self.url = _probe(url)
+        self.pos = 0
         self.fetched = 0
         self._buf_start, self._buf = 0, b""
         self._last_end = -1
@@ -104,6 +110,8 @@ class HttpFile(io.RawIOBase):
                         raise
             self._buf_start = self.pos
             self.fetched += len(self._buf)
+            if self.fetched >> 24 != (self.fetched - len(self._buf)) >> 24:  # progress every 16 MB
+                print(f"  … {self.fetched >> 20} MB fetched from {self.url.rsplit('/', 1)[-1][:40]}", flush=True)
         i = self.pos - self._buf_start
         out = self._buf[i:i + n]
         self.pos += len(out)

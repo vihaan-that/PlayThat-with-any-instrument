@@ -230,6 +230,7 @@ def fake_http(monkeypatch, blobs: dict[str, bytes]):
 
     monkeypatch.setattr(ds, "_open", _open)
     monkeypatch.setattr(ds, "_size", lambda url: len(blobs[url]))
+    monkeypatch.setattr(ds, "_probe", lambda url: (len(blobs[url]), url))
     return calls
 
 
