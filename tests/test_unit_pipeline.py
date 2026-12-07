@@ -83,3 +83,19 @@ def test_snap_chords_moves_to_onset_within_0_6s():
     assert [c["t"] for c in out] == [0.0, 2.0]
     # no notes: returned unchanged
     assert pipeline.snap_chords(chords, []) == chords
+
+
+def test_harte_notation():
+    from tests.metrics import parse_chord
+    pairs = [("C:maj", "C"), ("C:min", "Cm"), ("A:min7", "Am7"), ("G:7", "G7"), ("C:maj7", "Cmaj7"),
+             ("G:sus4", "Gsus4"), ("E:5", "E5"), ("C:maj/3", "C/E")]
+    for h, short in pairs:
+        assert parse_chord(h)[:2] == parse_chord(short)[:2], h
+    assert parse_chord("N") is None and parse_chord("X") is None
+    assert roman("A:min", "C:major".replace(":", " ")) == "vi"
+
+
+def test_chord_accuracy_partial_ignores_n():
+    ref = [{"t": 0, "d": 1, "name": "C"}, {"t": 1, "d": 1, "name": "N"}, {"t": 2, "d": 1, "name": "Am"}]
+    est = [{"t": 0, "d": 1, "name": "C"}, {"t": 1, "d": 1, "name": "G"}, {"t": 2, "d": 1, "name": "F"}]
+    assert chord_accuracy(ref, est) == pytest.approx(0.5)

@@ -17,8 +17,6 @@ def pytest_addoption(parser):
 def pytest_configure(config):
     global _UPDATE_BASELINE
     _UPDATE_BASELINE = config.getoption("--update-baseline")
-    for m in ("unit", "synthetic", "real", "dataset"):
-        config.addinivalue_line("markers", f"{m}: {m} tests")
 
 
 @pytest.fixture
@@ -33,6 +31,12 @@ def pytest_sessionfinish(session, exitstatus):
     if not _RECORDED:
         return
     (HERE / "scores.json").write_text(json.dumps(_RECORDED, indent=2))
-    if _UPDATE_BASELINE:
-        base = {f"{r['test']}::{r['metric']}": r["value"] for r in _RECORDED}
-        (HERE / "baseline.json").write_text(json.dumps(base, indent=2, sort_keys=True))
+    if _UPDATE_BASELINE and exitstatus == 0:  # merge into existing baseline; never on failures
+        path = HERE / "baseline.json"
+        try:
+            base = json.loads(path.read_text())
+        except (OSError, ValueError):
+            base = {}
+        for r in _RECORDED:
+            base.setdefault(r["test"], {})[r["metric"]] = r["value"]
+        path.write_text(json.dumps(base, indent=2, sort_keys=True))

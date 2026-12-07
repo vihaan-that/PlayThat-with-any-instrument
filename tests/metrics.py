@@ -50,14 +50,25 @@ def coverage_of(notes, active_windows: list[tuple[float, float]]) -> float:
 
 
 # ---------------------------------------------------------------- chords
-_CHORD_RE = re.compile(r"^([A-G][#b]?)(.*?)(?:/([A-G][#b]?))?$")
+_CHORD_RE = re.compile(r"^([A-G][#b]?)(.*?)(?:/[^/]+)?$")
+
+
+_HARTE = {"maj": "", "min": "m", "min7": "m7", "maj7": "maj7", "hdim7": "m7b5", "min6": "m6",
+          "maj6": "6", "min9": "m9", "maj9": "maj9"}
 
 
 def parse_chord(name: str):
     """-> (root pitch class 0-11, kind, extension) or None for "N"/unparseable.
 
     kind is one of maj, min, dim, sus, pow; extension is what follows (e.g. "7", "maj7", "sus4")."""
-    m = _CHORD_RE.match(name.strip())
+    name = name.strip()
+    if name in ("N", "X", ""):
+        return None
+    if ":" in name:  # Harte notation: root:quality[/bass-interval]
+        root, q = name.split(":", 1)
+        q = q.split("/")[0]
+        name = root + _HARTE.get(q, q)
+    m = _CHORD_RE.match(name)
     if not m:
         return None
     root, s = pitch_class_to_semitone(m.group(1)), m.group(2)
