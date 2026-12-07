@@ -1,0 +1,29 @@
+{
+  "tests/test_synthetic.py::test_synthetic_song[minor_A_4_4]": {
+    "bass_note_f1": 0.37288135593220334,
+    "beat_f": 0.9948186528497409,
+    "chord_accuracy": 1.0,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "seconds_per_audio_minute": 81.66779607534409,
+    "section_boundary_hit": 0.0
+  },
+  "tests/test_synthetic.py::test_synthetic_song[pop_C_4_4]": {
+    "bass_note_f1": 0.37288135593220334,
+    "beat_f": 0.9948186528497409,
+    "chord_accuracy": 1.0,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "seconds_per_audio_minute": 52.849031239747994,
+    "section_boundary_hit": 0.0
+  },
+  "tests/test_synthetic.py::test_synthetic_song[waltz_G_3_4]": {
+    "bass_note_f1": 0.46808510638297873,
+    "beat_f": 1.0,
+    "chord_accuracy": 1.0,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "seconds_per_audio_minute": 49.703651666641235,
+    "section_boundary_hit": 0.0
+  }
+}
