@@ -9,9 +9,10 @@ and records metrics via `scores`; tests/report.py turns tests/scores.json into t
 import hashlib
 import json
 import shutil
+import subprocess
+import sys
 import os
 import re
-import threading
 import time
 from pathlib import Path
 
@@ -123,7 +124,6 @@ def truth_offset(truth: dict, result: dict) -> float:
         return fit(dt)[0]
     best = max(np.arange(-MAX_OFFSET, MAX_OFFSET + 1e-9, 0.01), key=fit)
     return float(round(best, 3)) if hits(best) > hits(0.0) * 1.2 and abs(best) >= 0.03 else 0.0
-_WARM: list[int] = []
 
 
 # ------------------------------------------------------------------ scoring (pure; unit-tested in test_datasets_unit.py)
@@ -251,46 +251,24 @@ def ds_result():
                     return c["result"], c["seconds"]
             except ValueError:
                 pass
-        if not _WARM:
-            # warm the models on a short, simple clip (a note-dense item would make the warm-up itself crawl)
-            simple = HERE / "data" / "synth" / "pop_C_4_4.wav"
-            src = simple if simple.exists() else wav
-            warm = work.with_name(work.name + "_warmup")
-            try:
-                pipeline.run(src, warm, "song" if src == simple else item["mode"], 0.0, 15.0)
-            finally:
-                shutil.rmtree(warm, ignore_errors=True)
-            _WARM.append(1)
         cache.parent.mkdir(parents=True, exist_ok=True)
-        ctl = pipeline.Control()
-        timer = threading.Timer(ITEM_TIMEOUT, ctl.cancel)   # pipeline stops at its next checkpoint
+        out = work.with_name(work.name + "_run.json")
+        cmd = [sys.executable, "-m", "tests.run_item", str(wav), str(work), item["mode"],
+               str(start), "-" if end is None else str(end), str(out)]
         t = time.time()
-        timer.start()
         try:
-            result = pipeline.run(wav, work, item["mode"], start, end, control=ctl)
-        except pipeline.Cancelled:
+            proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=ITEM_TIMEOUT)
+        except subprocess.TimeoutExpired:   # the child is killed; its GPU memory goes with it
             cache.write_text(json.dumps({"key": key, "timed_out": True, "seconds": time.time() - t}))
-            pytest.skip(f"timed out after {ITEM_TIMEOUT:.0f} s (note-dense audio or memory pressure)")
-        finally:
-            timer.cancel()
-            _release_memory()
-        secs = time.time() - t
+            pytest.skip(f"timed out after {ITEM_TIMEOUT:.0f} s (note-dense audio)")
+        if proc.returncode != 0:
+            raise RuntimeError(f"pipeline failed for {wav.name}: {(proc.stderr or '').strip().splitlines()[-1:]}")
+        run = json.loads(out.read_text())
+        out.unlink(missing_ok=True)
+        result, secs = run["result"], run["seconds"]
         cache.write_text(json.dumps({"key": key, "seconds": secs, "result": result}))
         return result, secs
     return get
-
-
-def _release_memory():
-    """Return GPU/allocator memory between items: on a 16 GB Mac the process otherwise grows past 8 GB
-    over note-dense songs and the whole machine swaps."""
-    import gc
-    gc.collect()
-    try:
-        import torch
-        if torch.backends.mps.is_available():
-            torch.mps.empty_cache()
-    except Exception:
-        pass
 
 
 def _audio_seconds(path: Path) -> float:
