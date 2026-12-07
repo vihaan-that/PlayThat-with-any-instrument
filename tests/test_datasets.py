@@ -259,8 +259,22 @@ def ds_result():
         secs = time.time() - t
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(json.dumps({"key": key, "seconds": secs, "result": result}))
+        _release_memory()
         return result, secs
     return get
+
+
+def _release_memory():
+    """Return GPU/allocator memory between items: on a 16 GB Mac the process otherwise grows past 8 GB
+    over note-dense songs and the whole machine swaps."""
+    import gc
+    gc.collect()
+    try:
+        import torch
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+    except Exception:
+        pass
 
 
 def _audio_seconds(path: Path) -> float:
