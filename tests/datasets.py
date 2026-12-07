@@ -499,9 +499,18 @@ def _copy(src, n=1 << 20):
         yield b
 
 
+def local_tar(url: str) -> Path:
+    """Where a fully downloaded copy of a tar.gz may sit. Big tar.gz sets (MusicNet, 11 GB) can't be
+    range-read, and a dropped stream restarts from zero, so download them first with a resumable tool:
+        curl -L -C - -o <this path> <url>"""
+    return DATA / "_tars" / (url.rstrip("/").split("/files/")[-1].split("/")[0])
+
+
 def _run_tar(job, root: Path):
     todo = {}
-    with _open(job["url"]) as r, tarfile.open(fileobj=r, mode="r|gz") as tf:
+    local = local_tar(job["url"])
+    src = open(local, "rb") if local.exists() and not local.with_suffix(local.suffix + ".part").exists() else _open(job["url"])
+    with src as r, tarfile.open(fileobj=r, mode="r|gz") as tf:
         for m in tf:
             if not m.isfile():
                 continue
