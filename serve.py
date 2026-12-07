@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Local helper for Piano Coach.
+
+  python3 serve.py            -> open http://localhost:8000
+
+* Serves piano-coach.html on localhost (browsers allow microphone access there).
+* /api/transcribe  high-quality transcription (pipeline.py: Transkun, Demucs, Basic Pitch,
+                   chord recognition). Runs in the project's .venv, which this script
+                   switches to automatically.
+* /api/fetch?url=  downloads a YouTube video with yt-dlp (pip install yt-dlp) into ./downloads/.
+                   Only download videos you have the right to use for personal practice.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import uuid
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+ROOT = Path(__file__).resolve().parent
+VENV_PY = ROOT / ".venv" / "bin" / "python"
+# Re-launch inside the project's virtual environment (where the AI models are installed)
+if VENV_PY.exists() and Path(sys.prefix).resolve() != (ROOT / ".venv").resolve():
+    os.execv(str(VENV_PY), [str(VENV_PY), __file__, *sys.argv[1:]])
+
+DOWNLOADS = ROOT / "downloads"
+JOBS_DIR = ROOT / "jobs"
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+
+try:
+    import pipeline  # noqa: E402
+    HQ_ERROR = None
+except Exception as e:  # models not installed: the page falls back to in-browser Basic Pitch
+    pipeline, HQ_ERROR = None, f"{type(e).__name__}: {e}"
+
+JOBS: dict[str, dict] = {}
+GPU_LOCK = threading.Lock()  # one heavy job at a time
+
+
+CONTROLS: dict[str, "pipeline.Control"] = {}
+PUBLIC = ("id", "name", "mode", "range", "state", "stage", "pct", "done", "error", "created", "started", "finished")
+
+
+def run_job(job_id: str, src: Path, params: dict):
+    job, ctl = JOBS[job_id], CONTROLS[job_id]
+
+    def progress(stage, pct):
+        job.update(stage=stage, pct=pct)
+        ctl.checkpoint()  # waits here while paused; raises Cancelled when cancelled
+
+    got_lock = False
+    try:
+        # wait in the queue without holding the GPU (a paused queued job lets the next one go first)
+        while True:
+            if ctl.cancelled:
+                raise pipeline.Cancelled()
+            if not ctl.paused and GPU_LOCK.acquire(timeout=0.5):
+                got_lock = True
+                break
+            if ctl.paused:
+                time.sleep(0.3)
+            else:
+                job["stage"] = "Waiting for the previous transcription to finish"
+        job.update(state="paused" if ctl.paused else "running", started=time.time())
+        job["result"] = pipeline.run(src, src.parent, params["mode"], params["start"], params["end"],
+                                     params["isolate"], progress, control=ctl)
+        job["state"] = "done"
+    except pipeline.Cancelled:
+        job.update(state="cancelled", stage="Cancelled")
+        shutil.rmtree(src.parent, ignore_errors=True)  # stems + wavs of a song are ~0.5 GB
+    except subprocess.CalledProcessError as e:
+        err = (e.stderr or b"").decode(errors="replace").strip().splitlines()
+        job.update(state="error", error=err[-1] if err else str(e))
+    except Exception as e:
+        traceback.print_exc()
+        job.update(state="error", error=f"{type(e).__name__}: {e}")
+    finally:
+        if got_lock:
+            GPU_LOCK.release()
+        job.update(done=True, finished=time.time())
+        CONTROLS.pop(job_id, None)
+        if job["state"] in ("done", "error"):  # keep results across server restarts
+            try:
+                (src.parent / "job.json").write_text(json.dumps(job))
+            except OSError:
+                pass
+
+
+def load_saved_jobs():
+    if JOBS_DIR.exists():
+        for f in JOBS_DIR.glob("*/job.json"):
+            try:
+                job = json.loads(f.read_text())
+                JOBS[job["id"]] = job
+            except (OSError, ValueError, KeyError):
+                pass
+
+
+def control_job(job_id: str, action: str) -> tuple[int, dict]:
+    job, ctl = JOBS.get(job_id), CONTROLS.get(job_id)
+    if not job:
+        return 404, {"error": "unknown job"}
+    if job["done"] or ctl is None:
+        return 409, {"error": f"job already {job['state']}"}
+    if action == "pause":
+        ctl.pause()
+        job["state"] = "paused"
+    elif action == "resume":
+        ctl.resume()
+        job["state"] = "running" if job.get("started") else "queued"
+    elif action == "cancel":
+        ctl.cancel()
+        job["stage"] = "Cancelling…"
+    else:
+        return 400, {"error": "action must be pause, resume or cancel"}
+    return 200, {k: job.get(k) for k in PUBLIC}
+
+
+def clean_old_jobs(days=3):
+    if JOBS_DIR.exists():
+        for d in JOBS_DIR.iterdir():
+            if d.is_dir() and time.time() - d.stat().st_mtime > days * 86400:
+                shutil.rmtree(d, ignore_errors=True)
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=str(ROOT), **kw)
+
+    def log_message(self, fmt, *args):  # keep the console quiet about polling
+        if "/api/job" not in (args[0] if args else ""):
+            super().log_message(fmt, *args)
+
+    def send_json(self, code, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    # ------------------------------------------------------------------ POST
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path.startswith("/api/job/"):  # /api/job/pause|resume|cancel?id=
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            return self.send_json(*control_job(q.get("id", ""), u.path.rsplit("/", 1)[1]))
+        if u.path != "/api/transcribe":
+            return self.send_json(404, {"error": "not found"})
+        if pipeline is None:
+            return self.send_json(501, {"error": f"High-quality models not installed ({HQ_ERROR})"})
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        mode = q.get("mode", "piano")
+        if mode not in ("piano", "song", "guitar"):
+            return self.send_json(400, {"error": "mode must be piano, song or guitar"})
+        try:
+            start = max(0.0, float(q.get("start") or 0))
+            end = float(q["end"]) if q.get("end") else None
+        except ValueError:
+            return self.send_json(400, {"error": "start/end must be numbers"})
+        length = int(self.headers.get("Content-Length") or 0)
+        if not length:
+            return self.send_json(400, {"error": "no file uploaded"})
+        job_id = uuid.uuid4().hex[:12]
+        work = JOBS_DIR / job_id
+        work.mkdir(parents=True)
+        ext = Path(q.get("name", "input.mp4")).suffix.lower()
+        ext = ext if ext.isascii() and 1 < len(ext) <= 6 and ext[1:].isalnum() else ".bin"
+        src = work / f"input{ext}"
+        with open(src, "wb") as f:
+            left = length
+            while left > 0:
+                chunk = self.rfile.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                f.write(chunk)
+                left -= len(chunk)
+        JOBS[job_id] = {"id": job_id, "name": q.get("name") or "video", "mode": mode, "range": [start, end],
+                        "state": "queued", "stage": "Queued", "pct": 0, "done": False, "created": time.time()}
+        CONTROLS[job_id] = pipeline.Control()
+        params = {"mode": mode, "start": start, "end": end, "isolate": q.get("isolate", "1") == "1"}
+        threading.Thread(target=run_job, args=(job_id, src, params), daemon=True).start()
+        self.send_json(202, {"job": job_id})
+
+    # ------------------------------------------------------------------ GET
+    def do_GET(self):
+        u = urlparse(self.path)
+        q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        if u.path in ("/", "/index.html"):
+            self.send_response(302)
+            self.send_header("Location", "/piano-coach.html")
+            self.end_headers()
+            return
+        if u.path == "/api/status":
+            return self.send_json(200, {"hq": pipeline is not None, "error": HQ_ERROR})
+        if u.path == "/api/jobs":  # newest first, without the (large) results
+            jobs = sorted(JOBS.values(), key=lambda j: -j["created"])
+            return self.send_json(200, {"jobs": [{k: j.get(k) for k in PUBLIC} for j in jobs]})
+        if u.path == "/api/job":
+            job = JOBS.get(q.get("id", ""))
+            return self.send_json(200, job) if job else self.send_json(404, {"error": "unknown job"})
+        if u.path == "/api/fetch":
+            return self.fetch_youtube(q.get("url", "").strip())
+        return super().do_GET()
+
+    def fetch_youtube(self, url):
+        if not url.startswith(("https://", "http://")):
+            return self.send_json(400, {"error": "Please paste a full http(s) link"})
+        venv_bin = ROOT / ".venv" / "bin"
+        # prefer the project's yt-dlp; .venv/bin also holds Deno, which yt-dlp needs for YouTube
+        ytdlp = str(venv_bin / "yt-dlp") if (venv_bin / "yt-dlp").exists() else shutil.which("yt-dlp")
+        cmd = [ytdlp] if ytdlp else [sys.executable, "-m", "yt_dlp"]
+        env = {**os.environ, "PATH": f"{venv_bin}{os.pathsep}{os.environ.get('PATH', '')}"}
+        DOWNLOADS.mkdir(exist_ok=True)
+        try:
+            out = subprocess.run(env=env, args=
+                cmd + [
+                    "--no-playlist", "--restrict-filenames",
+                    # a single mp4 file that already has audio+video: no merging needed
+                    "-f", "18/best[ext=mp4][acodec!=none][vcodec!=none]/bestaudio[ext=m4a]/best",
+                    "-o", str(DOWNLOADS / "%(id)s.%(ext)s"),
+                    "--print", "after_move:%(title)s\t%(filepath)s",
+                    "--", url,
+                ],
+                capture_output=True, text=True, timeout=600,
+            )
+        except FileNotFoundError:
+            return self.send_json(501, {"error": "yt-dlp is not installed. Run: .venv/bin/pip install yt-dlp"})
+        except subprocess.TimeoutExpired:
+            return self.send_json(504, {"error": "Download timed out"})
+        if out.returncode != 0:
+            err = (out.stderr or out.stdout).strip().splitlines()
+            msg = err[-1] if err else "download failed"
+            if "No module named yt_dlp" in msg:
+                msg = "yt-dlp is not installed. Run: uv pip install --python .venv/bin/python yt-dlp"
+            return self.send_json(502, {"error": msg})
+        title, path = out.stdout.strip().splitlines()[-1].split("\t", 1)
+        rel = Path(path).resolve().relative_to(ROOT).as_posix()
+        self.send_json(200, {"title": title, "file": "/" + rel})
+
+
+if __name__ == "__main__":
+    clean_old_jobs()
+    load_saved_jobs()
+    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    print(f"Piano Coach running at http://localhost:{PORT}  (Ctrl+C to stop)", flush=True)
+    print("High-quality transcription:", "ready" if pipeline else f"unavailable ({HQ_ERROR})", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass

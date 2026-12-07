@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piano Coach — learn piano step by step</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70;
+    --accent: #3b5bdb; --good: #2b8a3e; --bad: #c92a2a; --hl: #ffd43b; --hl2: #74c0fc;
+    --line: #e3e0d8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#16171b; --panel:#212228; --ink:#ececf1; --muted:#9a9aa5; --line:#33343c; --accent:#748ffc; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding: 18px 24px 0; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); }
+  nav { display:flex; flex-wrap:wrap; gap:6px; max-width:1100px; margin: 14px auto 0; padding: 0 24px; }
+  nav button { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:7px 14px; border-radius:999px; cursor:pointer; font-size:14px; }
+  nav button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { max-width:1100px; margin: 14px auto; padding: 0 24px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin-bottom:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .job { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 0; border-top:1px solid var(--line); font-size:13px; }
+  .job progress { width:120px; }
+  .job .btn { font-size:12px; padding:3px 9px; }
+  select, .btn { font-size:14px; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  .btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .big { font-size: 34px; font-weight: 700; letter-spacing: .5px; }
+  .muted { color: var(--muted); }
+  .good { color: var(--good); } .bad { color: var(--bad); }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--bg); border:1px solid var(--line); margin:2px; font-size:13px; }
+  ol.path li { margin: 8px 0; }
+  ol.path a { color: var(--accent); cursor:pointer; text-decoration: underline; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align: top; }
+  .section { display:none; } .section.active { display:block; }
+  #staff { display:block; margin: 6px auto; max-width: 420px; width:100%; }
+  #staff line, #staff path { stroke: var(--ink); }
+  #staff text { fill: var(--ink); }
+
+  /* keyboard */
+  #pianoWrap { position: sticky; bottom: 0; background: var(--bg); padding: 10px 24px 16px; border-top:1px solid var(--line); }
+  #piano { position:relative; height:170px; max-width:1100px; margin: 0 auto; user-select:none; touch-action:none; }
+  .key { position:absolute; top:0; border:1px solid #333; border-radius:0 0 6px 6px; cursor:pointer; display:flex; align-items:flex-end; justify-content:center; font-size:11px; padding-bottom:6px; }
+  .white { height:100%; background:#fff; color:#555; z-index:1; }
+  .black { height:62%; background:#1b1b1b; color:#ddd; z-index:2; font-size:9px; }
+  .key.hl { background: var(--hl) !important; color:#222; }
+  .key.hl2 { background: var(--hl2) !important; color:#222; }
+  .key.down { filter: brightness(0.8); }
+  .key.ok { background: #8ce99a !important; color:#222; }
+  .key.no { background: #ffa8a8 !important; color:#222; }
+  .key .lbl { pointer-events:none; }
+  .key.lh { background: #ffc078 !important; color:#222; }
+  .seccard { border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:6px 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; cursor:pointer; }
+  .seccard.sel { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .seccard .grow { flex:1; min-width:180px; }
+  input[type=number], input[type=text] { font-size:14px; padding:6px 8px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  #micMeter { display:inline-block; width:60px; height:8px; background:var(--line); border-radius:4px; overflow:hidden; vertical-align:middle; }
+  #micMeter i { display:block; height:100%; width:0; background:var(--good); }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:middle; margin:0 4px 0 10px; }
+  #pianoBar { max-width:1100px; margin:0 auto 6px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎹 Piano Coach</h1>
+  <p>Learn piano from zero: find the notes, read the staff, build scales and chords. Click the keys, use your computer keyboard, or plug in a MIDI keyboard.</p>
+</header>
+
+<nav id="tabs">
+  <button data-tab="learn" class="active">1 · Learning path</button>
+  <button data-tab="explore">2 · Explore keys</button>
+  <button data-tab="quiz">3 · Note quiz</button>
+  <button data-tab="read">4 · Sight reading</button>
+  <button data-tab="scales">5 · Scales</button>
+  <button data-tab="chords">6 · Chords</button>
+  <button data-tab="song">🎬 Song breakdown</button>
+  <button data-tab="resources">Open-source repos</button>
+</nav>
+
+<main>
+  <!-- LEARNING PATH -->
+  <section id="learn" class="section active">
+    <div class="panel">
+      <h2 style="margin-top:0">A beginner's path (about 15–20 min a day)</h2>
+      <ol class="path">
+        <li><b>Sit and set up.</b> Bench at a height where forearms are level with the keys, wrists relaxed, fingers curved as if holding a ball. Fingers are numbered <b>1 (thumb) to 5 (pinky)</b> on both hands.</li>
+        <li><b>Learn the map.</b> Black keys come in groups of 2 and 3. <b>C</b> is always the white key just left of a group of two. Practice in <a data-go="explore">Explore keys</a> with labels on, then turn them off.</li>
+        <li><b>Name any key instantly.</b> Drill in <a data-go="quiz">Note quiz</a> until your streak passes 20 with white keys, then switch to all keys.</li>
+        <li><b>Five-finger position.</b> Put right-hand thumb on middle C (C4) — fingers 1-2-3-4-5 cover C-D-E-F-G. Play up and down slowly, evenly, saying the names aloud. Then do the left hand with pinky on C3.</li>
+        <li><b>Read the staff.</b> Treble clef = right hand (lines E-G-B-D-F, spaces F-A-C-E). Bass clef = left hand (lines G-B-D-F-A, spaces A-C-E-G). Drill in <a data-go="read">Sight reading</a> — accuracy first, speed later.</li>
+        <li><b>Major scales.</b> Every major scale follows <b>W-W-H-W-W-W-H</b> (whole/half steps). Start with C, G, F in <a data-go="scales">Scales</a>. Learn the thumb-under crossing.</li>
+        <li><b>Chords.</b> A triad is root + 3rd + 5th. Major = 4+3 semitones, minor = 3+4. Learn the chords of C major and the famous <b>I–V–vi–IV</b> progression in <a data-go="chords">Chords</a>.</li>
+        <li><b>Put it together.</b> Melody in the right hand, single chord notes or triads in the left. Pick simple songs (Ode to Joy, Twinkle Twinkle, Lean on Me) and use a metronome slowly.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Daily practice template</h3>
+      <table>
+        <tr><th>Minutes</th><th>What</th></tr>
+        <tr><td>3</td><td>Warm-up: five-finger patterns, each hand, slowly</td></tr>
+        <tr><td>4</td><td>Note quiz + sight-reading drill (this app)</td></tr>
+        <tr><td>4</td><td>One scale, hands separately, then together</td></tr>
+        <tr><td>3</td><td>Chord progression in one key</td></tr>
+        <tr><td>5+</td><td>Your song — work on the hardest 2 bars, not just from the top</td></tr>
+      </table>
+      <p class="muted" style="margin-bottom:0">Your stats: <span id="stats"></span></p>
+    </div>
+  </section>
+
+  <!-- EXPLORE -->
+  <section id="explore" class="section">
+    <div class="panel">
+      <div class="big" id="exploreName">Press a key</div>
+      <div class="muted" id="exploreInfo">Tip: every C is just left of the two black keys. Middle C is C4.</div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="section">
+    <div class="panel">
+      <div class="row">
+        <label>Notes: <select id="quizSet"><option value="white">White keys only</option><option value="all">All 12 notes</option></select></label>
+        <button class="btn" id="quizSkip">Skip</button>
+      </div>
+      <p>Find this note anywhere on the keyboard:</p>
+      <div class="big" id="quizTarget">–</div>
+      <p id="quizFeedback" class="muted">&nbsp;</p>
+      <p>Streak: <b id="quizStreak">0</b> · Best: <b id="quizBest">0</b></p>
+    </div>
+  </section>
+
+  <!-- SIGHT READING -->
+  <section id="read" class="section">
+    <div class="panel">
+      <div class="row">
+        <label>Clef: <select id="readClef"><option value="treble">Treble (right hand)</option><option value="bass">Bass (left hand)</option><option value="both">Both</option></select></label>
+        <label><input type="checkbox" id="readHint"> Show answer hint on keyboard</label>
+        <button class="btn" id="readSkip">Skip</button>
+      </div>
+      <svg id="staff" viewBox="0 0 400 170"></svg>
+      <p id="readFeedback" class="muted" style="text-align:center">Play the note shown at the exact octave.</p>
+      <p style="text-align:center">Correct: <b id="readOk">0</b> · Missed: <b id="readBad">0</b> · Avg time: <b id="readTime">–</b></p>
+    </div>
+  </section>
+
+  <!-- SCALES -->
+  <section id="scales" class="section">
+    <div class="panel">
+      <div class="row">
+        <label>Root: <select id="scaleRoot"></select></label>
+        <label>Type: <select id="scaleType"></select></label>
+        <button class="btn" id="scalePlay">▶ Listen</button>
+        <button class="btn primary" id="scalePractice">Practice it</button>
+      </div>
+      <p class="big" id="scaleNotes" style="font-size:24px"></p>
+      <p id="scaleFormula" class="muted"></p>
+      <p id="scaleFinger"></p>
+      <p id="scaleFeedback" class="muted"></p>
+    </div>
+  </section>
+
+  <!-- CHORDS -->
+  <section id="chords" class="section">
+    <div class="panel">
+      <div class="row">
+        <label>Root: <select id="chordRoot"></select></label>
+        <label>Quality: <select id="chordType"></select></label>
+        <button class="btn" id="chordPlay">▶ Listen</button>
+        <button class="btn primary" id="chordPractice">Practice it</button>
+      </div>
+      <p class="big" id="chordName" style="font-size:24px"></p>
+      <p id="chordInfo" class="muted"></p>
+      <p id="chordFeedback" class="muted"></p>
+    </div>
+    <div class="panel">
+      <h3 style="margin-top:0">Chords in a key</h3>
+      <div class="row">
+        <label>Major key: <select id="keyRoot"></select></label>
+        <button class="btn" id="progPlay">▶ Play I–V–vi–IV</button>
+        <button class="btn" id="prog251">▶ Play ii–V–I</button>
+      </div>
+      <div id="diatonic" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- SONG BREAKDOWN -->
+  <section id="song" class="section">
+    <div class="panel">
+      <h2 style="margin-top:0">Break down a song from a video</h2>
+      <div class="row">
+        <input type="file" id="songFile" accept="video/*,audio/*">
+        <span class="muted">or</span>
+        <input type="text" id="ytUrl" placeholder="Paste a YouTube link (needs serve.py)" style="flex:1;min-width:220px">
+        <button class="btn" id="ytFetch">Fetch</button>
+      </div>
+      <p class="muted" id="songStatus">Solo-piano videos (tutorials, covers) transcribe much better than full band mixes. You can also drop a file anywhere on this panel.</p>
+      <video id="songVideo" controls playsinline style="width:100%;max-height:320px;display:none;border-radius:10px;background:#000"></video>
+      <div class="row" id="trRow" style="display:none;margin-top:10px">
+        <label>What is it? <select id="trMode">
+          <option value="piano">🎹 Real piano cover / solo piano</option>
+          <option value="song">🎤 Full song (vocals, band)</option>
+          <option value="guitar">🎸 Guitar video</option>
+        </select></label>
+        <label id="trIsolateLbl" style="display:none"><input type="checkbox" id="trIsolate" checked> Isolate guitar from other instruments</label>
+        <label>Engine <select id="trEngine">
+          <option value="hq">High quality (local AI pipeline)</option>
+          <option value="quick">Quick (in-browser Basic Pitch)</option>
+        </select></label>
+      </div>
+      <div class="row" id="trRow2" style="display:none;margin-top:10px">
+        <label>From <input id="trFrom" type="number" min="0" step="0.5" value="0" style="width:75px"> s</label>
+        <label>to <input id="trTo" type="number" min="0" step="0.5" placeholder="end" style="width:75px"> s</label>
+        <button class="btn" id="markFrom">From = video position</button>
+        <button class="btn" id="markTo">To = video position</button>
+        <label>Video speed <select id="vidSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></label>
+        <button class="btn primary" id="trGo">Transcribe</button>
+        <progress id="trProg" max="1" value="0" style="display:none;width:140px"></progress>
+      </div>
+      <details id="jobsBox" style="display:none;margin-top:10px"><summary>⚙️ Transcription jobs <span id="jobsCount" class="muted"></span></summary>
+        <div id="jobsList" style="margin-top:8px"></div>
+      </details>
+    </div>
+
+    <div class="panel" id="songWork" style="display:none">
+      <div class="row">
+        <label>Show <select id="songHands"><option value="both">Both hands</option><option value="rh">Right hand only</option><option value="lh">Left hand only</option><option value="melody">Melody only (easiest)</option></select></label>
+        <label>Hand split at <select id="songSplit"></select></label>
+        <label id="songLayerLbl" style="display:none">Part <select id="songLayer"></select></label>
+        <label id="songSensLbl">Detail <select id="songSens"><option value="0.6">Clean (fewer notes)</option><option value="0.45" selected>Normal</option><option value="0.3">Detailed</option></select></label>
+        <label>Max notes per hand <select id="songMax"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label>
+        <label>Phrase length <select id="songPhrase"><option value="8">Short</option><option value="12" selected>Medium</option><option value="20">Long</option></select></label>
+      </div>
+      <p id="songSummary"></p>
+      <details id="stemsBox" style="display:none;margin-bottom:10px"><summary>🎧 Listen to the separated instruments (handy to hear a part clearly)</summary><div id="stems" class="row" style="margin-top:8px"></div></details>
+      <div class="row" style="margin-bottom:10px">
+        <button class="btn primary" id="playAll">▶ Play transcription</button>
+        <button class="btn" id="playStop" disabled>■ Stop</button>
+        <label>Speed <select id="playSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></label>
+        <span id="playPos" class="muted" style="font-size:13px"></span>
+      </div>
+      <canvas id="roll" style="width:100%;height:200px;border:1px solid var(--line);border-radius:8px;display:block"></canvas>
+      <p class="legend muted" style="font-size:13px"><i style="background:#3b5bdb"></i>right hand <i style="background:#f08c00"></i>left hand <i style="background:#2b8a3e"></i>current step</p>
+      <div id="sections"></div>
+    </div>
+
+    <div class="panel" id="songPractice" style="display:none">
+      <h3 style="margin-top:0" id="pTitle"></h3>
+      <div class="row">
+        <button class="btn" id="pPrev">◀ Prev phrase</button>
+        <button class="btn" id="pRestart">↺ Restart</button>
+        <button class="btn" id="pHear">🔊 Hear this step</button>
+        <button class="btn" id="pSkip">Skip step</button>
+        <button class="btn" id="pNext">Next phrase ▶</button>
+        <label><input type="checkbox" id="pLoop" checked> Loop phrase</label>
+        <label><input type="checkbox" id="pLenient" checked> Any octave counts</label>
+      </div>
+      <p>Play: <span class="big" id="pNotes" style="font-size:26px"></span> <span id="pChord" class="pill" style="font-size:15px;display:none"></span></p>
+      <p id="pFeedback" class="muted">Turn on 🎤 below, then play the highlighted keys (yellow = right hand, orange = left hand). It waits for you.</p>
+      <p class="muted" id="pHeard" style="font-size:13px"></p>
+    </div>
+  </section>
+
+  <!-- RESOURCES -->
+  <section id="resources" class="section">
+    <div class="panel">
+      <h2 style="margin-top:0">Open-source piano learning projects on GitHub</h2>
+      <p class="muted">Found via GitHub search (Nov 2026). This app borrows ideas from several of them. Stars are approximate.</p>
+      <table>
+        <tr><th>Repo</th><th>★</th><th>What it's good for</th></tr>
+        <tr><td><a href="https://github.com/ZaneH/piano-trainer" target="_blank">ZaneH/piano-trainer</a></td><td>2.2k</td><td>Memorizing scales and chords with MIDI support (desktop app).</td></tr>
+        <tr><td><a href="https://github.com/sightread/sightread" target="_blank">sightread/sightread</a></td><td>580</td><td>Browser app: falling-notes song learning (Synthesia-style) plus sheet view, MIDI input.</td></tr>
+        <tr><td><a href="https://github.com/philippotto/Piano-Trainer" target="_blank">philippotto/Piano-Trainer</a></td><td>255</td><td>Web app for training sheet reading with a MIDI piano, adaptive difficulty.</td></tr>
+        <tr><td><a href="https://github.com/gemb0y/piano-scales" target="_blank">gemb0y/piano-scales</a></td><td>143</td><td>Printable poster of all major/minor scales on the keyboard.</td></tr>
+        <tr><td><a href="https://github.com/deanmalone/PianoPlay" target="_blank">deanmalone/PianoPlay</a></td><td>88</td><td>Angular app teaching beginners music notation.</td></tr>
+        <tr><td><a href="https://github.com/davidgilbertson/sight-reader" target="_blank">davidgilbertson/sight-reader</a></td><td>59</td><td>Minimal, focused sight-reading practice.</td></tr>
+        <tr><td><a href="https://github.com/sustained/sforzando" target="_blank">sustained/sforzando</a></td><td>52</td><td>Experiment with harmony and music theory.</td></tr>
+        <tr><td><a href="https://github.com/ftrain/sightreading" target="_blank">ftrain/sightreading</a></td><td>17</td><td>Sight-reading with MIDI input, progressive difficulty and real-time feedback.</td></tr>
+      </table>
+      <p class="bad" style="margin-bottom:0">⚠ Watch out: search results also contain many brand-new repos with titles like "Best Piano App 2026" and very similar star counts. Those are typically SEO spam and sometimes carry malware in release downloads, so skip them.</p>
+    </div>
+  </section>
+</main>
+
+<div id="pianoWrap">
+  <div id="pianoBar">
+    <button class="btn" id="micBtn">🎤 Listen with microphone</button>
+    <span id="micMeter" title="mic level"><i></i></span>
+    <span id="micHeard"></span>
+    <label><input type="checkbox" id="showLabels" checked> Show note names</label>
+    <span>Computer keys: <b>A W S E D F T G Y H U J K</b> = C4…C5 · <b>Z/X</b> octave down/up (<span id="octLbl">4</span>)</span>
+    <span id="midiStatus">MIDI: not connected</span>
+  </div>
+  <div id="piano"></div>
+</div>
+
+<script>
+// ---------- music theory core ----------
+const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const FLATS = ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const FLAT_KEYS = new Set([5,10,3,8,1]); // F, Bb, Eb, Ab, Db prefer flats
+const pc = m => ((m % 12) + 12) % 12;
+const isBlack = m => [1,3,6,8,10].includes(pc(m));
+const nameOf = (m, flats=false) => (flats ? FLATS : NAMES)[pc(m)];
+const fullName = m => nameOf(m) + (Math.floor(m/12) - 1);
+
+const SCALES = {
+  'Major':            { steps:[0,2,4,5,7,9,11], formula:'W W H W W W H' },
+  'Natural minor':    { steps:[0,2,3,5,7,8,10], formula:'W H W W H W W' },
+  'Harmonic minor':   { steps:[0,2,3,5,7,8,11], formula:'W H W W H W+H H' },
+  'Major pentatonic': { steps:[0,2,4,7,9],      formula:'1 2 3 5 6 — no half steps, great for improvising' },
+  'Minor pentatonic': { steps:[0,3,5,7,10],     formula:'1 ♭3 4 5 ♭7' },
+  'Blues':            { steps:[0,3,5,6,7,10],   formula:'1 ♭3 4 ♭5 5 ♭7' },
+};
+const RH_FINGERING = { // major scales, right hand, one octave
+  0:'1 2 3 1 2 3 4 5', 7:'1 2 3 1 2 3 4 5', 2:'1 2 3 1 2 3 4 5', 9:'1 2 3 1 2 3 4 5', 4:'1 2 3 1 2 3 4 5',
+  5:'1 2 3 4 1 2 3 4', 11:'1 2 3 1 2 3 4 5', 10:'4 1 2 3 1 2 3 4', 3:'3 1 2 3 4 1 2 3',
+  8:'3 4 1 2 3 1 2 3', 1:'2 3 1 2 3 4 1 2', 6:'2 3 4 1 2 3 1 2'
+};
+const CHORDS = {
+  'Major':      { iv:[0,4,7],    sym:'',     why:'root + major 3rd (4 semitones) + perfect 5th (7) — bright, stable' },
+  'Minor':      { iv:[0,3,7],    sym:'m',    why:'root + minor 3rd (3) + perfect 5th (7) — darker, sad' },
+  'Diminished': { iv:[0,3,6],    sym:'°',    why:'two stacked minor 3rds — tense, wants to resolve' },
+  'Augmented':  { iv:[0,4,8],    sym:'+',    why:'two stacked major 3rds — dreamy, unresolved' },
+  'Sus2':       { iv:[0,2,7],    sym:'sus2', why:'3rd replaced by 2nd — open, neither major nor minor' },
+  'Sus4':       { iv:[0,5,7],    sym:'sus4', why:'3rd replaced by 4th — suspended, wants to fall to the 3rd' },
+  'Major 7':    { iv:[0,4,7,11], sym:'maj7', why:'major triad + major 7th — jazzy, lush' },
+  'Minor 7':    { iv:[0,3,7,10], sym:'m7',   why:'minor triad + minor 7th — mellow, soulful' },
+  'Dominant 7': { iv:[0,4,7,10], sym:'7',    why:'major triad + minor 7th — bluesy, pulls strongly to the I chord' },
+};
+
+// ---------- audio ----------
+let ctx;
+function audio() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state==='suspended') ctx.resume(); return ctx; }
+function tone(midi, when=0, dur=1.4, vel=0.8, dest=null) {
+  const a = audio(), t = a.currentTime + when, f = 440 * 2 ** ((midi - 69) / 12);
+  // don't let the microphone "hear" the app's own synth as your playing
+  Mic.ignoreUntil = Math.max(Mic.ignoreUntil, performance.now() + (when + 0.45) * 1000);
+  const out = a.createGain(), lp = a.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 6);
+  out.gain.setValueAtTime(0, t);
+  out.gain.linearRampToValueAtTime(0.28 * vel, t + 0.006);
+  out.gain.exponentialRampToValueAtTime(0.08 * vel, t + 0.35);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  [[ 'triangle', 1, 1 ], [ 'sine', 2, 0.35 ], [ 'sine', 3, 0.12 ]].forEach(([type, mult, g]) => {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = type; o.frequency.value = f * mult; og.gain.value = g;
+    o.connect(og).connect(lp); o.start(t); o.stop(t + dur + 0.05);
+  });
+  lp.connect(out).connect(dest || a.destination);
+}
+
+// ---------- keyboard ----------
+let LOW = 48, HIGH = 84; // C3..C6 by default; song mode widens it
+const piano = document.getElementById('piano');
+let keyEls = {};
+function buildPiano(lo, hi) {
+  if (lo === LOW && hi === HIGH && piano.children.length) return;
+  LOW = lo; HIGH = hi; keyEls = {}; piano.innerHTML = '';
+  const whites = []; for (let m = LOW; m <= HIGH; m++) if (!isBlack(m)) whites.push(m);
+  const w = 100 / whites.length;
+  let wi = 0;
+  for (let m = LOW; m <= HIGH; m++) {
+    const el = document.createElement('div');
+    el.className = 'key ' + (isBlack(m) ? 'black' : 'white');
+    if (isBlack(m)) { el.style.left = (wi * w - w * 0.3) + '%'; el.style.width = (w * 0.6) + '%'; }
+    else { el.style.left = (wi * w) + '%'; el.style.width = w + '%'; wi++; }
+    el.innerHTML = `<span class="lbl">${isBlack(m) ? '' : fullName(m).replace(/\d/,'') + (pc(m)===0 ? Math.floor(m/12)-1 : '')}</span>`;
+    el.addEventListener('pointerdown', e => { e.preventDefault(); press(m); });
+    piano.appendChild(el); keyEls[m] = el;
+  }
+  applyLabels();
+}
+function applyLabels() {
+  const on = document.getElementById('showLabels').checked;
+  piano.querySelectorAll('.lbl').forEach(l => l.style.visibility = on ? 'visible' : 'hidden');
+}
+document.getElementById('showLabels').onchange = applyLabels;
+buildPiano(48, 84);
+
+function setHighlight(midis, cls='hl') {
+  Object.values(keyEls).forEach(el => el.classList.remove('hl', 'hl2', 'lh'));
+  midis.forEach(m => keyEls[m] && keyEls[m].classList.add(cls));
+}
+function flash(m, cls, ms=350) {
+  const el = keyEls[m]; if (!el) return;
+  el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms);
+}
+function press(m, fromMic=false) {
+  if (!fromMic) tone(m);
+  flash(m, 'down', 150);
+  const mode = MODES[current]; if (mode && mode.onNote) mode.onNote(m, fromMic);
+}
+
+// computer keyboard
+const KEYMAP = { a:0, w:1, s:2, e:3, d:4, f:5, t:6, g:7, y:8, h:9, u:10, j:11, k:12, o:13, l:14 };
+let octave = 4; const held = new Set();
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && /text|number|url|search/.test(e.target.type)) || e.metaKey || e.ctrlKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z') { octave = Math.max(3, octave - 1); document.getElementById('octLbl').textContent = octave; return; }
+  if (k === 'x') { octave = Math.min(5, octave + 1); document.getElementById('octLbl').textContent = octave; return; }
+  if (k in KEYMAP && !held.has(k)) { held.add(k); press((octave + 1) * 12 + KEYMAP[k]); }
+});
+window.addEventListener('keyup', e => held.delete(e.key.toLowerCase()));
+
+// Web MIDI
+if (navigator.requestMIDIAccess) {
+  navigator.requestMIDIAccess().then(access => {
+    const hook = () => {
+      const ins = [...access.inputs.values()];
+      document.getElementById('midiStatus').textContent = ins.length ? 'MIDI: ' + ins.map(i => i.name).join(', ') : 'MIDI: no device';
+      ins.forEach(i => i.onmidimessage = ev => {
+        const [st, note, vel] = ev.data;
+        if ((st & 0xf0) === 0x90 && vel > 0) press(note);
+      });
+    };
+    hook(); access.onstatechange = hook;
+  }).catch(() => document.getElementById('midiStatus').textContent = 'MIDI: permission denied');
+} else document.getElementById('midiStatus').textContent = 'MIDI: not supported in this browser (try Chrome)';
+
+// ---------- stats ----------
+const stats = JSON.parse(localStorage.getItem('pianoCoach') || '{"best":0,"readOk":0,"readBad":0}');
+const save = () => { localStorage.setItem('pianoCoach', JSON.stringify(stats)); renderStats(); };
+const renderStats = () => document.getElementById('stats').textContent =
+  `best quiz streak ${stats.best} · sight-reading ${stats.readOk} right / ${stats.readBad} missed (all-time)`;
+renderStats();
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+function fillRoots(sel) { NAMES.forEach((n, i) => sel.add(new Option(n === FLATS[i] ? n : `${n} / ${FLATS[i]}`, i))); }
+const playSeq = (midis, gap=0.35) => midis.forEach((m, i) => { tone(m, i * gap); setTimeout(() => flash(m, 'down', 200), i * gap * 1000); });
+const playChord = (midis, when=0, dur=1.6) => midis.forEach(m => tone(m, when, dur, 0.6));
+
+// ---------- modes ----------
+const MODES = {};
+let current = 'learn';
+
+MODES.explore = {
+  enter() { setHighlight([]); },
+  onNote(m) {
+    $('exploreName').textContent = isBlack(m) ? `${NAMES[pc(m)]} / ${FLATS[pc(m)]}  (octave ${Math.floor(m/12)-1})` : fullName(m);
+    const tips = {
+      0:'C — left of the 2 black keys. C4 is "middle C".', 2:'D — between the 2 black keys.', 4:'E — right of the 2 black keys. E→F is a half step with no black key between.',
+      5:'F — left of the 3 black keys.', 7:'G — first gap inside the 3 black keys.', 9:'A — second gap inside the 3 black keys. A4 = 440 Hz tuning note.',
+      11:'B — right of the 3 black keys. B→C is the other natural half step.'
+    };
+    $('exploreInfo').textContent = tips[pc(m)] || 'Black key: named as a sharp (♯, raised from the white key on its left) or flat (♭, lowered from the white key on its right).';
+  }
+};
+
+MODES.quiz = {
+  target: null, streak: 0,
+  enter() { setHighlight([]); $('quizBest').textContent = stats.best; this.next(); },
+  next() {
+    const pool = $('quizSet').value === 'white' ? [0,2,4,5,7,9,11] : [...Array(12).keys()];
+    let t; do { t = rand(pool); } while (t === this.target);
+    this.target = t;
+    $('quizTarget').textContent = isBlack(t) ? `${NAMES[t]} / ${FLATS[t]}` : NAMES[t];
+  },
+  onNote(m) {
+    if (pc(m) === this.target) {
+      this.streak++; flash(m, 'ok');
+      if (this.streak > stats.best) { stats.best = this.streak; save(); }
+      $('quizFeedback').innerHTML = '<span class="good">✓ Correct!</span>';
+      this.next();
+    } else {
+      this.streak = 0; flash(m, 'no');
+      $('quizFeedback').innerHTML = `<span class="bad">✗ That was ${nameOf(m)}.</span> Try again.`;
+    }
+    $('quizStreak').textContent = this.streak; $('quizBest').textContent = stats.best;
+  }
+};
+$('quizSkip').onclick = () => { MODES.quiz.streak = 0; $('quizStreak').textContent = 0; MODES.quiz.next(); };
+$('quizSet').onchange = () => MODES.quiz.next();
+
+// sight reading: staff rendering
+const LETTER = [0,0,1,1,2,3,3,4,4,5,5,6]; // pc -> diatonic letter index (naturals)
+const dia = m => (Math.floor(m/12) - 1) * 7 + LETTER[pc(m)];
+const NATURALS = (lo, hi) => { const r = []; for (let m = lo; m <= hi; m++) if (!isBlack(m)) r.push(m); return r; };
+const CLEFS = {
+  treble: { base: dia(64), range: NATURALS(60, 81), glyph: '𝄞', gy: 118, gs: 72 },  // bottom line E4; C4..A5
+  bass:   { base: dia(43), range: NATURALS(48, 64), glyph: '𝄢', gy: 92,  gs: 52 },  // bottom line G2; C3..E4
+};
+MODES.read = {
+  target: null, clef: 'treble', t0: 0, times: [], ok: 0, bad: 0,
+  enter() { this.next(); },
+  next() {
+    const choice = $('readClef').value;
+    this.clef = choice === 'both' ? rand(['treble', 'bass']) : choice;
+    let t; do { t = rand(CLEFS[this.clef].range); } while (t === this.target);
+    this.target = t; this.t0 = performance.now(); this.tries = 0;
+    this.draw(); setHighlight($('readHint').checked ? [t] : [], 'hl2');
+  },
+  draw() {
+    const c = CLEFS[this.clef], gap = 14, bottom = 120, svg = $('staff');
+    let s = '';
+    for (let i = 0; i < 5; i++) s += `<line x1="20" x2="380" y1="${bottom - i*gap}" y2="${bottom - i*gap}" stroke-width="1.3"/>`;
+    s += `<text x="28" y="${c.gy}" font-size="${c.gs}" font-family="Bravura, 'Noto Music', 'Apple Symbols', serif">${c.glyph}</text>`;
+    const off = dia(this.target) - c.base, y = bottom - off * gap / 2, x = 220;
+    for (let l = -2; l >= off; l -= 2) s += `<line x1="${x-16}" x2="${x+16}" y1="${bottom - l*gap/2}" y2="${bottom - l*gap/2}" stroke-width="1.3"/>`;
+    for (let l = 10; l <= off; l += 2) s += `<line x1="${x-16}" x2="${x+16}" y1="${bottom - l*gap/2}" y2="${bottom - l*gap/2}" stroke-width="1.3"/>`;
+    s += `<ellipse cx="${x}" cy="${y}" rx="8.5" ry="6" transform="rotate(-20 ${x} ${y})" fill="currentColor"/>`;
+    const up = off < 4; // stem up if below middle line
+    s += up ? `<line x1="${x+7.5}" x2="${x+7.5}" y1="${y-2}" y2="${y-44}" stroke-width="1.5"/>`
+            : `<line x1="${x-7.5}" x2="${x-7.5}" y1="${y+2}" y2="${y+44}" stroke-width="1.5"/>`;
+    svg.innerHTML = s; svg.style.color = getComputedStyle(document.body).color;
+  },
+  onNote(m) {
+    if (m === this.target) {
+      const dt = (performance.now() - this.t0) / 1000;
+      this.times.push(dt); this.ok++; stats.readOk++; save(); flash(m, 'ok');
+      const avg = this.times.slice(-10).reduce((a, b) => a + b, 0) / Math.min(10, this.times.length);
+      $('readTime').textContent = avg.toFixed(1) + 's';
+      $('readFeedback').innerHTML = `<span class="good">✓ ${fullName(m)} in ${dt.toFixed(1)}s</span>`;
+      $('readOk').textContent = this.ok; this.next();
+    } else {
+      this.bad++; stats.readBad++; save(); flash(m, 'no');
+      const hint = pc(m) === pc(this.target) ? 'Right letter, wrong octave!' : `You played ${fullName(m)}.`;
+      $('readFeedback').innerHTML = `<span class="bad">✗ ${hint}</span>` + (++this.tries >= 2 ? ` It's <b>${fullName(this.target)}</b>.` : '');
+      if (this.tries >= 2) setHighlight([this.target], 'hl2');
+      $('readBad').textContent = this.bad;
+    }
+  }
+};
+$('readSkip').onclick = () => MODES.read.next();
+$('readClef').onchange = () => MODES.read.next();
+$('readHint').onchange = () => setHighlight($('readHint').checked ? [MODES.read.target] : [], 'hl2');
+
+// scales
+fillRoots($('scaleRoot')); Object.keys(SCALES).forEach(k => $('scaleType').add(new Option(k, k)));
+MODES.scales = {
+  practicing: false, idx: 0,
+  notes() { const r = +$('scaleRoot').value, s = SCALES[$('scaleType').value]; return [...s.steps.map(i => 60 + r + i), 72 + r]; },
+  enter() { this.render(); },
+  render() {
+    this.practicing = false;
+    const r = +$('scaleRoot').value, type = $('scaleType').value, notes = this.notes(), flats = FLAT_KEYS.has(r) || type.includes('minor') || type === 'Blues';
+    setHighlight(notes);
+    $('scaleNotes').textContent = notes.map(m => nameOf(m, flats)).join('  ');
+    $('scaleFormula').textContent = 'Pattern: ' + SCALES[type].formula;
+    $('scaleFinger').innerHTML = type === 'Major'
+      ? `Right-hand fingering: <b>${RH_FINGERING[r]}</b> (1 = thumb). Tuck the thumb under smoothly — don't twist the wrist.`
+      : 'Fingering tip: keep the thumb on white keys where possible and tuck it under after finger 3 or 4.';
+    $('scaleFeedback').textContent = '';
+  },
+  onNote(m) {
+    if (!this.practicing) return;
+    const notes = this.notes(), exp = notes[this.idx];
+    if (pc(m) === pc(exp)) {
+      flash(m, 'ok'); this.idx++;
+      if (this.idx === notes.length) { $('scaleFeedback').innerHTML = '<span class="good">🎉 Scale complete! Now try it without looking at the highlights.</span>'; this.practicing = false; setHighlight(notes); }
+      else { $('scaleFeedback').textContent = `Good — next: ${nameOf(notes[this.idx])} (${this.idx}/${notes.length - 1})`; setHighlight([notes[this.idx]], 'hl2'); }
+    } else {
+      flash(m, 'no'); $('scaleFeedback').innerHTML = `<span class="bad">✗ ${nameOf(m)} — expected ${nameOf(exp)}.</span>`;
+    }
+  }
+};
+['scaleRoot', 'scaleType'].forEach(id => $(id).onchange = () => MODES.scales.render());
+$('scalePlay').onclick = () => { const n = MODES.scales.notes(); playSeq([...n, ...n.slice(0, -1).reverse()], 0.3); };
+$('scalePractice').onclick = () => {
+  const s = MODES.scales, n = s.notes(); s.practicing = true; s.idx = 0;
+  setHighlight([n[0]], 'hl2'); $('scaleFeedback').textContent = `Play the scale going up, starting on ${nameOf(n[0])}.`;
+};
+
+// chords
+fillRoots($('chordRoot')); fillRoots($('keyRoot')); Object.keys(CHORDS).forEach(k => $('chordType').add(new Option(k, k)));
+const chordMidis = (root, type, base=60) => CHORDS[type].iv.map(i => base + root + i);
+MODES.chords = {
+  practicing: false, got: new Set(),
+  enter() { this.render(); this.renderKey(); },
+  render() {
+    this.practicing = false;
+    const r = +$('chordRoot').value, type = $('chordType').value, m = chordMidis(r, type), flats = FLAT_KEYS.has(r);
+    setHighlight(m);
+    $('chordName').textContent = `${nameOf(r, flats)}${CHORDS[type].sym}  =  ${m.map(x => nameOf(x, flats)).join(' – ')}`;
+    $('chordInfo').textContent = CHORDS[type].why + '.';
+    $('chordFeedback').textContent = '';
+  },
+  renderKey() {
+    const r = +$('keyRoot').value, maj = SCALES.Major.steps, flats = FLAT_KEYS.has(r);
+    const romans = ['I','ii','iii','IV','V','vi','vii°'], quals = ['Major','Minor','Minor','Major','Major','Minor','Diminished'];
+    $('diatonic').innerHTML = romans.map((rn, i) => {
+      const root = (r + maj[i]) % 12;
+      return `<button class="btn" data-ch="${root}|${quals[i]}" style="margin:3px"><b>${rn}</b> · ${nameOf(root, flats)}${CHORDS[quals[i]].sym}</button>`;
+    }).join('') + '<p class="muted">Tap a chord to hear and see it. Most pop songs use just I, IV, V and vi.</p>';
+    $('diatonic').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => {
+      const [root, q] = b.dataset.ch.split('|'); const m = chordMidis(+root, q);
+      setHighlight(m); playChord(m);
+    });
+  },
+  onNote(m) {
+    if (!this.practicing) return;
+    const r = +$('chordRoot').value, type = $('chordType').value, need = new Set(chordMidis(r, type).map(pc));
+    if (need.has(pc(m))) {
+      flash(m, 'ok'); this.got.add(pc(m));
+      if (this.got.size === need.size) { $('chordFeedback').innerHTML = '<span class="good">✓ You found every note! Now press them together.</span>'; this.practicing = false; setHighlight(chordMidis(r, type)); }
+      else $('chordFeedback').textContent = `${this.got.size} of ${need.size} notes found…`;
+    } else {
+      flash(m, 'no'); $('chordFeedback').innerHTML = `<span class="bad">✗ ${nameOf(m)} isn't in this chord.</span>`;
+    }
+  }
+};
+['chordRoot', 'chordType'].forEach(id => $(id).onchange = () => MODES.chords.render());
+$('keyRoot').onchange = () => MODES.chords.renderKey();
+$('chordPlay').onclick = () => { const m = chordMidis(+$('chordRoot').value, $('chordType').value); playSeq(m, 0.25); playChord(m, m.length * 0.25 + 0.1); };
+$('chordPractice').onclick = () => { MODES.chords.practicing = true; MODES.chords.got = new Set(); setHighlight([]); $('chordFeedback').textContent = 'Find each note of the chord on the keyboard (any octave).'; };
+function playProg(degrees) {
+  const r = +$('keyRoot').value, maj = SCALES.Major.steps;
+  const q = { 0:'Major', 1:'Minor', 2:'Minor', 3:'Major', 4:'Major', 5:'Minor', 6:'Diminished' };
+  degrees.forEach((d, i) => {
+    const root = (r + maj[d]) % 12, m = chordMidis(root, q[d], root >= 7 ? 48 : 60);
+    playChord([...m, (root >= 7 ? 36 : 48) + root], i * 1.1, 1.2);
+    setTimeout(() => setHighlight(m), i * 1100);
+  });
+}
+$('progPlay').onclick = () => playProg([0, 4, 5, 3]);
+$('prog251').onclick = () => playProg([1, 4, 0]);
+
+// ======================================================================
+//  MICROPHONE NOTE DETECTION
+//  Onset = sudden jump in loudness. ~110 ms after an onset we take an FFT
+//  and score every piano note by the energy at its fundamental + first
+//  harmonics. Local maxima above 30% of the strongest score = "heard".
+// ======================================================================
+const Mic = {
+  an: null, stream: null, raf: null, freq: null, time: null, binHz: 0,
+  floor: 0.002, env: 0, lastOnset: 0, pendingAt: 0, ignoreUntil: 0,
+  calUntil: 0, calSum: 0, calN: 0, last: null,
+  async start() {
+    const a = audio();
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    this.attach(a.createMediaStreamSource(this.stream));
+  },
+  attach(src) { // any AudioNode works (used for self-tests too)
+    const a = audio();
+    this.an = a.createAnalyser(); this.an.fftSize = 8192; this.an.smoothingTimeConstant = 0;
+    src.connect(this.an);
+    this.freq = new Float32Array(this.an.frequencyBinCount);
+    this.time = new Float32Array(this.an.fftSize);
+    this.binHz = a.sampleRate / this.an.fftSize;
+    this.calUntil = performance.now() + 900; this.calSum = 0; this.calN = 0;
+    if (!this.raf) this.loop();
+  },
+  stop() {
+    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    cancelAnimationFrame(this.raf); this.raf = null; this.an = null; this.stream = null;
+    $('micMeter').firstChild.style.width = '0';
+  },
+  get on() { return !!this.an; },
+  loop() {
+    this.raf = requestAnimationFrame(() => this.loop());
+    if (!this.an) return;
+    this.an.getFloatTimeDomainData(this.time);
+    let s = 0; const N = 1024;
+    for (let i = this.time.length - N; i < this.time.length; i++) s += this.time[i] * this.time[i];
+    const rms = Math.sqrt(s / N), now = performance.now();
+    $('micMeter').firstChild.style.width = Math.min(100, rms * 600) + '%';
+    if (now < this.calUntil) { // learn the room's background noise
+      this.calSum += rms; this.calN++; this.floor = Math.max(0.0015, this.calSum / this.calN);
+      $('micHeard').textContent = 'calibrating… stay quiet'; return;
+    }
+    const busy = now < this.ignoreUntil || (songVideo && !songVideo.paused);
+    const thr = Math.max(this.floor * 3, 0.004);
+    if (!busy && rms > thr && rms > this.env * 1.45 && now - this.lastOnset > 130) {
+      this.lastOnset = now; this.pendingAt = now + 110;
+    }
+    this.env = Math.max(rms, this.env * 0.93);
+    if (this.pendingAt && now >= this.pendingAt) { this.pendingAt = 0; if (!busy) this.analyze(); }
+  },
+  analyze() {
+    this.an.getFloatFrequencyData(this.freq);
+    const F = this.freq, bh = this.binHz;
+    const peak = f => {
+      const c = f / bh, hw = Math.floor(f * 0.029 / bh); // ± quarter-semitone
+      let m = 0;
+      for (let b = Math.round(c) - hw; b <= Math.round(c) + hw; b++)
+        if (b > 0 && b < F.length) m = Math.max(m, 10 ** (F[b] / 20));
+      return m;
+    };
+    const sc = {}; let max = 0;
+    for (let m = 36; m <= 100; m++) {
+      const f = 440 * 2 ** ((m - 69) / 12);
+      sc[m] = peak(f) + 0.5 * peak(2 * f) + 0.33 * peak(3 * f);
+      max = Math.max(max, sc[m]);
+    }
+    if (!max) return;
+    const cands = [];
+    for (let m = 36; m <= 100; m++)
+      if (sc[m] >= 0.3 * max && sc[m] >= (sc[m-1] || 0) && sc[m] >= (sc[m+1] || 0)) cands.push(m);
+    cands.sort((a, b) => sc[b] - sc[a]);
+    const h = { sc, max, cands: cands.slice(0, 6) };
+    this.last = h;
+    $('micHeard').textContent = 'heard: ' + (h.cands.slice(0, 4).map(fullName).join(' ') || '–');
+    const mode = MODES[current];
+    if (mode && mode.onMic) mode.onMic(h);
+    else if (h.cands.length) press(h.cands[0], true);
+  },
+  // does this hearing contain note n?
+  has(h, n, lenient) {
+    if ((h.sc[n] || 0) >= 0.3 * h.max && h.cands.includes(n)) return true;
+    if (lenient) return h.cands.some(c => pc(c) === pc(n));
+    return (h.sc[n] || 0) >= 0.45 * h.max;
+  }
+};
+$('micBtn').onclick = async () => {
+  if (Mic.on) { Mic.stop(); $('micBtn').textContent = '🎤 Listen with microphone'; $('micHeard').textContent = ''; return; }
+  try { await Mic.start(); $('micBtn').textContent = '🎤 Mic ON (click to stop)'; }
+  catch (e) { $('micHeard').textContent = 'mic blocked: ' + e.message + (location.protocol === 'file:' ? ' — run serve.py and open http://localhost:8000' : ''); }
+};
+
+// ======================================================================
+//  SONG BREAKDOWN — video → audio → notes (Spotify Basic Pitch, in-browser)
+// ======================================================================
+const BP_MODEL = 'https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/model/model.json';
+let bpLib = null;
+async function loadBasicPitch() {
+  if (bpLib) return bpLib;
+  for (const url of ['https://esm.sh/@spotify/basic-pitch@1.0.1', 'https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/+esm']) {
+    try { bpLib = await import(url); return bpLib; } catch (e) { console.warn('Basic Pitch load failed from', url, e); }
+  }
+  throw new Error('Could not load the transcription model (are you online?)');
+}
+
+const songVideo = $('songVideo');
+const fmtTime = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const Song = {
+  blob: null, name: '', raw: null, offset: 0, notes: [], steps: [], sections: [], sel: 0,
+  status(t) { $('songStatus').innerHTML = t; },
+
+  async load(blob, name) {
+    this.blob = blob; this.name = name;
+    if (songVideo.src) URL.revokeObjectURL(songVideo.src);
+    songVideo.src = URL.createObjectURL(blob); songVideo.style.display = 'block';
+    songVideo.playbackRate = +$('vidSpeed').value; songVideo.preservesPitch = true;
+    $('trRow').style.display = 'flex'; $('trRow2').style.display = 'flex'; $('trFrom').value = 0; $('trTo').value = '';
+    this.status(`Loaded <b>${name}</b>. Pick a range (shorter = faster; ~30–90 s is ideal) and press <b>Transcribe</b>.`);
+  },
+
+  async transcribe() {
+    if (!this.blob) return;
+    return $('trEngine').value === 'hq' ? this.transcribeHQ() : this.transcribeQuick();
+  },
+
+  // ---- high quality: upload to serve.py, which runs pipeline.py (Transkun / Demucs / chords)
+  async transcribeHQ() {
+    const prog = $('trProg'); prog.style.display = 'inline-block'; prog.value = 0; $('trGo').disabled = true;
+    const mode = $('trMode').value, from = Math.max(0, +$('trFrom').value || 0), to = +$('trTo').value || '';
+    try {
+      // the same clip is already being transcribed (e.g. after a page reload): follow that job
+      const same = (Jobs.list || []).find(j => !j.done && j.name === this.name && j.mode === mode &&
+        j.range[0] === from && (j.range[1] || '') === to);
+      let id = same && same.id;
+      if (!id) {
+        this.status('Uploading the video to the local transcription engine…');
+        const qs = new URLSearchParams({ mode, start: from, end: to, isolate: $('trIsolate').checked ? 1 : 0, name: this.name });
+        const r = await fetch('/api/transcribe?' + qs, { method: 'POST', body: this.blob });
+        const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
+        id = j.job;
+      }
+      Jobs.refresh();
+      const t0 = performance.now();
+      let job;
+      do {
+        await new Promise(res => setTimeout(res, 700));
+        job = await (await fetch('/api/job?id=' + id)).json();
+        prog.value = job.pct || 0;
+        const secs = ((performance.now() - t0) / 1000).toFixed(0);
+        this.status(job.state === 'paused' ? `⏸ Paused at ${Math.round(job.pct * 100)}% — resume it in <b>Transcription jobs</b> below.`
+          : `⏳ ${job.stage}… <span class="muted">(${secs} s${same ? ', already running before' : ''})</span>`);
+      } while (!job.done);
+      if (job.state === 'cancelled') return this.status('Transcription cancelled.');
+      if (job.error) throw new Error(job.error);
+      this.openResult(job);
+      this.status(`✓ Transcribed <b>${this.name}</b> in ${((performance.now() - t0) / 1000).toFixed(0)} s <span class="muted">(engine: ${job.result.engine || '?'})</span>. Pick a part and a phrase below.`);
+    } catch (e) {
+      console.error(e);
+      this.status(`<span class="bad">✗ ${e.message}</span>` + (location.protocol === 'file:' ? ' — the high-quality engine needs <code>python3 serve.py</code> and http://localhost:8000.' : ''));
+    } finally { prog.style.display = 'none'; $('trGo').disabled = false; }
+  },
+
+  openResult(job) {
+    this.name = job.name;
+    this.applyResult(job.result);
+    localStorage.setItem('pianoCoachSong', JSON.stringify({ name: job.name, result: job.result }));
+  },
+
+  applyResult(res) {
+    this.result = res; this.raw = null; this.chords = res.chords || [];
+    const sel = $('songLayer'); sel.innerHTML = '';
+    for (const [k, l] of Object.entries(res.layers)) sel.add(new Option(`${l.label} · ${l.notes.length} notes`, k, k === res.default, k === res.default));
+    $('songLayerLbl').style.display = ''; $('songSensLbl').style.display = 'none';
+    const stems = Object.entries(res.stems || {});
+    $('stemsBox').style.display = stems.length ? '' : 'none';
+    const icon = { vocals: '🎤', bass: '🎸', drums: '🥁', piano: '🎹', guitar: '🎸', other: '🎻' };
+    $('stems').innerHTML = stems.map(([k, url]) => `<label style="display:flex;flex-direction:column;font-size:13px">${icon[k] || ''} ${k}<audio controls preload="none" src="${url}" style="height:32px;width:220px"></audio></label>`).join('');
+    this.useLayer(sel.value);
+  },
+
+  useLayer(k) {
+    const layer = this.result && this.result.layers[k]; if (!layer) return;
+    this.notes = layer.notes.map(n => ({ ...n })).sort((a, b) => a.t - b.t);
+    // a melody-only part should not be squeezed into one hand by the split point
+    this.analyze();
+  },
+
+  chordAt(t) { return (this.chords || []).find(c => c.t <= t + 0.05 && t < c.t + c.d); },
+
+  // ---- quick: Basic Pitch in the browser (no server needed)
+  async transcribeQuick() {
+    this.result = null; this.chords = [];
+    $('songLayerLbl').style.display = 'none'; $('songSensLbl').style.display = ''; $('stemsBox').style.display = 'none';
+    const prog = $('trProg'); prog.style.display = 'inline-block'; prog.value = 0; $('trGo').disabled = true;
+    try {
+      this.status('Decoding audio from the video…');
+      const decoded = await audio().decodeAudioData(await this.blob.arrayBuffer());
+      const from = Math.max(0, +$('trFrom').value || 0);
+      const to = Math.min(decoded.duration, +$('trTo').value || decoded.duration);
+      if (to - from < 1) throw new Error('Range is too short');
+      // resample to 22.05 kHz mono, as the model expects
+      const off = new OfflineAudioContext(1, Math.ceil((to - from) * 22050), 22050);
+      const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination);
+      src.start(0, from, to - from);
+      const pcm = await off.startRendering();
+      this.status('Loading transcription model (first time only, ~1 MB + TensorFlow.js)…');
+      const bp = await loadBasicPitch();
+      const model = new bp.BasicPitch(BP_MODEL);
+      const frames = [], onsets = [], contours = [];
+      this.status(`Listening to ${(to - from).toFixed(0)} s of audio and writing down every note…`);
+      await model.evaluateModel(pcm, (f, o, c) => { frames.push(...f); onsets.push(...o); contours.push(...c); }, p => prog.value = p);
+      this.raw = { frames, onsets, contours }; this.offset = from;
+      this.renote();
+      this.status(`✓ Transcribed <b>${this.name}</b> (${from.toFixed(1)}–${to.toFixed(1)} s). Pick a phrase below to practice.`);
+      localStorage.setItem('pianoCoachSong', JSON.stringify({ name: this.name, notes: this.notes }));
+    } catch (e) {
+      console.error(e);
+      this.status(`<span class="bad">✗ ${e.message}.</span> If decoding failed, try an .mp4/.m4a/.mp3/.wav file.`);
+    } finally { prog.style.display = 'none'; $('trGo').disabled = false; }
+  },
+
+  renote() { // raw model output → note list (re-run when "Detail" changes, no need to re-listen)
+    if (!this.raw) return this.analyze();
+    const bp = bpLib, th = +$('songSens').value, { frames, onsets, contours } = this.raw;
+    const ev = bp.noteFramesToTime(bp.addPitchBendsToNoteEvents(contours, bp.outputToNotesPoly(frames, onsets, th, 0.3, 5)));
+    this.notes = ev.map(n => ({ t: n.startTimeSeconds + this.offset, d: n.durationSeconds, p: n.pitchMidi, a: n.amplitude }))
+                   .filter(n => n.p >= 21 && n.p <= 108).sort((a, b) => a.t - b.t);
+    this.analyze();
+  },
+
+  analyze() {
+    const hands = $('songHands').value, split = +$('songSplit').value, maxPer = +$('songMax').value, phrase = +$('songPhrase').value;
+    // 1) group notes that start together (within 70 ms) into one "step"
+    const clusters = [];
+    // a guitar strum hits the strings over ~100–150 ms, so group more loosely for guitar
+    const win = this.result && this.result.mode === 'guitar' ? 0.15 : 0.07;
+    for (const n of this.notes) {
+      const c = clusters[clusters.length - 1];
+      if (c && n.t - c.t <= win) c.notes.push(n); else clusters.push({ t: n.t, notes: [n] });
+    }
+    // 2) choose which notes the learner plays in each step
+    this.steps = [];
+    const OVERTONES = [12, 19, 24, 28, 31]; // octave, octave+5th, 2 octaves, …
+    const dropGhosts = !this.result && $('songSens').value !== '0.3'; // pipeline output is already cleaned
+    for (const c of clusters) {
+      // a quiet note sitting exactly on an overtone of a louder note in the same chord is usually a "ghost"
+      const kept = dropGhosts ? c.notes.filter(n => !c.notes.some(m =>
+        OVERTONES.includes(n.p - m.p) && n.a < m.a * 0.75)) : c.notes;
+      // hand: from the pipeline's arrangement ("h") when given, else by the split point
+      const handOf = n => n.h ? n.h : (n.p >= split ? 'r' : 'l');
+      const uniq = arr => [...new Set(arr)].sort((a, b) => a - b);
+      const ps = uniq(kept.map(n => n.p));
+      let rh = uniq(kept.filter(n => handOf(n) === 'r').map(n => n.p));
+      let lh = uniq(kept.filter(n => handOf(n) === 'l').map(n => n.p)).filter(p => !rh.includes(p));
+      if (hands === 'melody') { const top = rh.length ? rh : ps; rh = top.length ? [top[top.length - 1]] : []; lh = []; }
+      if (hands === 'rh') lh = [];
+      if (hands === 'lh') rh = [];
+      rh = rh.slice(-maxPer); lh = lh.slice(0, maxPer); // keep top of RH (melody) and bottom of LH (bass)
+      if (!rh.length && !lh.length) continue;
+      const d = Math.max(...c.notes.map(n => n.d));
+      this.steps.push({ t: c.t, d, rh, lh, all: [...lh, ...rh] });
+    }
+    // 3) cut into phrases at pauses (> 0.7 s) or every N steps
+    this.sections = [];
+    let cur = null;
+    this.steps.forEach((s, i) => {
+      const prev = this.steps[i - 1];
+      if (!cur || cur.steps.length >= phrase || (prev && s.t - (prev.t + Math.min(prev.d, 0.5)) > 0.7)) {
+        cur = { steps: [] }; this.sections.push(cur);
+      }
+      cur.steps.push(s);
+    });
+    // merge tiny phrases into the previous one
+    this.sections = this.sections.reduce((acc, s) => {
+      if (acc.length && s.steps.length < 3 && acc[acc.length - 1].steps.length + s.steps.length <= phrase + 4) acc[acc.length - 1].steps.push(...s.steps);
+      else acc.push(s);
+      return acc;
+    }, []);
+    this.sections.forEach(s => { s.start = s.steps[0].t; const l = s.steps[s.steps.length - 1]; s.end = l.t + l.d; });
+    this.sel = Math.min(this.sel, Math.max(0, this.sections.length - 1));
+    this.renderSummary(); this.renderSections(); this.fitKeyboard(); drawRoll();
+    $('songWork').style.display = 'block';
+  },
+
+  key() { // Krumhansl–Schmuckler key finding, weighted by note duration
+    const maj = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88], min = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+    const h = Array(12).fill(0); this.notes.forEach(n => h[pc(n.p)] += n.d);
+    const corr = (x, y) => { const mx = x.reduce((a, b) => a + b) / 12, my = y.reduce((a, b) => a + b) / 12; let n = 0, dx = 0, dy = 0; for (let i = 0; i < 12; i++) { n += (x[i]-mx)*(y[i]-my); dx += (x[i]-mx)**2; dy += (y[i]-my)**2; } return n / Math.sqrt(dx * dy || 1); };
+    let best = { r: -2 };
+    for (let k = 0; k < 12; k++) for (const [prof, q] of [[maj, 'major'], [min, 'minor']]) {
+      const r = corr(h, prof.map((_, i) => prof[(i - k + 12) % 12]));
+      if (r > best.r) best = { r, k, q };
+    }
+    return best;
+  },
+
+  renderSummary() {
+    if (!this.notes.length) { $('songSummary').innerHTML = '<span class="bad">No notes found — try "Detailed" or a different range.</span>'; return; }
+    const k = this.key(), lo = Math.min(...this.notes.map(n => n.p)), hi = Math.max(...this.notes.map(n => n.p));
+    const flats = FLAT_KEYS.has(k.q === 'major' ? k.k : (k.k + 3) % 12);
+    $('songSummary').innerHTML =
+      `<b>Likely key: ${nameOf(k.k, flats)} ${k.q}</b> <span class="muted">(confidence ${(k.r * 100).toFixed(0)}%)</span> · ` +
+      `${this.notes.length} notes → ${this.steps.length} steps in ${this.sections.length} phrases · range ${fullName(lo)}–${fullName(hi)} · ` +
+      `<a href="#" id="toScale">practice the ${nameOf(k.k, flats)} ${k.q} scale</a>`;
+    $('toScale').onclick = e => { e.preventDefault(); $('scaleRoot').value = k.k; $('scaleType').value = k.q === 'major' ? 'Major' : 'Natural minor'; go('scales'); };
+  },
+
+  renderSections() {
+    const fmt = fmtTime;
+    $('sections').innerHTML = this.sections.map((s, i) => {
+      const chordSeq = (this.chords || []).filter(c => c.t < s.end && c.t + c.d > s.start).map(c => c.name)
+        .filter((n, j, arr) => j === 0 || arr[j - 1] !== n);
+      const preview = (chordSeq.length ? `<b>${chordSeq.slice(0, 8).join(' → ')}</b> · ` : '') +
+        s.steps.slice(0, 6).map(st => st.all.length > 1 ? '[' + st.all.map(p => nameOf(p)).join('') + ']' : nameOf(st.all[0])).join(' ');
+      return `<div class="seccard ${i === this.sel ? 'sel' : ''}" data-i="${i}">
+        <div class="grow"><b>Phrase ${i + 1}</b> <span class="muted">· ${fmt(s.start)}–${fmt(s.end)} · ${s.steps.length} steps</span><br><span style="font-size:13px">${preview}${s.steps.length > 6 ? ' …' : ''}</span></div>
+        <button class="btn" data-act="synth">🔊 Hear</button>
+        <button class="btn" data-act="video">🎬 Watch</button>
+        <button class="btn primary" data-act="practice">Practice</button></div>`;
+    }).join('');
+    $('sections').querySelectorAll('.seccard').forEach(el => el.onclick = e => {
+      const i = +el.dataset.i, act = e.target.dataset && e.target.dataset.act;
+      this.select(i);
+      if (act === 'synth') this.playSection(i);
+      if (act === 'video') this.watchSection(i);
+      if (act === 'practice') Practice.begin(i);
+    });
+  },
+
+  select(i) {
+    this.sel = i;
+    $('sections').querySelectorAll('.seccard').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
+    drawRoll();
+  },
+
+  fitKeyboard() {
+    if (!this.notes.length || !this.steps.length || current !== 'song') return;
+    let lo = Math.min(...this.steps.flatMap(s => s.all)), hi = Math.max(...this.steps.flatMap(s => s.all));
+    lo = Math.max(21, Math.min(48, lo - pc(lo))); hi = Math.min(108, Math.max(84, hi + (12 - pc(hi)) % 12));
+    buildPiano(lo, hi);
+  },
+
+  playSection(i) { this.playSteps(this.sections[i].steps); },
+
+  // Synth playback of transcribed steps. Notes are started step by step (not all
+  // scheduled up front) so long songs stay light and Stop is instant.
+  playSteps(steps) {
+    if (!steps || !steps.length) return;
+    this.stopPlay();
+    const a = audio(), sp = +$('playSpeed').value, t0 = steps[0].t;
+    this.bus = a.createGain(); this.bus.connect(a.destination);
+    this.timers = [];
+    songVideo.pause();
+    steps.forEach(st => {
+      this.timers.push(setTimeout(() => {
+        st.all.forEach(p => tone(p, 0, Math.min(1.6, st.d / sp + 0.2), 0.55, this.bus));
+        const si = this.sections.findIndex(s => s.steps.includes(st));
+        if (si >= 0 && si !== this.sel) this.select(si);
+        Practice.showStep(st); drawRoll(st);
+        $('playPos').textContent = `${fmtTime(st.t)} · phrase ${si + 1} of ${this.sections.length}`;
+      }, (st.t - t0) / sp * 1000));
+    });
+    const last = steps[steps.length - 1];
+    this.timers.push(setTimeout(() => this.stopPlay(true), ((last.t - t0) / sp + Math.min(1.6, last.d / sp + 0.2)) * 1000));
+    $('playStop').disabled = false; $('playAll').textContent = '↺ Restart playback';
+  },
+
+  stopPlay(finished = false) {
+    (this.timers || []).forEach(clearTimeout); this.timers = [];
+    if (this.bus) {
+      const b = this.bus; this.bus = null;
+      if (!finished) { b.gain.setTargetAtTime(0, audio().currentTime, 0.02); setTimeout(() => b.disconnect(), 300); }
+    }
+    if (!finished) Mic.ignoreUntil = performance.now() + 300; // stop ignoring the mic right away
+    $('playStop').disabled = true; $('playAll').textContent = '▶ Play transcription'; $('playPos').textContent = '';
+    if (Practice.step) Practice.show(); else { setHighlight([]); drawRoll(); }
+  },
+
+  watchSection(i) {
+    const s = this.sections[i];
+    songVideo.playbackRate = +$('vidSpeed').value;
+    songVideo.currentTime = Math.max(0, s.start - 0.3);
+    this.loopEnd = s.end + 0.3; this.loopStart = Math.max(0, s.start - 0.3);
+    songVideo.play();
+  }
+};
+
+// stop the video at the end of a "Watch"ed phrase, and highlight what's sounding
+songVideo.addEventListener('timeupdate', () => {
+  if (Song.loopEnd && songVideo.currentTime >= Song.loopEnd) { songVideo.pause(); Song.loopEnd = 0; }
+  if (current === 'song' && !songVideo.paused && Song.steps.length) {
+    const t = songVideo.currentTime;
+    const st = Song.steps.filter(s => s.t <= t + 0.05 && s.t + Math.max(s.d, 0.25) >= t).pop();
+    if (st) { Practice.showStep(st); drawRoll(st); }
+  }
+});
+
+// piano-roll view of the selected phrase
+function drawRoll(active) {
+  const cv = $('roll'), sec = Song.sections[Song.sel];
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  if (!sec) return;
+  const ps = sec.steps.flatMap(s => s.all), lo = Math.min(...ps) - 2, hi = Math.max(...ps) + 2;
+  const t0 = sec.start, t1 = Math.max(sec.end, t0 + 0.5), split = +$('songSplit').value;
+  const x = t => 50 + (t - t0) / (t1 - t0) * (W - 60), rowH = H / (hi - lo + 1), y = p => (hi - p) * rowH;
+  g.font = '10px sans-serif';
+  for (let p = lo; p <= hi; p++) {
+    if (isBlack(p)) { g.fillStyle = 'rgba(128,128,128,0.08)'; g.fillRect(50, y(p), W - 50, rowH); }
+    if (pc(p) === 0) { g.fillStyle = 'rgba(128,128,128,0.8)'; g.fillText(fullName(p), 4, y(p) + rowH - 1); }
+  }
+  for (const s of sec.steps) for (const p of s.all) {
+    g.fillStyle = s === active ? '#2b8a3e' : (s.rh.includes(p) ? '#3b5bdb' : '#f08c00');
+    g.fillRect(x(s.t), y(p) + 1, Math.max(4, x(s.t + s.d) - x(s.t)), Math.max(3, rowH - 2));
+  }
+  // chord names along the top
+  g.font = 'bold 12px sans-serif';
+  for (const c of (Song.chords || [])) {
+    if (c.t + c.d < t0 || c.t > t1) continue;
+    const cx = x(Math.max(c.t, t0));
+    g.fillStyle = 'rgba(128,128,128,0.5)'; g.fillRect(cx, 0, 1, H);
+    g.fillStyle = getComputedStyle(document.body).color; g.fillText(c.name, cx + 3, 13);
+  }
+}
+window.addEventListener('resize', () => current === 'song' && drawRoll());
+
+// ---------- wait-mode practice: listens, advances only when you're right ----------
+const Practice = {
+  sec: -1, idx: 0, got: new Set(), hits: 0, misses: 0,
+  begin(i) {
+    this.sec = i; this.idx = 0; this.hits = 0; this.misses = 0; this.got = new Set();
+    songVideo.pause();
+    $('songPractice').style.display = 'block';
+    $('pTitle').textContent = `Practicing phrase ${i + 1} of ${Song.sections.length}`;
+    $('pFeedback').innerHTML = Mic.on ? 'Listening… play the highlighted keys.' : '<b>Tip:</b> press 🎤 at the bottom so I can hear your piano (clicks/keyboard work too).';
+    this.show();
+    $('songPractice').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+  get step() { const s = Song.sections[this.sec]; return s && s.steps[this.idx]; },
+  showStep(st) {
+    Object.values(keyEls).forEach(el => el.classList.remove('hl', 'hl2', 'lh'));
+    st.rh.forEach(p => keyEls[p] && keyEls[p].classList.add('hl'));
+    st.lh.forEach(p => keyEls[p] && keyEls[p].classList.add('lh'));
+  },
+  show() {
+    const st = this.step; if (!st) return;
+    this.showStep(st); drawRoll(st); this.got = new Set();
+    const fmtHand = (arr, label) => arr.length ? `<span class="pill">${label}: ${arr.map(fullName).join(' + ')}</span>` : '';
+    $('pNotes').innerHTML = fmtHand(st.rh, 'RH') + ' ' + fmtHand(st.lh, 'LH');
+    const ch = Song.chordAt(st.t);
+    $('pChord').style.display = ch ? '' : 'none'; if (ch) $('pChord').textContent = 'Chord: ' + ch.name;
+    $('pHeard').textContent = `Step ${this.idx + 1} / ${Song.sections[this.sec].steps.length} · ✓ ${this.hits} · ✗ ${this.misses}`;
+  },
+  advance(ok) {
+    const st = this.step;
+    if (ok) { this.hits++; st.all.forEach(p => flash(p, 'ok', 250)); }
+    this.idx++;
+    const sec = Song.sections[this.sec];
+    if (this.idx >= sec.steps.length) {
+      const acc = Math.round(100 * this.hits / Math.max(1, this.hits + this.misses));
+      $('pFeedback').innerHTML = `<span class="good">🎉 Phrase done — ${acc}% accuracy.</span> ` + ($('pLoop').checked ? 'Again from the top!' : 'Moving to the next phrase.');
+      if ($('pLoop').checked) { this.idx = 0; this.hits = 0; this.misses = 0; }
+      else if (this.sec + 1 < Song.sections.length) { Song.select(this.sec + 1); return this.begin(this.sec + 1); }
+      else { $('pFeedback').innerHTML += ' That was the last phrase — well played!'; this.idx = 0; }
+    }
+    this.show();
+  },
+  onMic(h) { // called by the microphone detector on every new sound
+    const st = this.step; if (current !== 'song' || !st) return;
+    const lenient = $('pLenient').checked;
+    const found = st.all.filter(p => Mic.has(h, p, lenient));
+    const need = st.all.length <= 2 ? st.all.length : Math.ceil(st.all.length * 0.66);
+    if (found.length >= need) {
+      $('pFeedback').innerHTML = `<span class="good">✓ Heard ${found.map(p => nameOf(p)).join(' ')}</span>`;
+      this.advance(true);
+    } else {
+      this.misses++;
+      const missing = st.all.filter(p => !found.includes(p)).map(fullName).join(', ');
+      $('pFeedback').innerHTML = `<span class="bad">✗ Heard ${h.cands.slice(0, 3).map(fullName).join(' ') || 'something'}</span> — still need ${missing}. <span class="muted">(Press 🔊 to hear it.)</span>`;
+      this.show();
+    }
+  },
+  onNote(m, fromMic) { // on-screen clicks, computer keys, or MIDI
+    const st = this.step; if (!st || fromMic) return;
+    const lenient = $('pLenient').checked;
+    const match = st.all.find(p => p === m || (lenient && pc(p) === pc(m)));
+    if (match === undefined) { this.misses++; flash(m, 'no'); $('pFeedback').innerHTML = `<span class="bad">✗ ${fullName(m)} isn't in this step.</span>`; this.show(); return; }
+    this.got.add(match); flash(m, 'ok');
+    if (this.got.size >= st.all.length) { $('pFeedback').innerHTML = '<span class="good">✓ Nice!</span>'; this.advance(true); }
+  }
+};
+$('pPrev').onclick = () => Practice.sec > 0 && (Song.select(Practice.sec - 1), Practice.begin(Practice.sec - 1));
+$('pNext').onclick = () => Practice.sec + 1 < Song.sections.length && (Song.select(Practice.sec + 1), Practice.begin(Practice.sec + 1));
+$('pRestart').onclick = () => Practice.begin(Math.max(0, Practice.sec));
+$('pSkip').onclick = () => { Practice.misses++; Practice.advance(false); };
+$('pHear').onclick = () => { const st = Practice.step; if (st) playChord(st.all, 0, 1.2); };
+
+MODES.song = {
+  enter() { Song.fitKeyboard(); setTimeout(drawRoll, 0); if (Practice.step) Practice.show(); },
+  onMic(h) { if (Practice.step && $('songPractice').style.display !== 'none') Practice.onMic(h); },
+  onNote(m, fromMic) { if (Practice.step) Practice.onNote(m, fromMic); }
+};
+
+// --- inputs ---
+for (let m = 52; m <= 67; m++) $('songSplit').add(new Option(fullName(m), m, m === 60, m === 60));
+$('songFile').onchange = e => e.target.files[0] && Song.load(e.target.files[0], e.target.files[0].name);
+$('song').addEventListener('dragover', e => e.preventDefault());
+$('song').addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) Song.load(f, f.name); });
+$('trGo').onclick = () => Song.transcribe();
+$('playAll').onclick = () => Song.playSteps(Song.steps);
+$('playStop').onclick = () => Song.stopPlay();
+$('markFrom').onclick = () => $('trFrom').value = songVideo.currentTime.toFixed(1);
+$('markTo').onclick = () => $('trTo').value = songVideo.currentTime.toFixed(1);
+$('vidSpeed').onchange = () => songVideo.playbackRate = +$('vidSpeed').value;
+$('songSens').onchange = () => Song.renote();
+['songHands', 'songSplit', 'songMax', 'songPhrase'].forEach(id => $(id).onchange = () => { Song.analyze(); if (Practice.sec >= 0) Practice.begin(Math.min(Practice.sec, Song.sections.length - 1)); });
+$('ytFetch').onclick = async () => {
+  const url = $('ytUrl').value.trim(); if (!url) return;
+  if (location.protocol === 'file:') return Song.status('<span class="bad">YouTube links need the helper server.</span> In Terminal run <code>python3 serve.py</code> in this folder, then open <b>http://localhost:8000</b>.');
+  Song.status('Downloading video via yt-dlp… (can take a minute)');
+  try {
+    const r = await fetch('/api/fetch?url=' + encodeURIComponent(url)), j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    const blob = await (await fetch(j.file)).blob();
+    Song.load(blob, j.title || 'YouTube video');
+  } catch (e) { Song.status(`<span class="bad">✗ ${e.message}</span>`); }
+};
+// ---------- transcription jobs on the local server: monitor, pause, resume, cancel ----------
+const Jobs = {
+  list: [], timer: 0,
+  async refresh() {
+    clearTimeout(this.timer);
+    try {
+      const r = await fetch('/api/jobs'); if (!r.ok) return;
+      this.list = (await r.json()).jobs;
+    } catch (e) { return; }
+    this.render();
+    // nothing restored in this browser (e.g. a different port): open the newest finished transcription
+    if (!this.autoOpened) {
+      this.autoOpened = true;
+      const last = this.list.find(j => j.state === 'done');
+      if (last && !Song.result && !(Song.notes && Song.notes.length)) this.act('open', last.id);
+    }
+    // poll quickly while something is running; stop when idle
+    if (this.list.some(j => !j.done)) this.timer = setTimeout(() => this.refresh(), document.hidden ? 5000 : 1500);
+  },
+  render() {
+    const box = $('jobsBox'), active = this.list.filter(j => !j.done).length;
+    box.style.display = this.list.length ? '' : 'none';
+    if (active && !box.dataset.seen) { box.open = true; box.dataset.seen = 1; }
+    $('jobsCount').textContent = active ? `(${active} active)` : '';
+    const mins = s => s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
+    const now = Date.now() / 1000, icon = { piano: '🎹', song: '🎤', guitar: '🎸' };
+    const label = { queued: '🕒 queued', running: '⏳ running', paused: '⏸ paused', done: '✓ done', error: '✗ failed', cancelled: '⨯ cancelled' };
+    $('jobsList').innerHTML = this.list.map(j => {
+      const rng = `${j.range[0]}–${j.range[1] == null ? 'end' : j.range[1]} s`;
+      const took = j.started ? mins((j.finished || now) - j.started) : '';
+      const btns = j.done
+        ? (j.state === 'done' ? `<button class="btn" data-job="open" data-id="${j.id}">Open</button>` : '')
+        : (j.state === 'paused' ? `<button class="btn" data-job="resume" data-id="${j.id}">▶ Resume</button>`
+                                : `<button class="btn" data-job="pause" data-id="${j.id}">⏸ Pause</button>`)
+          + `<button class="btn" data-job="cancel" data-id="${j.id}">✕ Cancel</button>`;
+      const detail = j.error ? `<span class="bad">${esc(j.error)}</span>` : (j.done ? '' : esc(j.stage || ''));
+      return `<div class="job"><b>${icon[j.mode] || ''} ${esc(j.name)}</b><span class="muted">${rng}</span>
+        <span>${label[j.state] || j.state}</span>${j.done ? '' : `<progress max="1" value="${j.pct || 0}"></progress> ${Math.round((j.pct || 0) * 100)}%`}
+        <span class="muted">${took}</span><span class="muted" style="flex:1;min-width:160px">${detail}</span>${btns}</div>`;
+    }).join('');
+  },
+  async act(action, id) {
+    if (action === 'open') {
+      const job = await (await fetch('/api/job?id=' + id)).json();
+      if (!job.result) return;
+      Song.openResult(job);
+      Song.status(`✓ Opened <b>${esc(job.name)}</b> <span class="muted">(engine: ${job.result.engine || '?'})</span>. Pick a part and a phrase below.`);
+      return;
+    }
+    const r = await fetch(`/api/job/${action}?id=${id}`, { method: 'POST' });
+    if (!r.ok) Song.status(`<span class="bad">✗ ${esc((await r.json()).error || r.statusText)}</span>`);
+    this.refresh();
+  }
+};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+$('jobsList').onclick = e => { const b = e.target.closest('[data-job]'); if (b) Jobs.act(b.dataset.job, b.dataset.id); };
+if (location.protocol !== 'file:') Jobs.refresh();
+// restore the last transcription (notes only; the video itself isn't stored)
+try {
+  const saved = JSON.parse(localStorage.getItem('pianoCoachSong') || 'null');
+  if (saved && (saved.result || (saved.notes && saved.notes.length))) {
+    Song.name = saved.name;
+    if (saved.result) Song.applyResult(saved.result); else { Song.notes = saved.notes; Song.analyze(); }
+    Song.status(`Restored your last song: <b>${saved.name}</b> (load the video again to watch it).`);
+  }
+} catch (e) { console.warn('could not restore last song', e); }
+$('songLayer').onchange = () => { Song.useLayer($('songLayer').value); if (Practice.sec >= 0) Practice.begin(0); };
+$('trMode').onchange = () => $('trIsolateLbl').style.display = $('trMode').value === 'guitar' ? '' : 'none';
+// is the high-quality engine (serve.py + models) available?
+fetch('/api/status').then(r => r.json()).then(s => {
+  if (!s.hq) { $('trEngine').value = 'quick'; $('trEngine').options[0].text += ' — not installed'; $('trEngine').options[0].disabled = true; }
+}).catch(() => { $('trEngine').value = 'quick'; $('trEngine').options[0].text += ' — run serve.py'; $('trEngine').options[0].disabled = true; });
+
+// ---------- tabs ----------
+function go(tab) {
+  current = tab;
+  if (tab !== 'song') { songVideo.pause(); if (Song.timers && Song.timers.length) Song.stopPlay(); buildPiano(48, 84); }
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === tab));
+  setHighlight([]);
+  if (MODES[tab] && MODES[tab].enter) MODES[tab].enter();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(a => a.onclick = () => go(a.dataset.go));
+</script>
+</body>
+</html>

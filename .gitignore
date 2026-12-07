@@ -1,0 +1,12 @@
+.env
+.venv/
+.venv-iam/
+models/
+jobs/
+downloads/
+tests/data/
+styles/
+__pycache__/
+.pytest_cache/
+.superpowers/
+.DS_Store

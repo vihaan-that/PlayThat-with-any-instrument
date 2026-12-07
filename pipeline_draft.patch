@@ -1,0 +1,102 @@
+--- /private/tmp/claude-501/-Users-prathiba-Documents-music-analysis/a8ccd207-d544-4c7b-a845-8d3b89339fed/scratchpad/pipeline.py.bak2	2026-12-07 17:22:07
++++ pipeline.py	2026-12-07 17:22:12
+@@ -260,6 +260,22 @@
+ 
+ 
+ _BEATS = None
++
++
++def coverage(notes: list[dict], stem: Path, win: float = 2.0) -> float:
++    """Share of the stretches where the stem is clearly playing that have at least one note."""
++    import soundfile as sf
++    y, sr = sf.read(str(stem), always_2d=True)
++    y = y.mean(axis=1)
++    n = int(win * sr)
++    level = np.array([np.sqrt(np.mean(y[i:i + n] ** 2)) for i in range(0, len(y) - n // 2, n)])
++    if not len(level) or level.max() <= 0:
++        return 1.0
++    active = level > 0.25 * np.percentile(level, 90)
++    covered = np.zeros(len(level), bool)
++    for x in notes:
++        covered[int(x["t"] // win): int((x["t"] + x["d"]) // win) + 1] = True
++    return float((active & covered[:len(active)]).sum() / max(1, active.sum()))
+ 
+ 
+ def beat_times(wav: Path) -> np.ndarray:
+@@ -443,10 +459,12 @@
+     return root, [0, 3, 7] if minor else [0, 4, 7]
+ 
+ 
+-def chord_accompaniment(chords: list[dict]) -> list[dict]:
++def chord_accompaniment(chords: list[dict], beats: list[float] | None = None, per_bar: int = 4) -> list[dict]:
+     """Beginner-friendly left hand: a 3-note chord at each change, choosing the inversion
+-    closest to the previous chord (smooth voice-leading, like a teacher would show you)."""
++    closest to the previous chord (smooth voice-leading, like a teacher would show you).
++    A chord that is held for longer is played again on every bar (every `per_bar` beats)."""
+     out, prev = [], None
++    beats = sorted(beats or [])
+     for c in chords:
+         root, iv = chord_tones(c["name"])
+         options = []
+@@ -461,8 +479,16 @@
+         else:
+             voicing = min(options, key=lambda v: sum(abs(a - b) for a, b in zip(v, prev)))
+         prev = voicing
+-        d = min(c["d"], 4.0)
+-        out += [{"t": c["t"], "d": d, "p": p, "a": 0.55, "h": "l"} for p in voicing]
++        end = c["t"] + c["d"]
++        inside = [b for b in beats if c["t"] + 0.3 < b < end - 0.3]
++        if inside:
++            hits = [c["t"]] + inside[per_bar - 1::per_bar]
++        else:  # no beat grid: one strike every ~2.5 s
++            hits = list(np.arange(c["t"], end - 0.3, 2.5)) or [c["t"]]
++        for i, t in enumerate(hits):
++            t1 = hits[i + 1] if i + 1 < len(hits) else end
++            out += [{"t": round(float(t), 3), "d": round(float(min(t1 - t, 4.0)), 3), "p": p, "a": 0.55, "h": "l"}
++                    for p in voicing]
+     return out
+ 
+ 
+@@ -494,18 +520,27 @@
+         result["_bass_stem"] = stems["bass"]
+         stage = f"Transcribing every instrument with MuScriptor-{MUS_SIZE}"
+         progress(stage + " (the first run downloads the model)", 0.2)
+-        parts = muscriptor(mix, progress=lambda f: progress(stage, 0.2 + 0.45 * f))
++        parts = muscriptor(mix, progress=lambda f: progress(stage, 0.2 + 0.35 * f))
+         melody = bass = None
+         if parts is not None:
+             result["engine"] = f"MuScriptor-{MUS_SIZE} + Demucs"
+             voice = parts.get("voice", [])
+-            if len(voice) < 8 and rms(stems["vocals"]) > 0.1 * rms(mix):
+-                # the band covered the singer in the full mix: listen to the isolated vocals instead
+-                progress("Transcribing the isolated vocals", 0.67)
+-                voice = (muscriptor(stems["vocals"], ["voice"]) or {}).get("voice", [])
++            # where the band covered the singer (or the bass) in the full mix, the model misses whole
++            # verses: then listen to the isolated stem, which Demucs already made
++            if rms(stems["vocals"]) > 0.1 * rms(mix) and coverage(voice, stems["vocals"]) < 0.7:
++                st = "Transcribing the isolated vocals (the full mix hid some of the singing)"
++                again = (muscriptor(stems["vocals"], ["voice"], lambda f: progress(st, 0.55 + 0.07 * f)) or {})
++                if len(again.get("voice", [])) > len(voice):
++                    voice = again["voice"]
++            bass_notes = [n for k in BASSES for n in parts.get(k, [])]
++            if rms(stems["bass"]) > 0.1 * rms(mix) and coverage(bass_notes, stems["bass"]) < 0.7:
++                st = "Transcribing the isolated bass (the full mix hid some of it)"
++                again = muscriptor(stems["bass"], list(BASSES), lambda f: progress(st, 0.62 + 0.06 * f)) or {}
++                again_notes = [n for k in BASSES for n in again.get(k, [])]
++                if len(again_notes) > len(bass_notes):
++                    bass_notes = again_notes
+             if voice:
+                 melody = fit_range(mono_line(voice), 70)
+-            bass_notes = [n for k in BASSES for n in parts.get(k, [])]
+             if bass_notes:
+                 bass = fit_range(mono_line(bass_notes, 0.08), 40)
+             piano = [n for k in PIANOS for n in parts.get(k, [])]
+@@ -567,7 +602,7 @@
+     result["beats"] = [round(b + start, 3) for b in beats]
+     result["tempo"] = round(tempo, 1)
+ 
+-    accomp = chord_accompaniment(chords_abs)
++    accomp = chord_accompaniment(chords_abs, result["beats"])
+     result["layers"]["chords"] = {"label": "Chords only (LH, 3-note chords)", "notes": accomp}
+     if mode == "song":
+         result["layers"]["arrangement"] = {
