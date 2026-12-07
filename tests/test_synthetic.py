@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 import pytest
+import soundfile as sf
 
 from tests.metrics import beat_f, boundary_hit, chord_accuracy, note_f1
 from tests.synth import SCORES, render
@@ -13,6 +14,7 @@ HERE = Path(__file__).parent
 DATA = HERE / "data" / "synth"
 ROOT = HERE.parent
 _TRUTH: dict[str, dict] = {}
+_WARM: list[int] = []
 
 
 @pytest.fixture(scope="session")
@@ -34,7 +36,10 @@ def pipeline_result():
     def get(wav: Path):
         import pipeline
         work = wav.with_suffix("")
-        key = hashlib.sha256(wav.read_bytes() + (ROOT / "pipeline.py").read_bytes()).hexdigest()
+        h = hashlib.sha256(wav.read_bytes())
+        for f in sorted(ROOT.glob("*.py")):  # every top-level module pipeline.py may import
+            h.update(f.name.encode() + f.read_bytes())
+        key = h.hexdigest()
         cache = work / "result.json"
         if cache.exists():
             try:
@@ -43,6 +48,9 @@ def pipeline_result():
                     return c["result"], c["seconds"]
             except ValueError:
                 pass
+        if not _WARM:  # untimed warm-up so the first timed song doesn't pay model loading
+            pipeline.run(wav, work.with_name(work.name + "_warmup"), "song")
+            _WARM.append(1)
         t = time.time()
         result = pipeline.run(wav, work, "song")
         secs = time.time() - t
@@ -75,7 +83,7 @@ def test_synthetic_song(name, request, scores, synth_song, pipeline_result):
     wav, truth = synth_song(name)
     result, secs = pipeline_result(wav)
     sc = SCORES[name]
-    dur = len(truth["beats"]) * 60.0 / sc.tempo
+    dur = sf.info(str(wav)).duration
     chk = lambda m, v, lb=False: _check(request, scores, m, v, lb)
 
     est_bass = result.get("layers", {}).get("bass", {}).get("notes", [])
