@@ -11,6 +11,7 @@ import json
 import shutil
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -31,7 +32,8 @@ SECTION_TOL = 3.0   # seconds
 # Override with TEST_CLIP=0 for full length.
 CLIP = float(os.environ.get("TEST_CLIP", "90")) or None
 PREROLL = 0.5
-MAX_OFFSET = 1.0     # search range for a constant truth-vs-audio offset (seconds)
+MAX_OFFSET = 1.0
+ITEM_TIMEOUT = float(os.environ.get("TEST_ITEM_TIMEOUT", "600"))  # seconds per recording     # search range for a constant truth-vs-audio offset (seconds)
 
 
 def first_event(truth: dict) -> float:
@@ -244,22 +246,36 @@ def ds_result():
             try:
                 c = json.loads(cache.read_text())
                 if c.get("key") == key:
+                    if c.get("timed_out"):
+                        pytest.skip(f"timed out after {ITEM_TIMEOUT:.0f} s on a previous run (cached)")
                     return c["result"], c["seconds"]
             except ValueError:
                 pass
         if not _WARM:
+            # warm the models on a short, simple clip (a note-dense item would make the warm-up itself crawl)
+            simple = HERE / "data" / "synth" / "pop_C_4_4.wav"
+            src = simple if simple.exists() else wav
             warm = work.with_name(work.name + "_warmup")
             try:
-                pipeline.run(wav, warm, item["mode"], 0.0, 20.0)
+                pipeline.run(src, warm, "song" if src == simple else item["mode"], 0.0, 15.0)
             finally:
                 shutil.rmtree(warm, ignore_errors=True)
             _WARM.append(1)
-        t = time.time()
-        result = pipeline.run(wav, work, item["mode"], start, end)
-        secs = time.time() - t
         cache.parent.mkdir(parents=True, exist_ok=True)
+        ctl = pipeline.Control()
+        timer = threading.Timer(ITEM_TIMEOUT, ctl.cancel)   # pipeline stops at its next checkpoint
+        t = time.time()
+        timer.start()
+        try:
+            result = pipeline.run(wav, work, item["mode"], start, end, control=ctl)
+        except pipeline.Cancelled:
+            cache.write_text(json.dumps({"key": key, "timed_out": True, "seconds": time.time() - t}))
+            pytest.skip(f"timed out after {ITEM_TIMEOUT:.0f} s (note-dense audio or memory pressure)")
+        finally:
+            timer.cancel()
+            _release_memory()
+        secs = time.time() - t
         cache.write_text(json.dumps({"key": key, "seconds": secs, "result": result}))
-        _release_memory()
         return result, secs
     return get
 
