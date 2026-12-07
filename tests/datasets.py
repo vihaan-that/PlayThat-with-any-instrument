@@ -170,7 +170,7 @@ def notes_from_arrays(intervals, pitches_hz) -> list[dict]:
 
 
 def notes_from_pm(pm_instruments) -> list[dict]:
-    out = [{"t": round(n.start, 4), "d": round(max(n.end - n.start, 0.01), 4), "p": int(n.pitch),
+    out = [{"t": round(float(n.start), 4), "d": round(float(max(n.end - n.start, 0.01)), 4), "p": int(n.pitch),
             "a": round(n.velocity / 127, 3)} for ins in pm_instruments for n in ins.notes]
     return sorted(out, key=lambda n: (n["t"], n["p"]))
 
@@ -597,26 +597,47 @@ def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
 
 
+def _yaml(path: Path) -> dict:
+    import yaml
+    return yaml.safe_load(path.read_text()) or {}
+
+
 def items_babyslakh() -> list[Item]:
-    ds = _mirdata("slakh", "baby")
+    """Parsed directly (mirdata wants metadata the stem-filtered extraction skips): Track*/metadata.yaml, MIDI/S*.mid, mix.wav."""
+    import pretty_midi
+    root = _dir("babyslakh") / "babyslakh_16k"
     out = []
     for tid in _ids("babyslakh"):
-        mt = ds.multitrack(tid)
+        tdir = root / tid
+        stems = (_yaml(tdir / "metadata.yaml").get("stems") or {})
         layers: dict[str, dict] = {}
-        for tr in mt.tracks.values():
-            if tr.is_drum or tr.notes is None:
+        for sid, st in sorted(stems.items()):
+            mid = tdir / "MIDI" / f"{sid}.mid"
+            if st.get("is_drum") or not mid.exists():
                 continue
-            key = "bass" if (tr.mixing_group == "bass" or tr.program_number in _BASS_PROGRAMS) else _slug(tr.mixing_group or tr.instrument)
-            lay = layers.setdefault(key, {"label": tr.midi_program_name, "instrument": _slug(tr.instrument), "notes": []})
-            lay["notes"] += notes_from_arrays(tr.notes.intervals, tr.notes.pitches)
+            prog = int(st.get("program_num", 0))
+            inst = str(st.get("inst_class") or st.get("midi_program_name") or sid)
+            key = "bass" if (inst.lower() == "bass" or prog in _BASS_PROGRAMS) else _slug(inst)
+            lay = layers.setdefault(key, {"label": st.get("midi_program_name") or inst, "instrument": _slug(inst), "notes": []})
+            lay["notes"] += notes_from_pm(_load_pm(mid).instruments)
             lay["notes"].sort(key=lambda n: (n["t"], n["p"]))
-        out.append(_item("babyslakh", tid, mt.mix_path, {"layers": layers}))
+        out.append(_item("babyslakh", tid, tdir / "mix.wav", {"layers": layers}))
     return out
 
 
+def _load_pm(path):
+    """pretty_midi load that survives corrupt key-signature metas (e.g. '10 sharps'): reset them to C major, same length."""
+    import pretty_midi
+    try:
+        return pretty_midi.PrettyMIDI(str(path))
+    except Exception:
+        raw = re.sub(rb"\xff\x59\x02[\x00-\xff]{2}", b"\xff\x59\x02\x00\x00", Path(path).read_bytes())
+        return pretty_midi.PrettyMIDI(io.BytesIO(raw))
+
+
 def _arff_rows(text: str) -> list[list[str]]:
-    data = text.split("@DATA", 1)[1] if "@DATA" in text else text
-    return [next(csv.reader([l], quotechar="'")) for l in data.splitlines() if l.strip()]
+    return [next(csv.reader([l], quotechar="'")) for l in text.splitlines()
+            if l.strip() and not l.lstrip().startswith(("@", "%"))]
 
 
 def items_tinyaam() -> list[Item]:
@@ -644,7 +665,7 @@ def items_tinyaam() -> list[Item]:
             inst = mid.stem.split("_", 1)[1]
             if inst.lower().startswith("drum"):
                 continue
-            pm = pretty_midi.PrettyMIDI(str(mid))
+            pm = _load_pm(mid)
             key = "bass" if "bass" in inst.lower() else _slug(inst)
             layers[key] = {"label": inst, "instrument": _slug(inst), "notes": notes_from_pm(pm.instruments)}
         key = rows[0][3] if rows else ""
@@ -678,14 +699,18 @@ def items_guitarset() -> list[Item]:
 
 
 def items_vocadito() -> list[Item]:
-    ds = _mirdata("vocadito")
-    out = []
+    """Parsed directly: Annotations/Notes/<id>_notesA1.csv (onset s, pitch Hz, duration s), Lyrics/<id>_lyrics.txt."""
+    root, out = _dir("vocadito"), []
     for tid in _ids("vocadito"):
-        t = ds.track(tid.rpartition("_")[2])   # mirdata keys are "1".."40"
-        lyr = [" ".join(line) if isinstance(line, list) else str(line) for line in (t.lyrics or [])]
-        truth = {"layers": {"melody": {"label": "Vocal melody", "notes": notes_from_arrays(t.notes_a1.intervals, t.notes_a1.pitches)}},
-                 "lyrics": " ".join(" ".join(lyr).lower().split()), "language": t.language}
-        out.append(_item("vocadito", tid, t.audio_path, truth))
+        notes = []
+        for r in csv.reader((root / f"Annotations/Notes/{tid}_notesA1.csv").read_text().splitlines()):
+            if len(r) >= 3 and float(r[1]) > 0:
+                notes.append({"t": round(float(r[0]), 4), "d": round(max(float(r[2]), 0.01), 4), "p": hz_to_midi(r[1]), "a": 0.8})
+        lyr = root / f"Annotations/Lyrics/{tid}_lyrics.txt"
+        text = lyr.read_text(errors="replace") if lyr.exists() else ""
+        truth = {"layers": {"melody": {"label": "Vocal melody", "notes": sorted(notes, key=lambda n: (n["t"], n["p"]))}},
+                 "lyrics": " ".join(text.lower().split())}
+        out.append(_item("vocadito", tid, root / f"Audio/{tid}.wav", truth))
     return out
 
 
@@ -711,33 +736,36 @@ def _tala_name(s: str) -> str:
     return "Misra Chapu" if re.match(r"^misra ?(chapu|capu)$", n) else n.title()
 
 
-def _saraga_items(name: str, mirdata_name: str) -> list[Item]:
-    ds = _mirdata(mirdata_name)
+def _floats(path: Path) -> list[float]:
+    return [float(l.split()[0]) for l in path.read_text().splitlines() if l.strip()] if path.exists() else []
+
+
+def _saraga_items(name: str) -> list[Item]:
+    """Parsed directly from <dir>/<song>.{ctonic,sama-manual,sections-manual-p}.txt, .json (raaga/taala) and .mp3.mp3."""
+    m = _manifest(name) or {}
     out = []
-    # mirdata track ids are its own index keys; ours are the song names, so match on the audio path's folder
-    by_dir = {Path(t.audio_path).parent.name: t for t in ds.load_tracks().values()}
-    for tid in _ids(name):
-        t = by_dir[tid]
-        md = t.metadata or {}
+    for tid in m.get("ids", []):
+        rel = (m.get("dirs") or {}).get(tid)
+        d = _dir(name) / rel if rel else next(x for x in _dir(name).rglob(tid) if x.is_dir())
+        base = str(d / tid)
+        md = json.loads(Path(base + ".json").read_text()) if Path(base + ".json").exists() else {}
         talas = md.get("taala") or md.get("taals") or []
         ragas = md.get("raaga") or md.get("raags") or []
-        sama = [round(float(x), 4) for x in t.sama.times]
-        truth = {"tonic_hz": float(t.tonic), "sama": sama, "downbeats": sama,
+        sama = [round(x, 4) for x in _floats(Path(base + ".sama-manual.txt"))]
+        tonic = _floats(Path(base + ".ctonic.txt"))
+        truth = {"tonic_hz": tonic[0] if tonic else None, "sama": sama, "downbeats": sama,
                  "raga": _norm(ragas[0]["name"]) if ragas else None,
                  "tala": _tala_name(talas[0]["name"]) if talas else None}
-        try:
-            sec = t.sections
-            if sec is not None and len(sec.intervals):
-                truth["sections"] = [{"t": round(float(a), 4), "d": round(float(b - a), 4), "label": str(lab)}
-                                     for (a, b), lab in zip(sec.intervals, sec.labels)]
-        except (OSError, ValueError, AttributeError):
-            pass
-        out.append(_item(name, tid, t.audio_path, truth))
+        sec = Path(base + ".sections-manual-p.txt")
+        if sec.exists():   # time, index, duration, label (tab or comma separated)
+            rows = [re.split(r"[\t,]", l.strip(), maxsplit=3) for l in sec.read_text().splitlines() if l.strip()]
+            truth["sections"] = [{"t": round(float(r[0]), 4), "d": round(float(r[2]), 4), "label": r[3]} for r in rows if len(r) == 4]
+        out.append(_item(name, tid, base + ".mp3.mp3", truth))
     return out
 
 
-def items_saraga_carnatic(): return _saraga_items("saraga_carnatic", "saraga_carnatic")
-def items_saraga_hindustani(): return _saraga_items("saraga_hindustani", "saraga_hindustani")
+def items_saraga_carnatic(): return _saraga_items("saraga_carnatic")
+def items_saraga_hindustani(): return _saraga_items("saraga_hindustani")
 
 
 def items_pop909() -> list[Item]:
@@ -835,15 +863,33 @@ _ITEMS = {"babyslakh": items_babyslakh, "tinyaam": items_tinyaam, "guitarset": i
           "maestro": items_maestro}
 
 
+def _rebuild_manifest(name: str) -> dict | None:
+    """tinyaam: manifest.json missing on disk -> rebuild the id list from the mixes."""
+    if name != "tinyaam":
+        return None
+    ids = sorted(p.name.split("_")[0] for p in (_dir(name) / "audio-mixes-mp3").glob("*_mix.mp3"))
+    if not ids:
+        return None
+    m = {"ids": ids}
+    _write_manifest(name, m)
+    return m
+
+
 def items(name: str) -> list[Item]:
     """Items of an already fetched dataset ([] if not fetched)."""
-    if not _manifest(name):
+    if not _manifest(name) and not _rebuild_manifest(name):
         return []
     return _ITEMS[name]()
 
 
 def all_items() -> list[Item]:
-    return [it for n in ALL for it in items(n)]
+    out = []
+    for n in ALL:
+        try:
+            out += items(n)
+        except Exception as e:   # one broken dataset must not make the whole suite unavailable
+            print(f"WARNING: dataset {n} unavailable: {type(e).__name__}: {e}", file=sys.stderr)
+    return out
 
 
 # ================================================================== CLI

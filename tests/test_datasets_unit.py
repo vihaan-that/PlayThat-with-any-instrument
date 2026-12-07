@@ -40,23 +40,24 @@ def test_to_harte():
     assert ds.to_harte("N") == "N"
 
 
-def test_babyslakh_maps_stems_to_layers(root, monkeypatch):
+def test_babyslakh_maps_stems_to_layers(root):
     manifest(root, "babyslakh", ids=["Track00001"])
-    mk = lambda **k: NS(**{"is_drum": False, "mixing_group": "", "program_number": 0, "instrument": "Piano",
-                           "midi_program_name": "Acoustic Grand Piano", **k})
-    tracks = {
-        "S00": mk(notes=notes([[0, 0.5], [0.5, 1]], [440, 261.63]), mixing_group="piano"),
-        "S01": mk(notes=notes([[0, 1]], [82.41]), mixing_group="bass", program_number=33, instrument="Electric Bass"),
-        "S02": mk(notes=None, is_drum=True),
-    }
-    fake = NS(multitrack=lambda tid: NS(mix_path="/x/mix.wav", tracks=tracks))
-    monkeypatch.setattr(ds, "_mirdata", lambda n, v=None: fake)
+    t = root / "babyslakh/babyslakh_16k/Track00001"
+    (t / "MIDI").mkdir(parents=True)
+    (t / "metadata.yaml").write_text(
+        "stems:\n"
+        "  S00: {inst_class: Piano, is_drum: false, midi_program_name: Acoustic Grand Piano, program_num: 0}\n"
+        "  S01: {inst_class: Bass, is_drum: false, midi_program_name: Electric Bass, program_num: 33}\n"
+        "  S02: {inst_class: Drums, is_drum: true, midi_program_name: Drums, program_num: 128}\n")
+    _midi(t / "MIDI/S00.mid", [("p", [(0, 0.5, 69), (0.5, 1, 60)])])
+    _midi(t / "MIDI/S01.mid", [("b", [(0, 1, 40)])])
+    _midi(t / "MIDI/S02.mid", [("d", [(0, 1, 36)])])
     (it,) = ds.items("babyslakh")
-    assert it["id"] == "Track00001" and str(it["audio"]) == "/x/mix.wav" and it["style"] == "western"
+    assert it["id"] == "Track00001" and it["audio"] == t / "mix.wav" and it["style"] == "western"
     L = it["truth"]["layers"]
     assert set(L) == {"piano", "bass"}
     assert [n["p"] for n in L["piano"]["notes"]] == [69, 60]
-    assert L["bass"]["notes"][0] == {"t": 0.0, "d": 1.0, "p": 40, "a": 0.8}
+    assert L["bass"]["notes"][0]["p"] == 40 and L["bass"]["notes"][0]["d"] == 1.0
 
 
 def test_guitarset_maps_chords_beats_meter(root, monkeypatch):
@@ -75,37 +76,59 @@ def test_guitarset_maps_chords_beats_meter(root, monkeypatch):
     assert it["style"] == "jazzpop"
 
 
-def test_vocadito_notes_and_lyrics(root, monkeypatch):
+def test_vocadito_notes_and_lyrics(root):
     manifest(root, "vocadito", ids=["vocadito_3"])
-    seen = []
-    t = NS(audio_path="/x/v.wav", language="english", lyrics=[["Hello", "World"], ["again"]],
-           notes_a1=notes([[1.0, 1.5]], [220.0]))
-    monkeypatch.setattr(ds, "_mirdata", lambda n, v=None: NS(track=lambda i: seen.append(i) or t))
+    a = root / "vocadito/Annotations"
+    (a / "Notes").mkdir(parents=True)
+    (a / "Lyrics").mkdir()
+    (a / "Notes/vocadito_3_notesA1.csv").write_text("1.0,220.0,0.5\n2.0,0,0.5\n")
+    (a / "Lyrics/vocadito_3_lyrics.txt").write_text("Hello World\nagain\n")
     (it,) = ds.items("vocadito")
-    assert seen == ["3"]
+    assert it["audio"] == root / "vocadito/Audio/vocadito_3.wav"
     assert it["truth"]["lyrics"] == "hello world again"
     assert it["truth"]["layers"]["melody"]["notes"] == [{"t": 1.0, "d": 0.5, "p": 57, "a": 0.8}]
 
 
-def _saraga_track(folder, raga, tala, key):
-    return NS(audio_path=f"/d/{folder}/{folder}.mp3.mp3", tonic=196.5, sama=NS(times=np.array([1.0, 6.0, 11.0])),
-              sections=NS(intervals=np.array([[0.0, 5.0], [5.0, 12.0]]), labels=["Pallavi", "Anupallavi"]),
-              metadata={key[0]: [{"name": raga}], key[1]: [{"name": tala}]})
+def _saraga_song(root, name, folder, raga, tala, keys, sections):
+    d = root / name / "saraga1.5" / "concert" / folder
+    d.mkdir(parents=True)
+    (d / f"{folder}.ctonic.txt").write_text("196.5\n")
+    (d / f"{folder}.sama-manual.txt").write_text("1.0\n6.0\n11.0\n")
+    (d / f"{folder}.json").write_text(json.dumps({keys[0]: [{"name": raga}], keys[1]: [{"name": tala}]}))
+    if sections:
+        (d / f"{folder}.sections-manual-p.txt").write_text("0.0\t1\t5.0\tPallavi\n5.0,2,7.0,Anupallavi\n")
 
 
-def test_saraga_carnatic_and_hindustani(root, monkeypatch):
-    manifest(root, "saraga_carnatic", ids=["Song A"])
-    manifest(root, "saraga_hindustani", ids=["Raag B"])
-    tracks = {"1": _saraga_track("Song A", "Mohanam", "Ādi", ("raaga", "taala")),
-              "2": _saraga_track("Raag B", "Malkauns", "Teentaal", ("raags", "taals"))}
-    monkeypatch.setattr(ds, "_mirdata", lambda n, v=None: NS(load_tracks=lambda: tracks))
+def test_saraga_carnatic_and_hindustani(root):
+    manifest(root, "saraga_carnatic", ids=["Song A"], dirs={"Song A": "saraga1.5/concert/Song A"})
+    manifest(root, "saraga_hindustani", ids=["Raag B"])   # no "dirs": found by folder name
+    _saraga_song(root, "saraga_carnatic", "Song A", "Mohanam", "\u0100di", ("raaga", "taala"), True)
+    _saraga_song(root, "saraga_hindustani", "Raag B", "Malkauns", "Teentaal", ("raags", "taals"), False)
     (c,) = ds.items("saraga_carnatic")
     assert c["truth"]["tonic_hz"] == 196.5 and c["truth"]["raga"] == "mohanam" and c["truth"]["tala"] == "Adi"
     assert c["truth"]["sama"] == [1.0, 6.0, 11.0] and c["truth"]["downbeats"] == [1.0, 6.0, 11.0]
     assert c["truth"]["sections"][1] == {"t": 5.0, "d": 7.0, "label": "Anupallavi"}
-    assert c["style"] == "indian-classical"
+    assert c["style"] == "indian-classical" and c["audio"].name == "Song A.mp3.mp3"
     (h,) = ds.items("saraga_hindustani")
-    assert h["truth"]["raga"] == "malkauns" and h["truth"]["tala"] == "Teentaal"
+    assert h["truth"]["raga"] == "malkauns" and h["truth"]["tala"] == "Teentaal" and "sections" not in h["truth"]
+
+
+def test_tinyaam_manifest_rebuilt_from_disk(root):
+    (root / "tinyaam/audio-mixes-mp3").mkdir(parents=True)
+    for i in ("0080", "0001"):
+        (root / f"tinyaam/audio-mixes-mp3/{i}_mix.mp3").write_bytes(b"")
+    assert ds._rebuild_manifest("tinyaam") == {"ids": ["0001", "0080"]}
+    assert ds._manifest("tinyaam") == {"ids": ["0001", "0080"]}
+
+
+def test_all_items_survives_a_broken_dataset(root, monkeypatch, capsys):
+    monkeypatch.setattr(ds, "ALL", ["babyslakh", "vocadito"])
+    monkeypatch.setitem(ds._ITEMS, "babyslakh", lambda: 1 / 0)
+    manifest(root, "babyslakh", ids=["x"])
+    manifest(root, "vocadito", ids=[])
+    monkeypatch.setitem(ds._ITEMS, "vocadito", lambda: [{"id": "ok"}])
+    assert ds.all_items() == [{"id": "ok"}]
+    assert "babyslakh" in capsys.readouterr().err
 
 
 def test_jamendolyrics_words(root):
