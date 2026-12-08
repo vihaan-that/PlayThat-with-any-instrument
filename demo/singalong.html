@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sing-along demo</title>
+<style>body{font:14px system-ui,sans-serif;margin:16px;max-width:980px}</style></head>
+<body>
+<h2>Sing-along demo (fixture has no stems, so the synth melody is the guide)</h2>
+<div id="host"></div>
+<script src="../song-core.js"></script>
+<script src="../difficulty.js"></script>
+<script src="../instruments.js"></script>
+<script src="../singalong.js"></script>
+<script>
+fetch("../tests/fixtures/song_aba.json").then((r) => r.json()).then((res) => {
+  SingAlong.mount(document.getElementById("host"), res, {});
+});
+</script>
+</body></html>
