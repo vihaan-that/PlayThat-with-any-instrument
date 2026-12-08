@@ -259,7 +259,31 @@ def muscriptor(wav: Path, instruments: list[str] | None = None, progress=None) -
     return by
 
 
+def instrument_layers(parts: dict[str, list[dict]], min_notes: int = 8) -> dict[str, dict]:
+    """Every MuScriptor group with >= min_notes notes as its own layer (times as given).
+    Drums have no pitches to practise, and the voice group is already the melody layer."""
+    return {k: {"label": f"{k.replace('_', ' ').capitalize()} (original part)", "instrument": k,
+                "notes": sorted(notes, key=lambda n: n["t"])}
+            for k, notes in parts.items() if k not in ("drums", "voice") and len(notes) >= min_notes}
+
+
 _BEATS = None
+
+
+def coverage(notes: list[dict], stem: Path, win: float = 2.0) -> float:
+    """Share of the stretches where the stem is clearly playing that have at least one note."""
+    import soundfile as sf
+    y, sr = sf.read(str(stem), always_2d=True)
+    y = y.mean(axis=1)
+    n = int(win * sr)
+    level = np.array([np.sqrt(np.mean(y[i:i + n] ** 2)) for i in range(0, len(y) - n // 2, n)])
+    if not len(level) or level.max() <= 0:
+        return 1.0
+    active = level > 0.25 * np.percentile(level, 90)
+    covered = np.zeros(len(level), bool)
+    for x in notes:
+        covered[int(x["t"] // win): int((x["t"] + x["d"]) // win) + 1] = True
+    return float((active & covered[:len(active)]).sum() / max(1, active.sum()))
 
 
 def beat_times(wav: Path) -> np.ndarray:
@@ -494,26 +518,31 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         result["_bass_stem"] = stems["bass"]
         stage = f"Transcribing every instrument with MuScriptor-{MUS_SIZE}"
         progress(stage + " (the first run downloads the model)", 0.2)
-        parts = muscriptor(mix, progress=lambda f: progress(stage, 0.2 + 0.45 * f))
+        parts = muscriptor(mix, progress=lambda f: progress(stage, 0.2 + 0.35 * f))
         melody = bass = None
         if parts is not None:
             result["engine"] = f"MuScriptor-{MUS_SIZE} + Demucs"
             voice = parts.get("voice", [])
-            if len(voice) < 8 and rms(stems["vocals"]) > 0.1 * rms(mix):
-                # the band covered the singer in the full mix: listen to the isolated vocals instead
-                progress("Transcribing the isolated vocals", 0.67)
-                voice = (muscriptor(stems["vocals"], ["voice"]) or {}).get("voice", [])
+            # where the band covered the singer (or the bass) in the full mix, the model misses whole
+            # verses: then listen to the isolated stem, which Demucs already made
+            if rms(stems["vocals"]) > 0.1 * rms(mix) and coverage(voice, stems["vocals"]) < 0.7:
+                st = "Transcribing the isolated vocals (the full mix hid some of the singing)"
+                again = (muscriptor(stems["vocals"], ["voice"], lambda f: progress(st, 0.55 + 0.07 * f)) or {})
+                if len(again.get("voice", [])) > len(voice):
+                    voice = again["voice"]
+            bass_notes = [n for k in BASSES for n in parts.get(k, [])]
+            if rms(stems["bass"]) > 0.1 * rms(mix) and coverage(bass_notes, stems["bass"]) < 0.7:
+                st = "Transcribing the isolated bass (the full mix hid some of it)"
+                again = muscriptor(stems["bass"], list(BASSES), lambda f: progress(st, 0.62 + 0.06 * f)) or {}
+                again_notes = [n for k in BASSES for n in again.get(k, [])]
+                if len(again_notes) > len(bass_notes):
+                    bass_notes = again_notes
             if voice:
                 melody = fit_range(mono_line(voice), 70)
-            bass_notes = [n for k in BASSES for n in parts.get(k, [])]
             if bass_notes:
                 bass = fit_range(mono_line(bass_notes, 0.08), 40)
-            piano = [n for k in PIANOS for n in parts.get(k, [])]
-            if len(piano) >= 8:
-                result["layers"]["piano"] = {"label": "Original piano part", "notes": shift(piano)}
-            guitar = [n for k in GUITARS for n in parts.get(k, [])]
-            if len(guitar) >= 8:
-                result["layers"]["guitar"] = {"label": "Guitar part (on piano)", "notes": shift(guitar)}
+            for k, layer in instrument_layers(parts).items():
+                result["layers"][k] = {**layer, "notes": shift(layer["notes"])}
         else:
             result["engine"] = f"Basic Pitch + Demucs ({muscriptor_status()})"
             if rms(stems["piano"]) > 0.25 * rms(mix):  # the song has a real piano part: transcribe it too

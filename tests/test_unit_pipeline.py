@@ -99,3 +99,36 @@ def test_chord_accuracy_partial_ignores_n():
     ref = [{"t": 0, "d": 1, "name": "C"}, {"t": 1, "d": 1, "name": "N"}, {"t": 2, "d": 1, "name": "Am"}]
     est = [{"t": 0, "d": 1, "name": "C"}, {"t": 1, "d": 1, "name": "G"}, {"t": 2, "d": 1, "name": "F"}]
     assert chord_accuracy(ref, est) == pytest.approx(0.5)
+
+
+# ----------------------------------------------------------------- Task 4: coverage + group layers
+def test_all_groups_become_layers():
+    fake = {"violin": [N(i, 0.5, 60) for i in range(10)], "synth_lead": [N(i, 0.5, 72) for i in range(9)],
+            "flutes": [N(i, 0.5, 80) for i in range(3)], "drums": [N(i * 0.1, 0.1, 36) for i in range(50)]}
+    layers = pipeline.instrument_layers(fake)
+    assert set(layers) == {"violin", "synth_lead"}
+    assert layers["violin"]["label"] == "Violin (original part)" and layers["violin"]["instrument"] == "violin"
+    assert layers["synth_lead"]["label"] == "Synth lead (original part)"
+    assert len(layers["violin"]["notes"]) == 10
+
+
+def _stem(path, loud_spans, dur=30.0, sr=8000):
+    import numpy as np
+    import soundfile as sf
+    y = np.zeros(int(dur * sr))
+    t = np.arange(len(y)) / sr
+    for a, b in loud_spans:
+        m = (t >= a) & (t < b)
+        y[m] = 0.3 * np.sin(2 * np.pi * 220 * t[m])
+    sf.write(str(path), y, sr)
+    return path
+
+
+def test_coverage_full_and_half(tmp_path):
+    stem = _stem(tmp_path / "v.wav", [(0, 10), (20, 30)])
+    assert pipeline.coverage([N(0, 10, 60)], stem) == pytest.approx(0.5)
+    assert pipeline.coverage([N(0, 10, 60), N(20, 10, 60)], stem) == pytest.approx(1.0)
+
+
+def test_coverage_silent_stem_is_1(tmp_path):
+    assert pipeline.coverage([], _stem(tmp_path / "s.wav", [])) == 1.0
