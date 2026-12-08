@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio UI demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 16px; }
+</style>
+</head>
+<body>
+<h1>Play it on / make it yours</h1>
+<p>Fixture: <code>tests/fixtures/song_aba.json</code>. Sound is a plain WebAudio sine.</p>
+<div id="studio">Loading...</div>
+<pre id="log" style="opacity:.7;font-size:.8rem"></pre>
+<script src="../song-core.js"></script>
+<script src="../difficulty.js"></script>
+<script src="../instruments.js"></script>
+<script src="../arrange.js"></script>
+<script src="../studio-ui.js"></script>
+<script>
+  let ctx = null;
+  function playNotes(notes) {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = ctx.currentTime + 0.1, first = Math.min(...notes.map((n) => n.t));
+    for (const n of notes) {
+      if (n.type === "pedal" || !Number.isFinite(n.p)) continue;
+      const o = ctx.createOscillator(), g = ctx.createGain(), s = t0 + n.t - first, e = s + Math.max(0.1, n.d);
+      o.frequency.value = 440 * Math.pow(2, (n.p - 69) / 12);
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(0.12 * (n.a || 0.6), s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, e);
+      o.connect(g).connect(ctx.destination);
+      o.start(s); o.stop(e + 0.05);
+    }
+  }
+  fetch("../tests/fixtures/song_aba.json").then((r) => r.json()).then((res) => {
+    StudioUI.mount(document.getElementById("studio"), res, {
+      songName: "song_aba",
+      playNotes,
+      onChange: (a) => { document.getElementById("log").textContent =
+        `target ${a.target}, level ${a.level}, ${a.notes.length} notes, measured difficulty ${Math.round(a.measured)}\noverrides ${JSON.stringify(a.overrides)}`; },
+    });
+  }).catch((e) => { document.getElementById("studio").textContent = "Could not load the fixture: " + e; });
+</script>
+</body>
+</html>
