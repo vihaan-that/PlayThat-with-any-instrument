@@ -1,0 +1,1032 @@
+[
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+  "style": "western",
+  "dataset": "babyslakh",
+  "seconds": 93.4,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.28,
+    "base": null,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00002]",
+  "style": "western",
+  "dataset": "babyslakh",
+  "seconds": 197.8,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.319,
+    "base": null,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.164,
+    "base": null,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00003]",
+  "style": "western",
+  "dataset": "babyslakh",
+  "seconds": 482.3,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.439,
+    "base": null,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00004]",
+  "style": "western",
+  "dataset": "babyslakh",
+  "seconds": 201.6,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.364,
+    "base": null,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.088,
+    "base": null,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00005]",
+  "style": "western",
+  "dataset": "babyslakh",
+  "seconds": 344.1,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.585,
+    "base": null,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00006]",
+  "style": "western",
+  "dataset": "babyslakh",
+  "seconds": 145.5,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.355,
+    "base": null,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.0,
+    "base": null,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.286,
+    "base": null,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+  "style": "western",
+  "dataset": "tinyaam",
+  "seconds": 134.7,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.13,
+    "base": 0.129,
+    "lower_better": false
+   },
+   "bass_note_f1": {
+    "now": 0.773,
+    "base": 0.773,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.973,
+    "base": 0.923,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.85,
+    "base": 0.923,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.996,
+    "base": 0.996,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 0.2,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+  "style": "western",
+  "dataset": "tinyaam",
+  "seconds": 121.1,
+  "metrics": {
+   "chord_majmin": {
+    "now": 0.586,
+    "base": 0.989,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.586,
+    "base": 0.989,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.772,
+    "base": 0.779,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 0.775,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 0.333,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+  "style": "western",
+  "dataset": "tinyaam",
+  "seconds": 161.7,
+  "metrics": {
+   "chord_majmin": {
+    "now": 0.957,
+    "base": 0.96,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.941,
+    "base": 0.96,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.948,
+    "base": 0.948,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 0.966,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 0.167,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+  "style": "western",
+  "dataset": "tinyaam",
+  "seconds": 239.6,
+  "metrics": {
+   "chord_majmin": {
+    "now": 0.989,
+    "base": 0.985,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.989,
+    "base": 0.985,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.951,
+    "base": 0.951,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 0.952,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+  "style": "western",
+  "dataset": "tinyaam",
+  "seconds": 181.3,
+  "metrics": {
+   "chord_majmin": {
+    "now": 0.981,
+    "base": 0.992,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.97,
+    "base": 0.992,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 1.0,
+    "base": 1.0,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 0.857,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+  "style": "jazzpop",
+  "dataset": "guitarset",
+  "seconds": 39.0,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.003,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.86,
+    "base": 0.52,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.268,
+    "base": 0.52,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.989,
+    "base": 0.815,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+  "style": "jazzpop",
+  "dataset": "guitarset",
+  "seconds": 24.1,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.416,
+    "base": 0.376,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.416,
+    "base": 0.376,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 1.0,
+    "base": 0.897,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+  "style": "western",
+  "dataset": "guitarset",
+  "seconds": 70.3,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.004,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.953,
+    "base": 0.86,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.699,
+    "base": 0.86,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.99,
+    "base": 0.99,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 0.96,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+  "style": "western",
+  "dataset": "guitarset",
+  "seconds": 37.9,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.27,
+    "base": 0.225,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.27,
+    "base": 0.225,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 1.0,
+    "base": 0.628,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 0.667,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+  "style": "western",
+  "dataset": "guitarset",
+  "seconds": 55.7,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.729,
+    "base": 0.531,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.588,
+    "base": 0.531,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 1.0,
+    "base": 1.0,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+  "style": "western",
+  "dataset": "guitarset",
+  "seconds": 24.8,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "instrument_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "chord_majmin": {
+    "now": 0.033,
+    "base": 0.154,
+    "lower_better": false
+   },
+   "chord_sevenths": {
+    "now": 0.033,
+    "base": 0.154,
+    "lower_better": false
+   },
+   "beat_f": {
+    "now": 0.622,
+    "base": 0.473,
+    "lower_better": false
+   },
+   "downbeat_f": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "meter_correct": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 38.0,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.045,
+    "base": 0.018,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.0,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_2]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 42.3,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.271,
+    "base": 0.206,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.227,
+    "base": 0.353,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.143,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_3]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 34.8,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.136,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_4]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 37.3,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.024,
+    "base": 0.009,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.0,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_5]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 45.5,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.021,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 1.214,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_6]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 33.6,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.108,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_7]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 29.8,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.75,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+  "style": "western",
+  "dataset": "vocadito",
+  "seconds": 31.2,
+  "metrics": {
+   "all_note_f1": {
+    "now": 0.092,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "melody_note_f1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "lyrics_wer": {
+    "now": 0.111,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|HILA_-_Give_Me_the_Same]",
+  "style": "synthpop",
+  "dataset": "jamendolyrics",
+  "seconds": 219.0,
+  "metrics": {
+   "lyrics_wer": {
+    "now": 0.59,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|Quentin_Hannappe_-_Keep_On]",
+  "style": "synthpop",
+  "dataset": "jamendolyrics",
+  "seconds": 267.8,
+  "metrics": {
+   "lyrics_wer": {
+    "now": 0.486,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Kinematic_-_Peyote]",
+  "style": "western",
+  "dataset": "jamendolyrics",
+  "seconds": 386.8,
+  "metrics": {
+   "lyrics_wer": {
+    "now": 0.51,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Avercage_-_Embers]",
+  "style": "western",
+  "dataset": "jamendolyrics",
+  "seconds": 466.7,
+  "metrics": {
+   "lyrics_wer": {
+    "now": 0.836,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Color_Out_-_Falling_Star]",
+  "style": "western",
+  "dataset": "jamendolyrics",
+  "seconds": 273.1,
+  "metrics": {
+   "lyrics_wer": {
+    "now": 0.536,
+    "base": 1.0,
+    "lower_better": true
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+  "style": "indian-classical",
+  "dataset": "saraga_carnatic",
+  "seconds": 118.8,
+  "metrics": {
+   "downbeat_f": {
+    "now": 0.239,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 0.5,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tonic_cents_err": {
+    "now": 600.0,
+    "base": 600.0,
+    "lower_better": true
+   },
+   "sama_f": {
+    "now": 0.239,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "raga_top3": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tala_top1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+  "style": "indian-classical",
+  "dataset": "saraga_carnatic",
+  "seconds": 192.0,
+  "metrics": {
+   "downbeat_f": {
+    "now": 0.085,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tonic_cents_err": {
+    "now": 600.0,
+    "base": 600.0,
+    "lower_better": true
+   },
+   "sama_f": {
+    "now": 0.574,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "raga_top3": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tala_top1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+  "style": "indian-classical",
+  "dataset": "saraga_carnatic",
+  "seconds": 155.9,
+  "metrics": {
+   "downbeat_f": {
+    "now": 0.175,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tonic_cents_err": {
+    "now": 600.0,
+    "base": 600.0,
+    "lower_better": true
+   },
+   "sama_f": {
+    "now": 0.214,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "raga_top3": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tala_top1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+  "style": "indian-classical",
+  "dataset": "saraga_hindustani",
+  "seconds": 340.6,
+  "metrics": {
+   "downbeat_f": {
+    "now": 0.087,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tonic_cents_err": {
+    "now": 600.0,
+    "base": 600.0,
+    "lower_better": true
+   },
+   "sama_f": {
+    "now": 0.087,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "raga_top3": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tala_top1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ },
+ {
+  "id": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+  "style": "indian-classical",
+  "dataset": "saraga_hindustani",
+  "seconds": 283.3,
+  "metrics": {
+   "downbeat_f": {
+    "now": 0.19,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "section_boundary_hit": {
+    "now": 1.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tonic_cents_err": {
+    "now": 600.0,
+    "base": 600.0,
+    "lower_better": true
+   },
+   "sama_f": {
+    "now": 0.19,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "raga_top3": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   },
+   "tala_top1": {
+    "now": 0.0,
+    "base": 0.0,
+    "lower_better": false
+   }
+  }
+ }
+]
