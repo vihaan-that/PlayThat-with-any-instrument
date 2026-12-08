@@ -1,4 +1,298 @@
 {
+  "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_08_R1_2008_01-05_ORIG_MID--AUDIO_08_R1_2008_wav--5]": {
+    "all_note_f1": 0.933990895295903,
+    "instrument_note_f1": 0.9681478568619741,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_09_R3_2008_01-07_ORIG_MID--AUDIO_09_R3_2008_wav--2]": {
+    "all_note_f1": 0.9524861878453039,
+    "instrument_note_f1": 0.9885321100917431,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|maestro|2013/ORIG-MIDI_02_7_6_13_Group__MID--AUDIO_06_R1_2013_wav--3]": {
+    "all_note_f1": 0.9331456720619282,
+    "instrument_note_f1": 0.9753585877160721,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|maestro|2014/MIDI-UNPROCESSED_21-22_R1_2014_MID--AUDIO_21_R1_2014_wav--2]": {
+    "all_note_f1": 0.9273356401384082,
+    "instrument_note_f1": 0.996282527881041,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]": {
+    "downbeat_f": 0.0,
+    "raga_top3": 0.0,
+    "sama_f": 0.0,
+    "tala_top1": 0.0,
+    "tonic_cents_err": 600.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]": {
+    "downbeat_f": 0.0,
+    "raga_top3": 0.0,
+    "sama_f": 0.0,
+    "tala_top1": 0.0,
+    "tonic_cents_err": 600.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]": {
+    "downbeat_f": 0.0,
+    "raga_top3": 0.0,
+    "sama_f": 0.0,
+    "section_boundary_hit": 0.0,
+    "tala_top1": 0.0,
+    "tonic_cents_err": 600.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]": {
+    "downbeat_f": 0.0,
+    "raga_top3": 0.0,
+    "sama_f": 0.0,
+    "section_boundary_hit": 0.0,
+    "tala_top1": 0.0,
+    "tonic_cents_err": 600.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]": {
+    "downbeat_f": 0.0,
+    "raga_top3": 0.0,
+    "sama_f": 0.0,
+    "section_boundary_hit": 0.0,
+    "tala_top1": 0.0,
+    "tonic_cents_err": 600.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]": {
+    "all_note_f1": 0.0,
+    "beat_f": 0.8148148148148148,
+    "chord_majmin": 0.52005219621442,
+    "chord_sevenths": 0.52005219621442,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]": {
+    "all_note_f1": 0.0,
+    "beat_f": 0.896551724137931,
+    "chord_majmin": 0.37639069498627364,
+    "chord_sevenths": 0.37639069498627364,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|HILA_-_Give_Me_the_Same]": {
+    "lyrics_wer": 1.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|Quentin_Hannappe_-_Keep_On]": {
+    "lyrics_wer": 1.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]": {
+    "all_note_f1": 0.0,
+    "beat_f": 1.0,
+    "chord_majmin": 0.5310193836505877,
+    "chord_sevenths": 0.5310193836505877,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]": {
+    "all_note_f1": 0.0,
+    "beat_f": 0.47311827956989244,
+    "chord_majmin": 0.15392257874595228,
+    "chord_sevenths": 0.15392257874595228,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": -0.8
+  },
+  "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]": {
+    "all_note_f1": 0.0,
+    "beat_f": 0.9896907216494846,
+    "chord_majmin": 0.8604609160525936,
+    "chord_sevenths": 0.8604609160525936,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]": {
+    "all_note_f1": 0.0,
+    "beat_f": 0.627906976744186,
+    "chord_majmin": 0.22508488657708425,
+    "chord_sevenths": 0.22508488657708425,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Avercage_-_Embers]": {
+    "lyrics_wer": 1.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Color_Out_-_Falling_Star]": {
+    "lyrics_wer": 1.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Kinematic_-_Peyote]": {
+    "lyrics_wer": 1.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|pop909|001]": {
+    "all_note_f1": 0.605586592178771,
+    "beat_f": 0.996282527881041,
+    "chord_majmin": 0.5942693598711913,
+    "chord_sevenths": 0.5942693598711913,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.3522142121524202,
+    "melody_note_f1": 0.008620689655172414,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|pop909|002]": {
+    "all_note_f1": 0.5797838525111252,
+    "beat_f": 0.6164874551971327,
+    "chord_majmin": 0.8954149446029068,
+    "chord_sevenths": 0.8795679631652418,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.3118932038834952,
+    "melody_note_f1": 0.06153846153846154,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|pop909|003]": {
+    "all_note_f1": 0.7071352502662407,
+    "beat_f": 0.9877551020408164,
+    "chord_majmin": 0.9775093106936572,
+    "chord_sevenths": 0.8735397991291399,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.33212669683257917,
+    "melody_note_f1": 0.08053691275167785,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|pop909|004]": {
+    "all_note_f1": 0.06355932203389829,
+    "beat_f": 0.6468646864686468,
+    "chord_majmin": 0.49957970684552466,
+    "chord_sevenths": 0.39470530695159856,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "melody_note_f1": 0.06521739130434782,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|pop909|005]": {
+    "all_note_f1": 0.6248196248196248,
+    "beat_f": 0.6298701298701298,
+    "chord_majmin": 0.5308549423805093,
+    "chord_sevenths": 0.41647408523322527,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.38772845953002616,
+    "melody_note_f1": 0.08955223880597016,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]": {
+    "all_note_f1": 0.1287001287001287,
+    "bass_note_f1": 0.7733333333333333,
+    "beat_f": 0.996389891696751,
+    "chord_majmin": 0.9232611111111108,
+    "chord_sevenths": 0.9232611111111108,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "section_boundary_hit": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]": {
+    "beat_f": 0.7788161993769471,
+    "chord_majmin": 0.9890888888888889,
+    "chord_sevenths": 0.9890888888888889,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "section_boundary_hit": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]": {
+    "beat_f": 0.9479768786127167,
+    "chord_majmin": 0.9598666666666659,
+    "chord_sevenths": 0.9598666666666659,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "section_boundary_hit": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]": {
+    "beat_f": 0.9514563106796117,
+    "chord_majmin": 0.9849799999999993,
+    "chord_sevenths": 0.9849799999999993,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "section_boundary_hit": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]": {
+    "beat_f": 1.0,
+    "chord_majmin": 0.9916888888888891,
+    "chord_sevenths": 0.9916888888888891,
+    "downbeat_f": 0.0,
+    "meter_correct": 0.0,
+    "section_boundary_hit": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]": {
+    "all_note_f1": 0.018348623853211007,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_2]": {
+    "all_note_f1": 0.2058823529411765,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.35294117647058826,
+    "truth_offset_s": -0.07
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_3]": {
+    "all_note_f1": 0.0,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": -0.07
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_4]": {
+    "all_note_f1": 0.009302325581395347,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_5]": {
+    "all_note_f1": 0.0,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_6]": {
+    "all_note_f1": 0.0,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": -0.11
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_7]": {
+    "all_note_f1": 0.0,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]": {
+    "all_note_f1": 0.0,
+    "lyrics_wer": 1.0,
+    "melody_note_f1": 0.0,
+    "truth_offset_s": 0.0
+  },
   "tests/test_synthetic.py::test_synthetic_song[minor_A_4_4]": {
     "bass_note_f1": 0.37288135593220334,
     "beat_f": 0.9948186528497409,
