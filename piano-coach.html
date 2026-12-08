@@ -201,26 +201,31 @@
       <p class="muted" id="songStatus">Solo-piano videos (tutorials, covers) transcribe much better than full band mixes. You can also drop a file anywhere on this panel.</p>
       <video id="songVideo" controls playsinline style="width:100%;max-height:320px;display:none;border-radius:10px;background:#000"></video>
       <div class="row" id="trRow" style="display:none;margin-top:10px">
-        <label>What is it? <select id="trMode">
-          <option value="piano">🎹 Real piano cover / solo piano</option>
-          <option value="song">🎤 Full song (vocals, band)</option>
-          <option value="guitar">🎸 Guitar video</option>
-        </select></label>
-        <label id="trIsolateLbl" style="display:none"><input type="checkbox" id="trIsolate" checked> Isolate guitar from other instruments</label>
-        <label>Engine <select id="trEngine">
-          <option value="hq">High quality (local AI pipeline)</option>
-          <option value="quick">Quick (in-browser Basic Pitch)</option>
-        </select></label>
-      </div>
-      <div class="row" id="trRow2" style="display:none;margin-top:10px">
-        <label>From <input id="trFrom" type="number" min="0" step="0.5" value="0" style="width:75px"> s</label>
-        <label>to <input id="trTo" type="number" min="0" step="0.5" placeholder="end" style="width:75px"> s</label>
-        <button class="btn" id="markFrom">From = video position</button>
-        <button class="btn" id="markTo">To = video position</button>
-        <label>Video speed <select id="vidSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></label>
         <button class="btn primary" id="trGo">Transcribe</button>
         <progress id="trProg" max="1" value="0" style="display:none;width:140px"></progress>
       </div>
+      <details id="trMore" style="display:none;margin-top:8px"><summary>More options</summary>
+        <div class="row" style="margin-top:8px">
+          <label>What is it? <select id="trMode">
+            <option value="song" selected>🎤 Full song (vocals, band)</option>
+            <option value="piano">🎹 Real piano cover / solo piano</option>
+            <option value="guitar">🎸 Guitar video</option>
+          </select></label>
+          <label id="trIsolateLbl" style="display:none"><input type="checkbox" id="trIsolate" checked> Isolate guitar from other instruments</label>
+          <label>Engine <select id="trEngine">
+            <option value="hq" selected>High quality (local AI pipeline)</option>
+            <option value="quick">Quick (in-browser Basic Pitch)</option>
+          </select></label>
+          <label><input type="checkbox" id="trLyrics" checked> Find the lyrics</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label>From <input id="trFrom" type="number" min="0" step="0.5" value="0" style="width:75px"> s</label>
+          <label>to <input id="trTo" type="number" min="0" step="0.5" placeholder="end" style="width:75px"> s</label>
+          <button class="btn" id="markFrom">From = video position</button>
+          <button class="btn" id="markTo">To = video position</button>
+          <label>Video speed <select id="vidSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></label>
+        </div>
+      </details>
       <details id="jobsBox" style="display:none;margin-top:10px"><summary>⚙️ Transcription jobs <span id="jobsCount" class="muted"></span></summary>
         <div id="jobsList" style="margin-top:8px"></div>
       </details>
@@ -738,8 +743,8 @@ const Song = {
     if (songVideo.src) URL.revokeObjectURL(songVideo.src);
     songVideo.src = URL.createObjectURL(blob); songVideo.style.display = 'block';
     songVideo.playbackRate = +$('vidSpeed').value; songVideo.preservesPitch = true;
-    $('trRow').style.display = 'flex'; $('trRow2').style.display = 'flex'; $('trFrom').value = 0; $('trTo').value = '';
-    this.status(`Loaded <b>${name}</b>. Pick a range (shorter = faster; ~30–90 s is ideal) and press <b>Transcribe</b>.`);
+    $('trRow').style.display = 'flex'; $('trMore').style.display = ''; $('trFrom').value = 0; $('trTo').value = '';
+    this.status(`Loaded <b>${esc(name)}</b>. Press <b>Transcribe</b>: it finds the melody, chords, beat, sections and lyrics. <span class="muted">(Range, engine and type are under “More options”.)</span>`);
   },
 
   async transcribe() {
@@ -758,7 +763,8 @@ const Song = {
       let id = same && same.id;
       if (!id) {
         this.status('Uploading the video to the local transcription engine…');
-        const qs = new URLSearchParams({ mode, start: from, end: to, isolate: $('trIsolate').checked ? 1 : 0, name: this.name });
+        const qs = new URLSearchParams({ mode, start: from, end: to, isolate: $('trIsolate').checked ? 1 : 0,
+          lyrics: $('trLyrics').checked ? 1 : 0, name: this.name });
         const r = await fetch('/api/transcribe?' + qs, { method: 'POST', body: this.blob });
         const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
         id = j.job;
