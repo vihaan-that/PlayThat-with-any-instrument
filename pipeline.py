@@ -22,6 +22,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import warnings
 from pathlib import Path
 
@@ -42,7 +43,7 @@ class Cancelled(Exception):
 class Control:
     """Pause / resume / cancel for one running job (driven from serve.py's buttons).
 
-    Python steps stop at the next checkpoint (MuScriptor checks after every chunk of audio);
+    Python steps stop at the next checkpoint (MuScriptor checks at every generated token);
     helper programs (ffmpeg, Demucs, Transkun) are frozen with SIGSTOP or killed right away."""
 
     def __init__(self):
@@ -248,17 +249,77 @@ def muscriptor(wav: Path, instruments: list[str] | None = None, progress=None) -
     sf.write(str(padded), np.vstack([np.zeros((int(PAD * sr), y.shape[1])), y]), sr)
     by: dict[str, list[dict]] = {}
     ctl = _ctl()
-    for ev in model.transcribe(str(padded), instruments=instruments):
-        ctl.checkpoint()  # pause / cancel between chunks
+    with _checked_generation(model, ctl):
+        events = list(_collect(model.transcribe(str(padded), instruments=instruments), ctl, progress,
+                               NoteEndEvent, ProgressEvent))
+    for ev in events:
+        s = ev.start_event
+        t = float(s.start_time) - PAD
+        if s.instrument != "drums" and t > -0.05:
+            by.setdefault(s.instrument, []).append(
+                {"t": max(0.0, t), "d": max(0.03, float(ev.end_time - s.start_time)), "p": int(s.pitch), "a": 0.8})
+    return by
+
+
+def _collect(stream, ctl: "Control", progress, NoteEndEvent, ProgressEvent):
+    """Note-end events of a MuScriptor stream; pause / cancel are checked at every event."""
+    for ev in stream:
+        ctl.checkpoint()
         if isinstance(ev, NoteEndEvent):
-            s = ev.start_event
-            t = float(s.start_time) - PAD
-            if s.instrument != "drums" and t > -0.05:
-                by.setdefault(s.instrument, []).append(
-                    {"t": max(0.0, t), "d": max(0.03, float(ev.end_time - s.start_time)), "p": int(s.pitch), "a": 0.8})
+            yield ev
         elif isinstance(ev, ProgressEvent) and progress and ev.total:
             progress(ev.completed / ev.total)
-    return by
+
+
+# MuScriptor has no public step callback, stopping criterion or token-cap argument:
+# transcribe() hard-codes max_gen_len=2000 per 5 s chunk and only yields an event when a
+# note starts or ends, so a chunk that decodes thousands of non-note tokens never reaches
+# the event-loop checkpoint. The one seam is the language model's own generate(), a
+# generator that yields one token per step; _checked_generation wraps it on the instance
+# (restored afterwards) to (1) check pause/cancel on every token, (2) cap tokens per chunk,
+# and (3) stop a chunk that runs past a wall-clock budget. Ending generate() early is what
+# MuScriptor does itself when a chunk never emits EOS (it warns and moves on to the next
+# chunk, keeping the notes found so far).
+MUS_CHUNK_TOKENS = int(os.environ.get("MUSCRIPTOR_CHUNK_TOKENS", "2000"))   # = MuScriptor's own cap
+MUS_CHUNK_SECONDS = float(os.environ.get("MUSCRIPTOR_CHUNK_SECONDS", "120"))  # normal chunks take seconds
+
+
+class _checked_generation:
+    def __init__(self, model, ctl: "Control"):
+        self.lm = getattr(model, "_model", None)
+        self.ctl = ctl
+        self.capped: list[int] = []  # per chunk that was cut short: tokens generated
+
+    def __enter__(self):
+        lm, ctl, capped = self.lm, self.ctl, self.capped
+        if lm is None or not hasattr(lm, "generate"):
+            return self
+        orig = lm.generate
+
+        def generate(*args, **kwargs):
+            if "max_gen_len" in kwargs:
+                kwargs["max_gen_len"] = min(int(kwargs["max_gen_len"]), MUS_CHUNK_TOKENS)
+            t0, n = time.monotonic(), 0
+            paused_for = 0.0
+            for step in orig(*args, **kwargs):
+                p0 = time.monotonic()
+                ctl.checkpoint()  # blocks while paused, raises Cancelled
+                paused_for += time.monotonic() - p0
+                n += 1
+                yield step
+                if time.monotonic() - t0 - paused_for > MUS_CHUNK_SECONDS:
+                    capped.append(n)
+                    print(f"[pipeline] MuScriptor chunk stopped after {n} tokens "
+                          f"({MUS_CHUNK_SECONDS:.0f} s budget)", file=sys.stderr)
+                    return
+
+        lm.generate = generate
+        return self
+
+    def __exit__(self, *exc):
+        if self.lm is not None and "generate" in vars(self.lm):
+            del self.lm.generate  # back to the class method
+        return False
 
 
 def instrument_layers(parts: dict[str, list[dict]], min_notes: int = 8) -> dict[str, dict]:
@@ -489,6 +550,14 @@ def rebuild_accompaniment(result: dict) -> dict:
     return result
 
 
+def _ffmpeg_on_path():
+    """mlx-whisper decodes audio by running `ffmpeg` from PATH; ours lives in .venv/bin, which
+    is not on PATH when serve.py re-launches itself with the venv's python."""
+    path = os.environ.get("PATH", "")
+    if str(VENV_BIN) not in path.split(os.pathsep):
+        os.environ["PATH"] = f"{VENV_BIN}{os.pathsep}{path}"
+
+
 def _free_gpu():
     import gc
     gc.collect()
@@ -505,6 +574,7 @@ def add_lyrics(result: dict, vocals: Path, mix: Path | None, start: float = 0.0)
     stem. lyrics.py loads Whisper only for this call and frees it afterwards."""
     import lyrics as lyr
     _free_gpu()  # give Whisper the memory MuScriptor's buffers were holding
+    _ffmpeg_on_path()
     got = lyr.transcribe_words(Path(vocals), start, mix=Path(mix) if mix else None)
     if got:
         result["words"], result["lines"] = got["words"], got["lines"]

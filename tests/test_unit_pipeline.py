@@ -260,3 +260,71 @@ def test_add_indian_film_keeps_downbeats(monkeypatch, tmp_path):
     _fake_indian(monkeypatch, sama=True)
     res = {"style": "indian-film", "downbeats": [10.0, 12.0], "layers": {}}
     assert pipeline.add_indian(res, tmp_path / "m.wav", None, start=10.0)["downbeats"] == [10.0, 12.0]
+
+
+# ----------------------------------------------------------------- MuScriptor pause/cancel inside a chunk
+class _FakeLM:
+    def __init__(self):
+        self.steps = 0
+        self.max_seen = None
+
+    def generate(self, prompt=None, conditions=(), max_gen_len=256, **kw):
+        self.max_seen = max_gen_len
+        for _ in range(max_gen_len):  # a chunk that never emits EOS and never finishes a note
+            self.steps += 1
+            yield _
+
+
+class _FakeMus:
+    """transcribe() like MuScriptor's: one chunk, tokens pulled from _model.generate, no note events."""
+    def __init__(self):
+        self._model = _FakeLM()
+
+    def transcribe(self, path, instruments=None):
+        from muscriptor.events import ProgressEvent
+        yield ProgressEvent(completed=0, total=1)
+        for _ in self._model.generate(max_gen_len=2000):
+            pass
+        yield ProgressEvent(completed=1, total=1)
+
+
+def _wav(tmp_path):
+    import numpy as np
+    import soundfile as sf
+    p = tmp_path / "x.wav"
+    sf.write(str(p), np.zeros((800, 1)), 8000)
+    return p
+
+
+def test_cancel_inside_a_muscriptor_chunk(monkeypatch, tmp_path):
+    fake = _FakeMus()
+    monkeypatch.setattr(pipeline, "load_muscriptor", lambda: fake)
+    ctl = pipeline.Control()
+    pipeline._CTL.c = ctl
+    orig = fake._model.generate
+
+    def gen(*a, **kw):  # the user presses Cancel after 50 tokens of the chunk
+        for i, x in enumerate(orig(*a, **kw)):
+            if i == 50:
+                ctl.cancel()
+            yield x
+    fake._model.__class__ = type("LM", (_FakeLM,), {"generate": lambda self, *a, **kw: gen(*a, **kw)})
+    with pytest.raises(pipeline.Cancelled):
+        pipeline.muscriptor(_wav(tmp_path))
+    assert fake._model.steps <= 52
+    assert "generate" not in vars(fake._model)  # the wrapper is removed again
+
+
+def test_muscriptor_token_cap_and_time_budget(monkeypatch, tmp_path):
+    fake = _FakeMus()
+    monkeypatch.setattr(pipeline, "load_muscriptor", lambda: fake)
+    pipeline._CTL.c = pipeline.Control()
+    monkeypatch.setattr(pipeline, "MUS_CHUNK_TOKENS", 300)
+    assert pipeline.muscriptor(_wav(tmp_path)) == {}
+    assert fake._model.max_seen == 300 and fake._model.steps == 300
+    fake2 = _FakeMus()
+    monkeypatch.setattr(pipeline, "load_muscriptor", lambda: fake2)
+    monkeypatch.setattr(pipeline, "MUS_CHUNK_TOKENS", 2000)
+    monkeypatch.setattr(pipeline, "MUS_CHUNK_SECONDS", 0.0)  # budget used up after the first token
+    pipeline.muscriptor(_wav(tmp_path))
+    assert fake2._model.steps <= 2
