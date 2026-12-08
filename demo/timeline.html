@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline demo</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfbfa; --fg:#222; --mut:#6a6a66; --card:#fff; --line:#dcdcd8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1c1f; --fg:#eaeaea; --mut:#9a9da3; --card:#24262a; --line:#34363b; } }
+  body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:14px system-ui, sans-serif; }
+  h1 { font-size:18px; margin:0 0 8px; }
+  .bar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  #wrap { position:relative; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  canvas { display:block; width:100%; }
+  #log { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px; height:180px; overflow:auto; font:12px ui-monospace, monospace; white-space:pre-wrap; }
+  .hint { color:var(--mut); font-size:12px; }
+  button, select { font:inherit; }
+</style>
+</head>
+<body>
+<h1>Timeline demo (fixture song, C major)</h1>
+<div class="bar">
+  <label>View <select id="view"><option value="pitch">pitch</option><option value="degree">scale degree</option></select></label>
+  <label>Cover level <select id="level"><option>1</option><option selected>2</option><option>3</option></select></label>
+  <button id="play">Play playhead</button>
+  <button id="reset">Reset edits</button>
+</div>
+<div class="hint">Wheel = zoom (shift+wheel scrolls), drag = scroll, click = seek. Click the bars or chords strip to pick bars (shift-click extends) and open the chord picker. M / S / "use in cover" in the left column. Edits are kept in localStorage and survive reload.</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<p class="hint">Emitted handler events</p>
+<div id="log"></div>
+<script src="../song-core.js"></script>
+<script src="../arrange.js"></script>
+<script src="../timeline.js"></script>
+<script>
+(async () => {
+  const S = globalThis.SongCore, A = globalThis.Arrange;
+  const base = await (await fetch("../tests/fixtures/song_aba.json")).json();
+  const KEY = "pianoCoachEdits:demo-song-aba";
+  let edits = { chords: {}, sectionStyles: {}, sources: ["bass"] };
+  try { edits = { ...edits, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (_) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (_) {} };
+  const $ = (id) => document.getElementById(id);
+  const log = (name, arg) => { const l = $("log"); l.textContent += name + "(" + JSON.stringify(arg) + ")\n"; l.scrollTop = l.scrollHeight; };
+
+  const result = () => S.applyOverrides(base, { chords: edits.chords });
+  const coverOf = () => A.cover(base, { level: +$("level").value, chordEdits: edits.chords, sectionStyles: edits.sectionStyles, sources: edits.sources });
+  const refresh = () => { const t = performance.now(); Timeline.update(result(), coverOf()); log("recomputed", Math.round(performance.now() - t) + " ms"); };
+
+  let playing = null, t = 0;
+  const handlers = {
+    onSeek(x) { t = x; Timeline.setPlayhead(x); log("onSeek", +x.toFixed(2)); },
+    onToggleMute(l) { log("onToggleMute", l); },
+    onToggleSolo(l) { log("onToggleSolo", l); },
+    onToggleSource(l) {
+      const s = new Set(edits.sources); s.has(l) ? s.delete(l) : s.add(l);
+      edits.sources = [...s]; save(); log("onToggleSource", l); refresh();
+    },
+    onSelectBars(r) { log("onSelectBars", r); },
+    onChordEdit(i, name) { edits.chords[i] = name; save(); log("onChordEdit", [i, name]); refresh(); },
+    onSectionStyle(label, style) { edits.sectionStyles[label] = style; save(); log("onSectionStyle", [label, style]); refresh(); },
+  };
+  Timeline.mount($("cv"), result(), coverOf(), handlers);
+  Timeline.setLayerState({ sources: edits.sources });
+  $("view").onchange = (e) => Timeline.setView(e.target.value);
+  $("level").onchange = refresh;
+  $("reset").onclick = () => { edits = { chords: {}, sectionStyles: {}, sources: ["bass"] }; save(); Timeline.setLayerState({ sources: edits.sources }); refresh(); log("reset", null); };
+  $("play").onclick = () => {
+    if (playing) { clearInterval(playing); playing = null; $("play").textContent = "Play playhead"; return; }
+    $("play").textContent = "Stop"; let last = performance.now();
+    playing = setInterval(() => { const n = performance.now(); t += (n - last) / 1000; last = n; Timeline.setPlayhead(t); }, 33);
+  };
+})();
+</script>
+</body>
+</html>
