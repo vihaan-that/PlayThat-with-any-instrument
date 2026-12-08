@@ -119,3 +119,42 @@ def test_downbeats_for_keeps_phase():
     beats = list(np.arange(0, 12, 0.5))
     assert facts.downbeats_for(beats, [0.5, 2.5, 4.5], 3)[:3] == [0.5, 2.0, 3.5]  # tie: keep the first bar
     assert facts.downbeats_for(beats, [1.0, 2.5, 4.0, 6.5], 3)[:2] == [1.0, 2.5]
+
+
+# ----------------------------------------------------------------- Task 6: sections
+@unit
+def test_labels_first_appearance():
+    assert facts.first_appearance([2, 2, 0, 0, 2]) == ["A", "A", "B", "B", "A"]
+
+
+@unit
+def test_merge_short_segments():
+    # a 1-bar blip inside A is absorbed; a 2-bar run between two long runs joins the longer neighbour
+    assert facts.merge_short([0] * 4 + [1] + [0] * 3, 4) == [0] * 8
+    assert facts.merge_short([0] * 6 + [1] * 2 + [2] * 4, 4) == [0] * 8 + [2] * 4
+    assert facts.merge_short([0, 1], 4) in ([0, 0], [1, 1])
+
+
+@unit
+def test_sections_on_synthetic_aba(tmp_path):
+    """Three 8-bar sections A B A of clearly different timbre/harmony -> A B A boundaries on bars."""
+    import soundfile as sf
+    sr, bar = 22050, 2.0
+    t = np.arange(int(sr * bar)) / sr
+    rng = np.random.default_rng(0)
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+
+    def a(i):  # soft sine chords, C and G alternating
+        root = (60, 67)[i % 2]
+        return sum(0.15 * np.sin(2 * np.pi * hz(root + k) * t) for k in (0, 4, 7))
+
+    def b(i):  # buzzy square-wave chords, F and Am alternating, an octave higher
+        root = (77, 81)[i % 2]
+        return sum(0.08 * np.sign(np.sin(2 * np.pi * hz(root + k) * t)) for k in (0, 3 + (i % 2 == 0), 7))
+    y = np.concatenate([a(i) for i in range(8)] + [b(i) for i in range(8)] + [a(i) for i in range(8)])
+    y = y + 0.01 * rng.standard_normal(len(y))
+    sf.write(str(tmp_path / "aba.wav"), y, sr)
+    secs = facts.sections(tmp_path / "aba.wav", list(np.arange(0, 48, bar)))
+    assert [s["label"].rstrip(facts.PRIME) for s in secs] == ["A", "B", "A"]
+    assert [s["t"] for s in secs] == [0.0, 16.0, 32.0]
+    assert secs[-1]["t"] + secs[-1]["d"] == pytest.approx(48.0, abs=0.01)

@@ -183,3 +183,133 @@ def estimate_key(notes: list[dict], chords: list[dict]) -> tuple[str, float]:
             if r > best:
                 best, name = r, f"{NAMES[tonic]} {mode}"
     return name, round(float(np.clip(best, 0.0, 1.0)), 2)
+
+
+# --------------------------------------------------------------------------- sections
+PRIME = "′"  # A′
+
+
+def first_appearance(clusters) -> list[str]:
+    """Cluster ids -> letters in order of first appearance: [2, 2, 0, 0, 2] -> A A B B A."""
+    names: dict = {}
+    for c in clusters:
+        names.setdefault(c, chr(ord("A") + len(names)))
+    return [names[c] for c in clusters]
+
+
+def segments_of(labels) -> list[tuple[int, int, object]]:
+    """Runs of equal labels -> [(first index, end index exclusive, label)]."""
+    out = []
+    for i, x in enumerate(labels):
+        if out and out[-1][2] == x:
+            out[-1] = (out[-1][0], i + 1, x)
+        else:
+            out.append((i, i + 1, x))
+    return out
+
+
+def merge_short(labels, min_bars: int = 4) -> list:
+    """Absorb runs shorter than `min_bars` into a neighbour (the longer one; the previous on
+    a tie), shortest first, until every run is long enough or only one run is left."""
+    labels = list(labels)
+    while True:
+        segs = segments_of(labels)
+        short = [s for s in segs if s[1] - s[0] < min_bars]
+        if not short or len(segs) == 1:
+            return labels
+        a, b, _ = min(short, key=lambda s: (s[1] - s[0], s[0]))
+        i = next(k for k, s in enumerate(segs) if s[0] == a)
+        prev = segs[i - 1] if i > 0 else None
+        nxt = segs[i + 1] if i + 1 < len(segs) else None
+        pick = prev if nxt is None or (prev is not None and prev[1] - prev[0] >= nxt[1] - nxt[0]) else nxt
+        labels[a:b] = [pick[2]] * (b - a)
+
+
+def _bar_features(wav, downbeats):
+    """Bar-synchronous chroma_cqt + 13 MFCC (each dimension standardised) -> (bars x 25), bar start times."""
+    import librosa
+    sr, hop = 22050, 512
+    y, _ = librosa.load(str(wav), sr=sr, mono=True)
+    dur = len(y) / sr
+    chroma = librosa.feature.chroma_cqt(y=y, sr=sr, hop_length=hop)
+    mfcc = librosa.feature.mfcc(y=y, sr=sr, hop_length=hop, n_mfcc=13)
+    n = min(chroma.shape[1], mfcc.shape[1])
+    starts = [float(t) for t in sorted(downbeats) if 0 <= t < dur]
+    frames = librosa.util.fix_frames(librosa.time_to_frames(starts, sr=sr, hop_length=hop), x_min=0, x_max=n)
+    feats = np.vstack([librosa.util.sync(chroma[:, :n], frames, aggregate=np.median),
+                       librosa.util.sync(mfcc[:, :n], frames, aggregate=np.mean)]).T
+    times = librosa.frames_to_time(frames, sr=sr, hop_length=hop)
+    if starts and times[0] < starts[0] - 0.05:  # drop the pickup before the first downbeat
+        feats, times = feats[1:], times[1:]
+    feats, times = feats[:len(starts)], np.asarray(starts[:len(feats)])
+    feats = (feats - feats.mean(axis=0)) / (feats.std(axis=0) + 1e-9)
+    return feats, times, dur
+
+
+def cluster_bars(feats: np.ndarray, kmin: int = 2, kmax: int = 5) -> tuple[np.ndarray, float]:
+    """Laplacian segmentation (McFee & Ellis 2014) on bar features. Returns (cluster per bar, conf)."""
+    import librosa
+    import scipy.linalg
+    import scipy.sparse.csgraph
+    from sklearn.cluster import KMeans
+    n = len(feats)
+    if n < 2 * kmin:
+        return np.zeros(n, int), 0.0
+    R = librosa.segment.recurrence_matrix(feats.T, mode="affinity", width=2, sym=True,
+                                          k=max(2, min(n - 3, 2 * int(np.ceil(np.sqrt(n))))))
+    dist = np.sum(np.diff(feats, axis=0) ** 2, axis=1)
+    sim = np.exp(-dist / (np.median(dist) + 1e-9))
+    R_path = np.diag(sim, 1) + np.diag(sim, -1)
+    deg_path, deg_rec = R_path.sum(axis=1), R.sum(axis=1)
+    mu = deg_path.dot(deg_path + deg_rec) / (np.sum((deg_path + deg_rec) ** 2) + 1e-9)
+    A = mu * R + (1 - mu) * R_path
+    L = scipy.sparse.csgraph.laplacian(A, normed=True)
+    evals, evecs = scipy.linalg.eigh(L)
+    kmax = min(kmax, n // 2)
+    gaps = {k: evals[k] - evals[k - 1] for k in range(kmin, kmax + 1)}
+    k = max(gaps, key=gaps.get)
+    cnorm = np.cumsum(evecs ** 2, axis=1) ** 0.5
+    X = evecs[:, :k] / (cnorm[:, k - 1:k] + 1e-9)
+    labels = KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(X)
+    conf = float(np.clip(gaps[k] / (evals[k] + 1e-9), 0.0, 1.0))
+    return labels, conf
+
+
+def _prime_marks(feats, bar_labels: list[str]) -> list[bool]:
+    """Per segment: True when a repeat differs from the label's first instance by more than
+    the 75th percentile of within-label bar distances."""
+    segs = segments_of(bar_labels)
+    first: dict[str, tuple[int, int]] = {}
+    out = []
+    for a, b, lab in segs:
+        if lab not in first:
+            first[lab] = (a, b)
+            out.append(False)
+            continue
+        fa, fb = first[lab]
+        m = min(b - a, fb - fa)
+        d = np.linalg.norm(feats[a:a + m] - feats[fa:fa + m], axis=1).mean()
+        idx = [i for i, x in enumerate(bar_labels) if x == lab]
+        within = [np.linalg.norm(feats[i] - feats[j]) for ii, i in enumerate(idx) for j in idx[ii + 1:]]
+        out.append(bool(within) and d > np.percentile(within, 75))
+    return out
+
+
+def sections(wav, downbeats: list[float], min_bars: int = 4) -> list[dict]:
+    """[{t, d, label, conf}] song sections (A, B, A′ ...) on the bar grid; times as `downbeats`.
+    The first section starts at 0 and the last ends at the end of the audio."""
+    feats, starts, dur = _bar_features(wav, downbeats)
+    if len(feats) < 2 * min_bars:
+        return [{"t": 0.0, "d": round(dur, 3), "label": "A", "conf": 0.0}] if dur > 0 else []
+    clusters, conf = cluster_bars(feats)
+    bar_labels = first_appearance(merge_short(clusters, min_bars))
+    bar_labels = first_appearance(bar_labels)  # re-letter after merging
+    segs = segments_of(bar_labels)
+    primes = _prime_marks(feats, bar_labels)
+    out = []
+    for (a, b, lab), prime in zip(segs, primes):
+        t0 = 0.0 if a == 0 else float(starts[a])
+        t1 = float(starts[b]) if b < len(starts) else dur
+        out.append({"t": round(t0, 3), "d": round(t1 - t0, 3), "label": lab + (PRIME if prime else ""),
+                    "conf": round(conf, 2)})
+    return out

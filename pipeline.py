@@ -622,6 +622,8 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     result["downbeats"] = [round(b + start, 3) for b in downbeats]
     result["meter"] = facts.estimate_meter(cb["bar_beats"], downbeats,
                                            onset_times(result, (stems_for_chords or {}).get("drums"), mix, start))
+    progress("Finding the song's sections", 0.84)
+    result["sections"] = [{**x, "t": round(x["t"] + start, 3)} for x in facts.sections(mix, downbeats)]
     all_notes = [n for layer in result["layers"].values() for n in layer["notes"]]
     result["key"], result["key_confidence"] = facts.estimate_key(all_notes, chords_abs)
     result["default"] = {"song": "arrangement", "guitar": "guitar"}.get(mode, "piano")

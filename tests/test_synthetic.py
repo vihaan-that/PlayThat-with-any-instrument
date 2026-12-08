@@ -103,4 +103,7 @@ def test_synthetic_song(name, request, scores, synth_song, pipeline_result):
     ref_b = [s["t"] for s in truth["sections"] if s["t"] > 0]
     est_b = [s["t"] for s in result.get("sections", [])]
     chk("section_boundary_hit", boundary_hit(ref_b, est_b, bar))
+    if name == "pop_C_4_4":  # Task 6 acceptance
+        assert boundary_hit(ref_b, est_b, bar) >= 0.66
+        assert "".join(s["label"].rstrip("\u2032") for s in result.get("sections", [])) == "ABA"
     chk("seconds_per_audio_minute", secs / (dur / 60.0), True)
