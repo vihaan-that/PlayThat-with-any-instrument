@@ -272,37 +272,57 @@
     return [...ascii("MTrk"), ...u32(body.length), ...body];
   }
 
-  // t0: time (s) that maps to tick 0 (default 0).
-  function toMidi(notes, tempo, meter, t0) {
-    t0 = t0 || 0;
+  // tracks: [{name, notes:[{t,d,p,a}], program?, drums?, channel?}]. Format 1, 480 PPQ: a tempo/meter
+  // track first, then one track per entry. Drums (drums:true or name "drums") go on channel 10 (index 9).
+  // opts.t0: time (s) that maps to tick 0. opts.metaInFirst: no separate tempo track (legacy toMidi).
+  function toMultitrackMidi(tracks, tempo, meter, opts) {
+    opts = opts || {};
+    const t0 = opts.t0 || 0;
     const bpm = tempo > 0 ? tempo : 100;
     const m = meterObj(meter);
     const tick = (s) => Math.max(0, Math.round(((s - t0) * bpm / 60) * PPQ));
-    const mk = (name, hand, withMeta) => {
-      const ev = [];
-      const nm = ascii(name);
-      ev.push({ tick: 0, order: 0, bytes: [0xff, 0x03, nm.length, ...nm] });
-      if (withMeta) {
-        const us = Math.round(60000000 / bpm);
-        ev.push({ tick: 0, order: 0, bytes: [0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255] });
-        const nn = m.compound ? m.beats_per_bar * 3 : m.beats_per_bar, dd = m.compound ? 3 : 2;
-        ev.push({ tick: 0, order: 0, bytes: [0xff, 0x58, 4, nn, dd, m.compound ? 36 : 24, 8] });
+    const nameEv = (name) => { const nm = ascii(name); return { tick: 0, order: 0, bytes: [0xff, 0x03, nm.length, ...nm] }; };
+    const metaEv = () => {
+      const us = Math.round(60000000 / bpm);
+      const nn = m.compound ? m.beats_per_bar * 3 : m.beats_per_bar, dd = m.compound ? 3 : 2;
+      return [
+        { tick: 0, order: 0, bytes: [0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255] },
+        { tick: 0, order: 0, bytes: [0xff, 0x58, 4, nn, dd, m.compound ? 36 : 24, 8] },
+      ];
+    };
+    let nextCh = 0;
+    const out = [];
+    if (!opts.metaInFirst) out.push(trackBytes([nameEv("Tempo"), ...metaEv()]));
+    (tracks || []).forEach((t, i) => {
+      const drums = !!t.drums || /^drums?$/i.test(t.name || "");
+      let ch = t.channel;
+      if (ch == null) {
+        if (drums) ch = 9;
+        else { if (nextCh === 9) nextCh++; ch = nextCh++ & 15; }
       }
-      const ch = hand === "l" ? 1 : 0;
-      for (const n of notes || []) {
-        if ((n.h === "l" ? "l" : "r") !== hand) continue;
+      const ev = [nameEv(t.name || "Track " + (i + 1))];
+      if (opts.metaInFirst && i === 0) ev.push(...metaEv());
+      if (!drums) ev.push({ tick: 0, order: 0, bytes: [0xc0 | ch, Math.max(0, Math.min(127, t.program | 0))] });
+      for (const n of t.notes || []) {
         const p = Math.max(0, Math.min(127, Math.round(n.p)));
         const v = Math.max(1, Math.min(127, Math.round((n.a == null ? 0.7 : n.a) * 127)));
         const on = tick(n.t), off = Math.max(on + 1, tick(n.t + n.d));
         ev.push({ tick: on, order: 1, bytes: [0x90 | ch, p, v] });
         ev.push({ tick: off, order: 0, bytes: [0x80 | ch, p, 0] });
       }
-      return trackBytes(ev);
-    };
+      out.push(trackBytes(ev));
+    });
     return new Uint8Array([
-      ...ascii("MThd"), ...u32(6), ...u16(1), ...u16(2), ...u16(PPQ),
-      ...mk("Right hand", "r", true), ...mk("Left hand", "l", false),
+      ...ascii("MThd"), ...u32(6), ...u16(1), ...u16(out.length), ...u16(PPQ), ...out.flat(),
     ]);
+  }
+
+  // Two-hand piano file (notes carry h: "r" | "l"); a thin wrapper over toMultitrackMidi.
+  function toMidi(notes, tempo, meter, t0) {
+    const hand = (h) => (notes || []).filter((n) => (n.h === "l" ? "l" : "r") === h);
+    return toMultitrackMidi(
+      [{ name: "Right hand", notes: hand("r"), program: 0, channel: 0 }, { name: "Left hand", notes: hand("l"), program: 0, channel: 1 }],
+      tempo, meter, { t0, metaInFirst: true });
   }
 
   // ------------------------------------------------------------ sing-along
@@ -384,6 +404,6 @@
 
   globalThis.SongCore = {
     normalizeResult, roman, transposeChord, transposeKey, scaleDegree, bars, chordAt, estimateKey,
-    leftHand, arrangement, toMidi, singAlongModel, applyOverrides, parseChord,
+    leftHand, arrangement, toMidi, toMultitrackMidi, singAlongModel, applyOverrides, parseChord,
   };
 })();
