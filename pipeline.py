@@ -489,6 +489,21 @@ def rebuild_accompaniment(result: dict) -> dict:
     return result
 
 
+def add_style(result: dict, stems: dict[str, Path] | None, start: float = 0.0) -> dict:
+    """sections[i].vocal (sung/rap/scream/none, from the vocals stem), style + style_scores,
+    then rap/scream melody notes moved to layers.vocal_rhythm. Returns the updated result."""
+    import style
+    vocals = (stems or {}).get("vocals")
+    secs = result.get("sections") or []
+    if vocals is not None and Path(vocals).exists() and secs:
+        kinds = style.vocal_types(Path(vocals), [{**x, "t": x["t"] - start} for x in secs])
+        for x, kind in zip(secs, kinds):
+            x["vocal"] = kind
+    guess = style.guess_style(result, stems)
+    result["style"], result["style_scores"] = guess["style"], guess["scores"]
+    return style.split_rap_melody(result)
+
+
 def apply_meter(result: dict, label: str) -> dict:
     """The user's meter override (POST /api/meter): new downbeats on the existing beat grid,
     bars, chord re-strikes and the cover, without re-transcribing. Section starts snap to the
@@ -628,6 +643,8 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     result["key"], result["key_confidence"] = facts.estimate_key(all_notes, chords_abs)
     result["default"] = {"song": "arrangement", "guitar": "guitar"}.get(mode, "piano")
     result.pop("_melody", None)
+    progress("Guessing the style and how each section is sung", 0.86)
+    result = add_style(result, stems_for_chords if mode == "song" else None, start)
     rebuild_accompaniment(result)
     progress("Done", 1.0)
     return result

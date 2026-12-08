@@ -181,3 +181,31 @@ def test_apply_meter_rebuilds_bars_and_cover():
     out = pipeline.apply_meter(res, "7/8")
     assert out["meter"]["label"] == "7/8" and out["meter"]["beats_per_bar"] == 7
     assert out["sections"][1]["t"] in out["downbeats"]
+
+
+# ----------------------------------------------------------------- style wiring
+def test_add_style_marks_sections_and_moves_rap(monkeypatch, tmp_path):
+    import style
+    vocals = tmp_path / "vocals.wav"
+    vocals.write_bytes(b"")
+    seen = {}
+
+    def fake_types(path, secs):
+        seen["secs"] = secs
+        return ["sung", "rap"]
+    monkeypatch.setattr(style, "vocal_types", fake_types)
+    monkeypatch.setattr(style, "guess_style", lambda res, stems=None, features=None:
+                        {"style": "hiphop", "scores": {"hiphop": 0.9, "western": 0.5}})
+    res = {"mode": "song", "sections": [{"t": 10.0, "d": 4.0, "label": "A"}, {"t": 14.0, "d": 4.0, "label": "B"}],
+           "layers": {"melody": {"label": "Vocal melody", "notes": [N(11, 0.5, 70), N(15, 0.5, 72)]}}}
+    out = pipeline.add_style(res, {"vocals": vocals}, start=10.0)
+    assert seen["secs"][0]["t"] == 0.0  # the stem is clip-relative
+    assert [x["vocal"] for x in out["sections"]] == ["sung", "rap"]
+    assert out["style"] == "hiphop" and out["style_scores"]["hiphop"] == 0.9
+    assert [n["t"] for n in out["layers"]["melody"]["notes"]] == [11]
+    assert [n["t"] for n in out["layers"]["vocal_rhythm"]["notes"]] == [15]
+
+
+def test_add_style_without_stems_still_guesses():
+    out = pipeline.add_style({"mode": "piano", "chords": [], "layers": {}}, None)
+    assert out["style"] in ("western", "folk", "jazzpop") and "style_scores" in out
