@@ -27,6 +27,8 @@ from pathlib import Path
 
 import numpy as np
 
+import facts
+
 warnings.filterwarnings("ignore")
 VENV_BIN = Path(sys.executable).parent
 FFMPEG = str(VENV_BIN / "ffmpeg")
@@ -286,20 +288,22 @@ def coverage(notes: list[dict], stem: Path, win: float = 2.0) -> float:
     return float((active & covered[:len(active)]).sum() / max(1, active.sum()))
 
 
-def beat_times(wav: Path) -> np.ndarray:
-    """Beat This! (state-of-the-art open beat tracker) on Apple GPU; librosa as a fallback."""
+def beat_times(wav: Path) -> tuple[np.ndarray, np.ndarray]:
+    """(beats, downbeats). Beat This! (state-of-the-art open beat tracker) on Apple GPU;
+    librosa as a fallback, which takes every 4th beat as a downbeat."""
     global _BEATS
     try:
         if _BEATS is None:
             from beat_this.inference import File2Beats
             _BEATS = File2Beats(checkpoint_path="final0", device=_device(), dbn=False)
-        beats, _ = _BEATS(str(wav))
-        return np.asarray(beats, dtype=float)
+        beats, downbeats = _BEATS(str(wav))
+        return np.asarray(beats, dtype=float), np.asarray(downbeats, dtype=float)
     except Exception:
         import librosa
         y, sr = librosa.load(str(wav), sr=22050, mono=True)
         _, b = librosa.beat.beat_track(y=y, sr=sr, hop_length=512, units="time")
-        return np.asarray(b, dtype=float)
+        b = np.asarray(b, dtype=float)
+        return b, b[::4]
 
 
 OVERTONES = (12, 19, 24, 28, 31)  # octave, octave+5th, 2 octaves, 2 oct+3rd, 2 oct+5th
@@ -374,7 +378,8 @@ def fit_range(notes: list[dict], target_median: int) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- chords
-def chords_and_beats(harmonic: Path, rhythm: Path, bass: Path | None = None) -> tuple[list[dict], list[float], float]:
+def chords_and_beats(harmonic: Path, rhythm: Path, bass: Path | None = None
+                     ) -> tuple[list[dict], list[float], list[float], float]:
     """Beat-synchronous chord recognition.
 
     Chroma of the harmonic instruments is matched against major/minor templates, the lowest
@@ -383,7 +388,7 @@ def chords_and_beats(harmonic: Path, rhythm: Path, bass: Path | None = None) -> 
     """
     import librosa
     sr = 22050
-    bt = beat_times(rhythm)
+    bt, downbeats = beat_times(rhythm)
     tempo = float(60 / np.median(np.diff(bt))) if len(bt) > 1 else 0.0
     if 0 < tempo < 75:  # half-time lock: split each beat so chords can change on every real beat
         bt = np.sort(np.concatenate([bt, (bt[:-1] + bt[1:]) / 2]))
@@ -458,7 +463,7 @@ def chords_and_beats(harmonic: Path, rhythm: Path, bass: Path | None = None) -> 
         else:
             chords.append({"t": t0, "d": t1 - t0, "name": labels[s]})
     beat_list = librosa.frames_to_time(beats, sr=sr, hop_length=512).tolist()
-    return [c for c in chords if c["name"] != "N"], beat_list, tempo
+    return [c for c in chords if c["name"] != "N"], beat_list, [float(d) for d in downbeats], tempo
 
 
 def chord_tones(name: str) -> tuple[int, list[int]]:
@@ -467,10 +472,12 @@ def chord_tones(name: str) -> tuple[int, list[int]]:
     return root, [0, 3, 7] if minor else [0, 4, 7]
 
 
-def chord_accompaniment(chords: list[dict]) -> list[dict]:
+def chord_accompaniment(chords: list[dict], downbeats: list[float] | None = None) -> list[dict]:
     """Beginner-friendly left hand: a 3-note chord at each change, choosing the inversion
-    closest to the previous chord (smooth voice-leading, like a teacher would show you)."""
+    closest to the previous chord (smooth voice-leading, like a teacher would show you).
+    A chord that is held for longer is played again on every downbeat inside it."""
     out, prev = [], None
+    downbeats = sorted(downbeats or [])
     for c in chords:
         root, iv = chord_tones(c["name"])
         options = []
@@ -485,8 +492,16 @@ def chord_accompaniment(chords: list[dict]) -> list[dict]:
         else:
             voicing = min(options, key=lambda v: sum(abs(a - b) for a, b in zip(v, prev)))
         prev = voicing
-        d = min(c["d"], 4.0)
-        out += [{"t": c["t"], "d": d, "p": p, "a": 0.55, "h": "l"} for p in voicing]
+        end = c["t"] + c["d"]
+        inside = [b for b in downbeats if c["t"] + 0.3 < b < end - 0.3]
+        if inside or downbeats:
+            hits = [c["t"]] + inside
+        else:  # no bar grid at all: one strike every ~2.5 s
+            hits = [float(x) for x in np.arange(c["t"], end - 0.3, 2.5)] or [c["t"]]
+        for i, t in enumerate(hits):
+            t1 = hits[i + 1] if i + 1 < len(hits) else end
+            out += [{"t": round(float(t), 3), "d": round(float(min(t1 - t, 4.0)), 3), "p": p, "a": 0.55, "h": "l"}
+                    for p in voicing]
     return out
 
 
@@ -499,7 +514,7 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     mix = work / "mix.wav"
     extract_audio(src, mix, start, end)
     shift = lambda notes: [{**n, "t": round(n["t"] + start, 4), "d": round(n["d"], 4)} for n in notes]
-    result: dict = {"mode": mode, "layers": {}, "stems": {}}
+    result: dict = {"version": 2, "mode": mode, "layers": {}, "stems": {}}
     rel = lambda p: "/" + p.resolve().relative_to(Path(__file__).resolve().parent).as_posix()
 
     if mode == "piano":
@@ -586,7 +601,7 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         raise ValueError(f"unknown mode {mode}")
 
     progress("Recognising chords and beats", 0.8)
-    chords, beats, tempo = chords_and_beats(harm, rhythm, result.pop("_bass_stem", None))
+    chords, beats, downbeats, tempo = chords_and_beats(harm, rhythm, result.pop("_bass_stem", None))
     # align chord changes with real note attacks (bass line in songs, all notes otherwise)
     ref = result["layers"].get("bass") or next(iter(result["layers"].values()), None)
     if ref:
@@ -595,8 +610,15 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     result["chords"] = chords_abs
     result["beats"] = [round(b + start, 3) for b in beats]
     result["tempo"] = round(tempo, 1)
+    result["downbeats"] = [round(b + start, 3) for b in downbeats]
+    bpb = facts.meter_from(beats, downbeats)
+    counts = facts.beats_per_bar(beats, downbeats)
+    result["meter"] = {"beats_per_bar": bpb, "compound": False, "label": f"{bpb}/4",
+                       "conf": round(sum(c == bpb for c in counts) / len(counts), 2) if counts else 0.0}
+    all_notes = [n for layer in result["layers"].values() for n in layer["notes"]]
+    result["key"], result["key_confidence"] = facts.estimate_key(all_notes, chords_abs)
 
-    accomp = chord_accompaniment(chords_abs)
+    accomp = chord_accompaniment(chords_abs, result["downbeats"])
     result["layers"]["chords"] = {"label": "Chords only (LH, 3-note chords)", "notes": accomp}
     if mode == "song":
         result["layers"]["arrangement"] = {

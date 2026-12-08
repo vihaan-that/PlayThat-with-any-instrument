@@ -96,7 +96,9 @@ def test_synthetic_song(name, request, scores, synth_song, pipeline_result):
     chk("chord_accuracy", chord_accuracy(truth["chords"], result.get("chords", [])))
     chk("beat_f", beat_f(truth["beats"], result.get("beats", [])))
     chk("downbeat_f", beat_f(truth["downbeats"], result.get("downbeats", [])))
-    chk("meter_correct", float(result.get("meter") == truth["meter"]))
+    meter = result.get("meter")
+    bpb = meter.get("beats_per_bar") if isinstance(meter, dict) else meter  # contract v2: dict; old: int
+    chk("meter_correct", float(bpb == truth["meter"]))
     bar = sc.meter * 60.0 / sc.tempo
     ref_b = [s["t"] for s in truth["sections"] if s["t"] > 0]
     est_b = [s["t"] for s in result.get("sections", [])]

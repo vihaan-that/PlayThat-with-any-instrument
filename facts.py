@@ -1,0 +1,78 @@
+"""Song facts derived from the beat grid and the transcribed notes: meter, key, sections.
+
+Every function here is pure (arrays in, plain Python out) except `sections`, which reads audio.
+Times are whatever the caller passes in; pipeline.run passes clip-relative times and shifts.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]  # same spelling as pipeline.py
+
+# Krumhansl-Kessler key profiles
+_KS_MAJ = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
+_KS_MIN = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
+
+
+# --------------------------------------------------------------------------- meter
+def beats_per_bar(beats, downbeats) -> list[int]:
+    """Number of beats inside each bar [downbeat_i, downbeat_i+1)."""
+    b = np.asarray(sorted(beats), float)
+    d = np.asarray(sorted(downbeats), float)
+    if len(d) < 2 or len(b) < 2:
+        return []
+    tol = 0.25 * float(np.median(np.diff(b)))  # a beat a hair before the downbeat belongs to the new bar
+    return [int(np.sum((b >= d0 - tol) & (b < d1 - tol))) for d0, d1 in zip(d[:-1], d[1:])]
+
+
+def meter_from(beats, downbeats) -> int:
+    """The median count of beats per bar, rounded to 3 or 4 (4 when there are no bars)."""
+    counts = beats_per_bar(beats, downbeats)
+    if not counts:
+        return 4
+    return 3 if float(np.median(counts)) < 3.5 else 4
+
+
+# --------------------------------------------------------------------------- key
+def _chord_pcs(name: str) -> list[int]:
+    """Pitch classes of a chord name (C, Cm, C7, Cmaj7, Cm7, Csus2/4, Cdim, Caug, C5, C/E)."""
+    if not name or name == "N":
+        return []
+    base, _, bass = name.partition("/")
+    r = 2 if len(base) > 1 and base[1] in "#b" else 1
+    try:
+        root = (NAMES.index(base[:r]) if base[:r] in NAMES
+                else {"Db": 1, "D#": 3, "Gb": 6, "G#": 8, "A#": 10, "Cb": 11, "E#": 5, "Fb": 4, "B#": 0}[base[:r]])
+    except KeyError:
+        return []
+    q = base[r:]
+    iv = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 7, 10), "maj7": (0, 4, 7, 11), "m7": (0, 3, 7, 10),
+          "sus2": (0, 2, 7), "sus4": (0, 5, 7), "dim": (0, 3, 6), "aug": (0, 4, 8), "5": (0, 7)}.get(q, (0, 4, 7))
+    return [(root + i) % 12 for i in iv]
+
+
+def pitch_class_histogram(notes: list[dict], chords: list[dict] | None = None) -> np.ndarray:
+    """Duration-weighted 12-bin histogram of the notes (plus chord tones, weighted by chord length)."""
+    h = np.zeros(12)
+    for n in notes or []:
+        h[int(n["p"]) % 12] += max(0.0, float(n.get("d", 0.0)))
+    for c in chords or []:
+        for pc in _chord_pcs(c.get("name", "")):
+            h[pc] += max(0.0, float(c.get("d", 0.0)))
+    return h
+
+
+def estimate_key(notes: list[dict], chords: list[dict]) -> tuple[str, float]:
+    """Krumhansl profile on a duration-weighted pitch-class histogram -> ("D minor", 0.81).
+
+    The confidence is the winning profile correlation, clipped to 0..1."""
+    h = pitch_class_histogram(notes, chords)
+    if h.sum() <= 0:
+        return "C major", 0.0
+    best, name = -2.0, "C major"
+    for tonic in range(12):
+        for prof, mode in ((_KS_MAJ, "major"), (_KS_MIN, "minor")):
+            r = float(np.corrcoef(h, np.roll(prof, tonic))[0, 1])
+            if r > best:
+                best, name = r, f"{NAMES[tonic]} {mode}"
+    return name, round(float(np.clip(best, 0.0, 1.0)), 2)
