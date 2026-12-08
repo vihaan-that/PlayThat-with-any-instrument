@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson UI demo</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0;background:#fbfaf7;color:#1f2328;font:16px system-ui,sans-serif}
+  @media (prefers-color-scheme:dark){body{background:#16181c;color:#e8e6e1}}
+  #bar{position:sticky;top:0;z-index:30;background:inherit;border-bottom:1px solid #8884;padding:.5rem 16px;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}
+  #bar button{font:inherit;padding:.3rem .8rem;min-height:2.4rem}
+  #log{font-size:.85rem;opacity:.8}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="pp" type="button">Play / pause</button>
+  <span id="clock" aria-live="off">0:00</span>
+  <span id="log">Fake player (a timer). Silent except for note beeps.</span>
+</div>
+<div id="app"></div>
+<script src="../song-core.js"></script>
+<script src="../lesson.js"></script>
+<script src="../lesson-ui.js"></script>
+<script>
+(async () => {
+  const res = await (await fetch("../tests/fixtures/song_aba.json")).json();
+  const glossary = await (await fetch("../glossary.json")).json();
+  const other = JSON.parse(JSON.stringify(res)); other.id = "other"; other.title = "Another saved song";
+  const log = (m) => { document.getElementById("log").textContent = m; };
+
+  // fake player: a timer
+  let t = 0, playing = false, last = 0, stopAt = null;
+  const END = 57.3;
+  setInterval(() => {
+    const now = performance.now();
+    if (playing) { t += (now - last) / 1000; if (stopAt != null && t >= stopAt) { playing = false; stopAt = null; } if (t >= END) { t = 0; playing = false; } }
+    last = now;
+    document.getElementById("clock").textContent = Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+  }, 30);
+  const player = {
+    currentTime: () => t,
+    seek(x) { t = x; playing = true; stopAt = null; },
+    play(a, b) { t = a; playing = true; stopAt = b == null ? null : b; },
+    soloStem(n) { log("solo stem: " + (n || "none (full mix)")); },
+  };
+  document.getElementById("pp").onclick = () => { playing = !playing; stopAt = null; };
+
+  let ac;
+  const playNotes = (notes) => {
+    ac = ac || new AudioContext();
+    const t0 = ac.currentTime + 0.05;
+    for (const n of notes.slice(0, 64)) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 440 * Math.pow(2, (n.p - 69) / 12); o.type = "triangle";
+      g.gain.setValueAtTime(0.15, t0 + n.t); g.gain.exponentialRampToValueAtTime(0.001, t0 + n.t + Math.max(0.1, n.d));
+      o.connect(g).connect(ac.destination); o.start(t0 + n.t); o.stop(t0 + n.t + n.d + 0.05);
+    }
+    log("playNotes: " + notes.length + " notes");
+  };
+
+  LessonUI.mount(document.getElementById("app"), res, { player, playNotes, library: [other], glossary });
+})();
+</script>
+</body>
+</html>
