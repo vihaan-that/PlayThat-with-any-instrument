@@ -63,3 +63,40 @@ def test_lyrics_endpoint_aligns_on_the_jobs_vocals(serve, tmp_path, monkeypatch)
 def test_lyrics_endpoint_needs_a_vocals_stem(serve, tmp_path):
     _job(serve, tmp_path, {"mode": "piano", "layers": {}, "stems": {}})
     assert serve.lyrics_job("j1", "la la")[0] == 409
+
+
+def test_parse_range(serve):
+    pr = serve.parse_range
+    assert pr(None, 100) is None and pr("items=1-2", 100) is None and pr("bytes=-", 100) is None
+    assert pr("bytes=0-", 100) == (0, 99)
+    assert pr("bytes=10-19", 100) == (10, 19)
+    assert pr("bytes=90-500", 100) == (90, 99)
+    assert pr("bytes=-30", 100) == (70, 99)
+    assert pr("bytes=100-", 100) == "unsatisfiable"
+    assert pr("bytes=5-2", 100) == "unsatisfiable"
+
+
+def test_static_files_answer_range_requests(serve, tmp_path):
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+    f = serve.ROOT / "jobs" / "_unit_test_range.bin"
+    f.parent.mkdir(exist_ok=True)
+    f.write_bytes(bytes(range(256)) * 4)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), serve.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}/jobs/_unit_test_range.bin"
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=10-19"}))
+        assert r.status == 206 and r.read() == bytes(range(10, 20))
+        assert r.headers["Content-Range"] == "bytes 10-19/1024"
+        assert urllib.request.urlopen(url).read() == f.read_bytes()   # no Range: the whole file
+        try:
+            urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=5000-"}))
+            raise AssertionError("expected 416")
+        except urllib.error.HTTPError as e:
+            assert e.code == 416
+    finally:
+        srv.shutdown()
+        f.unlink()
