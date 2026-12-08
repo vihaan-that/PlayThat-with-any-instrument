@@ -1,4 +1,5 @@
 // Sing-along panel (Module 2). Sets globalThis.SingAlong = {mount, destroy, _pure}.
+// mount(container, res, {stemOffset}): stemOffset = song time (s) at the stems' t=0 (the job's range start).
 // Needs globalThis.SongCore (singAlongModel, normalizeResult); uses globalThis.Instruments.fit if present.
 // No practice scoring (spec Revision 6): the live mic pitch is drawn as a visual guide only.
 (function () {
@@ -187,12 +188,14 @@
         s.stems.push({ name, el: a, gain: g });
       });
     }
-    const stemT = () => (s.stems.length ? s.stems[0].el.currentTime : null);
+    // stems start at the transcribed range's start (opts.stemOffset, seconds); song times are absolute
+    const off = Math.max(0, +opts.stemOffset || 0);
+    const stemT = () => (s.stems.length ? s.stems[0].el.currentTime + off : null);
     const loopRange = () => { const x = sections[s.loop]; return x ? [x.t, x.t + x.d] : null; };
 
     function seekTo(t) {
       s.t = Math.max(0, t);
-      s.stems.forEach((m) => { try { m.el.currentTime = s.t; } catch (e) {} });
+      s.stems.forEach((m) => { try { m.el.currentTime = Math.max(0, s.t - off); } catch (e) {} });
       if (s.ctx) { s.clockWall = s.ctx.currentTime; s.clockT = s.t; }
       s.schedFrom = s.t;
       s.micHist = s.micHist.filter((h) => h.t <= s.t);
@@ -358,7 +361,7 @@
         if (m != null) {
           s.t = m;
           for (let i = 1; i < s.stems.length; i++) {   // keep every stem locked to the first
-            if (Math.abs(s.stems[i].el.currentTime - m) > 0.08) s.stems[i].el.currentTime = m;
+            if (Math.abs(s.stems[i].el.currentTime + off - m) > 0.08) s.stems[i].el.currentTime = Math.max(0, m - off);
           }
         } else s.t = s.clockT + (s.ctx.currentTime - s.clockWall) * s.speed;
         const lr = loopRange();
