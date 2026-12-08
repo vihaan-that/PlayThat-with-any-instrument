@@ -537,6 +537,20 @@ def add_style(result: dict, stems: dict[str, Path] | None, start: float = 0.0) -
     return style.split_rap_melody(result)
 
 
+def add_indian(result: dict, mix: Path, vocals: Path | None, start: float = 0.0) -> dict:
+    """Indian mode (indian.analyse): tonic_hz, svaras, raga_suggestions, tala_candidates, with
+    times made absolute. For Carnatic/Hindustani classical, the sama replaces the downbeats."""
+    import indian
+    got = indian.analyse(Path(mix), Path(vocals) if vocals else Path(mix), result.get("style", ""))
+    for k in ("tonic_hz", "raga_suggestions", "tala_candidates"):
+        if k in got:
+            result[k] = got[k]
+    result["svaras"] = [{**x, "t": round(x["t"] + start, 3)} for x in got.get("svaras", [])]
+    if result.get("style") == "indian-classical" and got.get("downbeats"):
+        result["downbeats"] = [round(float(t) + start, 3) for t in got["downbeats"]]
+    return result
+
+
 def apply_meter(result: dict, label: str) -> dict:
     """The user's meter override (POST /api/meter): new downbeats on the existing beat grid,
     bars, chord re-strikes and the cover, without re-transcribing. Section starts snap to the
@@ -682,6 +696,9 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     result.pop("_melody", None)
     progress("Guessing the style and how each section is sung", 0.86)
     result = add_style(result, stems_for_chords if mode == "song" else None, start)
+    if result.get("style") in ("indian-classical", "indian-film"):
+        progress("Finding Sa, the svaras and raga suggestions", 0.9)
+        add_indian(result, mix, (stems_for_chords or {}).get("vocals") if mode == "song" else None, start)
     rebuild_accompaniment(result)
     progress("Done", 1.0)
     return result

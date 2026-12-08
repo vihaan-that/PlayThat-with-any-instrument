@@ -233,3 +233,30 @@ def test_add_lyrics_silent_vocals_leave_no_words(monkeypatch, tmp_path):
     monkeypatch.setattr(lyrics, "transcribe_words", lambda v, o, mix=None: None)
     assert "words" not in pipeline.add_lyrics({}, tmp_path / "v.wav", None)
 
+
+# ----------------------------------------------------------------- Indian mode wiring
+def _fake_indian(monkeypatch, sama):
+    import indian
+
+    def fake(mix, vocals, style):
+        out = {"tonic_hz": 146.8, "svaras": [{"t": 1.0, "d": 0.3, "svara": "S", "octave": 0, "cents": 0,
+                                               "gamaka": "none"}],
+               "raga_suggestions": [{"name": "Mohanam", "score": 0.8}], "tala_candidates": []}
+        if sama and style == "indian-classical":
+            out["downbeats"] = [0.5, 4.5]
+        return out
+    monkeypatch.setattr(indian, "analyse", fake)
+
+
+def test_add_indian_classical_sama_replaces_downbeats(monkeypatch, tmp_path):
+    _fake_indian(monkeypatch, sama=True)
+    res = {"style": "indian-classical", "downbeats": [10.0, 12.0], "layers": {}}
+    out = pipeline.add_indian(res, tmp_path / "m.wav", tmp_path / "v.wav", start=10.0)
+    assert out["downbeats"] == [10.5, 14.5] and out["svaras"][0]["t"] == 11.0
+    assert out["tonic_hz"] == 146.8 and out["raga_suggestions"][0]["name"] == "Mohanam"
+
+
+def test_add_indian_film_keeps_downbeats(monkeypatch, tmp_path):
+    _fake_indian(monkeypatch, sama=True)
+    res = {"style": "indian-film", "downbeats": [10.0, 12.0], "layers": {}}
+    assert pipeline.add_indian(res, tmp_path / "m.wav", None, start=10.0)["downbeats"] == [10.0, 12.0]
