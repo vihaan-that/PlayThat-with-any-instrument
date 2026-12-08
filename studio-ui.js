@@ -462,7 +462,8 @@
         manual.append(el("span", {}, " position "), select([["", "-"], ["1", "1st"], ["2", "2nd"], ["3", "3rd"]], cur.position || "",
           (v) => v && commit({ ...state, fit: { shift: positionShift(b.res.key, +v), position: +v } })));
       }
-      manual.append(resetBtn("instrument.fit"));
+      const fitReset = resetBtn("instrument.fit");   // null when automatic (append(null) would print "null")
+      if (fitReset) manual.append(fitReset);
       root.append(manual);
       if (b.fit.auto) root.append(el("p", { class: "hint" }, "Using the top fit automatically."));
 

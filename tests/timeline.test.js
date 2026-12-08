@@ -79,3 +79,20 @@ Deno.test("barAt / sectionAt on the fixture", () => {
   assertEquals(P.sectionAt(r.sections, 20).label, "B");
   assertEquals(P.sectionAt(r.sections, 1000), null);
 });
+
+Deno.test("lyricLayout never overlaps words when zoomed out", () => {
+  const words = Array.from({ length: 40 }, (_, i) => ({ t: i * 0.25, d: 0.2, w: "word" + i }));
+  const v = { t0: 0, pps: 10, x0: 176 };          // 2.5 px between word starts
+  const measure = (s) => s.length * 6;
+  const out = P.lyricLayout(words, v, 800, measure);
+  assert(out.length > 0 && out.length < words.length);
+  for (let i = 1; i < out.length; i++) assert(out[i].x >= out[i - 1].x + measure(out[i - 1].text) + 4, "overlap at " + i);
+  for (const o of out) assert(o.x + measure(o.text) <= 800);
+  // zoomed in: every word fits and is drawn whole
+  const wide = P.lyricLayout(words.slice(0, 4), { t0: 0, pps: 400, x0: 176 }, 2000, measure);
+  assertEquals(wide.map((o) => o.text), ["word0", "word1", "word2", "word3"]);
+  // a squeezed word is ellipsized, not skipped, when there is room for part of it
+  const two = P.lyricLayout([{ t: 0, w: "everything" }, { t: 0.1, w: "next" }], { t0: 0, pps: 300, x0: 0 }, 1000, measure);
+  assert(two[0].text.endsWith("…") && two[0].text.length < "everything".length + 1);
+  assertEquals(two[1].text, "next");
+});

@@ -92,8 +92,34 @@
   const sectionAt = (sections, t) => (sections || []).find((s) => t >= s.t && t < s.t + s.d) || null;
   const pitchToY = (p, lo, hi, top, h) => top + h - ((p - lo + 0.5) / (hi - lo + 1)) * h;
 
+  // Lyric strip layout: words never overlap. A word gets the room up to the next word's start (or the right
+  // edge); a word that does not fit is shortened with "…", and one with no room for even "x…" is skipped.
+  // measure(text) -> pixel width. Returns [{x, text}].
+  function lyricLayout(words, v, right, measure, gap) {
+    gap = gap == null ? 4 : gap;
+    const out = [];
+    let lastEnd = -Infinity;
+    for (let i = 0; i < (words || []).length; i++) {
+      const w = words[i], x = Math.max(timeToX(w.t, v), v.x0) + 1;
+      if (x < lastEnd + gap) continue;
+      const nx = i + 1 < words.length ? timeToX(words[i + 1].t, v) : right;
+      const room = Math.min(right, Math.max(nx, x)) - x - gap;
+      let text = String(w.w == null ? "" : w.w);
+      if (!text) continue;
+      if (measure(text) > room) {
+        let k = text.length - 1;
+        while (k > 0 && measure(text.slice(0, k) + "…") > room) k--;
+        if (k < 1) continue;
+        text = text.slice(0, k) + "…";
+      }
+      out.push({ x, text });
+      lastEnd = x + measure(text);
+    }
+    return out;
+  }
+
   const _pure = { DEG_COLORS, degreeColor, timeToX, xToTime, clampView, zoomAt, visibleItems, maxDur, lowerBound,
-    degreePos, pickerContents, barAt, sectionAt, pitchToY };
+    degreePos, pickerContents, barAt, sectionAt, pitchToY, lyricLayout };
 
   // ------------------------------------------------------------------ UI
   const LABEL_W = 176, H_SEC = 18, H_BAR = 16, H_CHORD = 32, H_LYR = 18, ROW_H = 58, PAD = 4;
@@ -238,9 +264,8 @@
       }
     }
     ctx.fillStyle = fg;
-    for (const wd of visibleItems(st.words, t0, t1, st.wordsMaxD)) {
-      if (wd.d * v.pps < 8 && v.pps < 20) continue;
-      ctx.fillText(wd.w, Math.max(timeToX(wd.t, v), v.x0) + 1, ly + H_LYR / 2);
+    for (const it of lyricLayout(visibleItems(st.words, t0, t1, st.wordsMaxD), v, w, (s) => ctx.measureText(s).width)) {
+      ctx.fillText(it.text, it.x, ly + H_LYR / 2);
     }
     const anySolo = st.solo.size > 0;
     st.rows.forEach((r, ri) => {
