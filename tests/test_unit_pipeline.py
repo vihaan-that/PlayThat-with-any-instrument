@@ -155,12 +155,29 @@ def test_chords_and_beats_uses_recognise(monkeypatch, tmp_path):
     import numpy as np
     import chords
     seen = {}
-    monkeypatch.setattr(pipeline, "beat_times", lambda w: (np.arange(0, 8, 0.5), np.arange(0, 8, 2.0)))
+    monkeypatch.setattr(pipeline, "beat_times", lambda w, **kw: (np.arange(0, 8, 0.5), np.arange(0, 8, 2.0), None))
 
     def fake(mix, stems, beats, downbeats):
         seen.update(mix=mix, stems=stems, beats=beats, downbeats=downbeats)
         return [{"t": 0.0, "d": 8.0, "name": "C/E", "bass": "E", "conf": 0.9}]
     monkeypatch.setattr(chords, "recognise", fake)
-    found, beats, downbeats, tempo = pipeline.chords_and_beats(tmp_path / "m.wav", tmp_path / "m.wav", {"bass": 1})
-    assert found[0]["name"] == "C/E" and seen["stems"] == {"bass": 1}
-    assert downbeats == [0.0, 2.0, 4.0, 6.0] and tempo == 120.0 and len(beats) == 16
+    cb = pipeline.chords_and_beats(tmp_path / "m.wav", tmp_path / "m.wav", {"bass": 1})
+    assert cb["chords"][0]["name"] == "C/E" and seen["stems"] == {"bass": 1}
+    assert cb["downbeats"] == [0.0, 2.0, 4.0, 6.0] and cb["tempo"] == 120.0 and len(cb["beats"]) == 16
+
+
+def test_apply_meter_rebuilds_bars_and_cover():
+    beats = [i * 0.5 for i in range(24)]
+    res = {"mode": "song", "beats": beats, "downbeats": beats[::4],
+           "meter": {"beats_per_bar": 4, "compound": False, "label": "4/4", "conf": 0.9},
+           "chords": [{"t": 0.0, "d": 12.0, "name": "C"}],
+           "sections": [{"t": 0.0, "d": 6.0, "label": "A"}, {"t": 6.0, "d": 6.0, "label": "B"}],
+           "layers": {"melody": {"label": "Vocal melody", "notes": [N(0, 1, 72)]}}}
+    out = pipeline.apply_meter(res, "6/8")
+    assert out["meter"]["label"] == "6/8" and out["meter"]["beats_per_bar"] == 2 and out["meter"]["compound"]
+    assert out["downbeats"][:3] == [0.0, 1.0, 2.0]
+    assert len({n["t"] for n in out["layers"]["chords"]["notes"]}) == 12   # struck on every new bar
+    assert len(out["layers"]["arrangement"]["notes"]) == 1 + 36
+    out = pipeline.apply_meter(res, "7/8")
+    assert out["meter"]["label"] == "7/8" and out["meter"]["beats_per_bar"] == 7
+    assert out["sections"][1]["t"] in out["downbeats"]

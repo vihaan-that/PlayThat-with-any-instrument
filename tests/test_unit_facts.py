@@ -62,3 +62,60 @@ def test_facts_absolute_times():
     db = res["downbeats"]
     assert db and all(d >= 10 for d in db)
     assert 10 <= db[0] <= 12.4
+
+
+# ----------------------------------------------------------------- Task 5c: meter beyond 3/4 and 4/4
+@unit
+def test_compound_from_triplet_onsets():
+    beats = np.arange(0, 20, 0.6)
+    onsets = sorted(b + k * 0.2 for b in beats for k in range(3))
+    assert facts.is_compound(beats, onsets)
+    m = facts.estimate_meter(beats, beats[::3], onsets)
+    assert (m["beats_per_bar"], m["compound"], m["label"]) == (3, True, "9/8")
+
+
+@unit
+def test_straight_eighths_not_compound():
+    beats = np.arange(0, 20, 0.5)
+    onsets = sorted(b + k * 0.25 for b in beats for k in range(2))
+    assert not facts.is_compound(beats, onsets)
+    assert not facts.is_compound(beats, beats)  # one onset per beat: no subdivision at all
+
+
+@unit
+def test_meter_label():
+    assert facts.meter_label(3, True) == "9/8"
+    assert facts.meter_label(5, False) == "5/4"
+    assert facts.meter_label(2, True) == "6/8"
+    assert facts.parse_meter_label("9/8") == (3, True)
+    assert facts.parse_meter_label("7/8") == (7, False)
+    assert facts.parse_meter_label("5/4") == (5, False)
+
+
+@unit
+def test_needs_redecode_only_for_unclean_bars():
+    beats = np.arange(0, 40, 0.5)
+    assert not facts.needs_redecode(beats, beats[::4])
+    assert not facts.needs_redecode(beats, beats[::3])
+    assert facts.needs_redecode(beats, beats[::5])
+    mixed = np.cumsum([0] + [2.0, 1.5] * 12)  # bars of 4 and 3 beats alternating
+    assert facts.needs_redecode(beats, mixed)
+
+
+@unit
+def test_redecode_finds_five_four():
+    pytest.importorskip("madmom")
+    fps = 50
+    act = np.full((fps * 30, 2), 1e-3)
+    for i, t in enumerate(np.arange(0, 30, 0.5)):
+        act[int(t * fps), 1 if i % 5 == 0 else 0] = 0.9
+    beats, downbeats, k = facts.redecode(act, fps)
+    assert k == 5
+    assert np.allclose(np.diff(downbeats), 2.5, atol=0.05)
+
+
+@unit
+def test_downbeats_for_keeps_phase():
+    beats = list(np.arange(0, 12, 0.5))
+    assert facts.downbeats_for(beats, [0.5, 2.5, 4.5], 3)[:3] == [0.5, 2.0, 3.5]  # tie: keep the first bar
+    assert facts.downbeats_for(beats, [1.0, 2.5, 4.0, 6.5], 3)[:2] == [1.0, 2.5]

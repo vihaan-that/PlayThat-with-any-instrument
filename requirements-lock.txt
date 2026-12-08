@@ -12,3 +12,10 @@ tokenizers==0.23.3
 #             upstream https://github.com/jayg996/BTC-ISMIR19 is MIT)
 #   load:     AutoModel.from_pretrained("puar-playground/btc-chord", revision=<above>,
 #                                       trust_remote_code=True, device="cpu").predict(wav_path)
+
+# Odd/compound meter re-decoding (facts.py, Task 5c): the CPJKU madmom fork that Beat This! documents
+# (its README: "pip install git+https://github.com/CPJKU/madmom.git", the PyPI release needs Python<3.10).
+# Installed with (SDKROOT works around a Command Line Tools linker that can't read the MacOSX27 SDK):
+#   SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk \
+#     uv pip install --python .venv/bin/python "madmom @ git+https://github.com/CPJKU/madmom.git@27f032e8947204902c675e5e341a3faf5dc86dae"
+madmom @ git+https://github.com/CPJKU/madmom.git@27f032e8947204902c675e5e341a3faf5dc86dae  # 0.17.dev0

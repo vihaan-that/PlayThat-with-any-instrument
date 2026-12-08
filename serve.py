@@ -7,6 +7,7 @@
 * /api/transcribe  high-quality transcription (pipeline.py: Transkun, Demucs, Basic Pitch,
                    chord recognition). Runs in the project's .venv, which this script
                    switches to automatically.
+* /api/meter?id=&label=9/8   override the meter of a finished job (new bars, chord re-strikes, cover)
 * /api/fetch?url=  downloads a YouTube video with yt-dlp (pip install yt-dlp) into ./downloads/.
                    Only download videos you have the right to use for personal practice.
 """
@@ -92,6 +93,37 @@ def run_job(job_id: str, src: Path, params: dict):
                 pass
 
 
+def save_job(job: dict):
+    try:
+        (JOBS_DIR / job["id"] / "job.json").write_text(json.dumps(job))
+    except OSError:
+        pass
+
+
+def edit_result(job_id: str, edit, heavy: bool = False) -> tuple[int, dict]:
+    """Apply `edit(result) -> result` to a finished job's result and save it. A `heavy` edit
+    (one that loads a model) needs the GPU lock and is refused while a transcription runs."""
+    job = JOBS.get(job_id)
+    if not job:
+        return 404, {"error": "unknown job"}
+    if job.get("state") != "done" or not job.get("result"):
+        return 409, {"error": f"job is {job.get('state')}, not done"}
+    if heavy and not GPU_LOCK.acquire(timeout=1):
+        return 503, {"error": "a transcription is running; try again when it has finished"}
+    try:
+        job["result"] = edit(job["result"])
+    except ValueError as e:
+        return 400, {"error": str(e)}
+    except Exception as e:
+        traceback.print_exc()
+        return 500, {"error": f"{type(e).__name__}: {e}"}
+    finally:
+        if heavy:
+            GPU_LOCK.release()
+    save_job(job)
+    return 200, job["result"]
+
+
 def load_saved_jobs():
     if JOBS_DIR.exists():
         for f in JOBS_DIR.glob("*/job.json"):
@@ -151,6 +183,12 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path.startswith("/api/job/"):  # /api/job/pause|resume|cancel?id=
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             return self.send_json(*control_job(q.get("id", ""), u.path.rsplit("/", 1)[1]))
+        if u.path == "/api/meter":  # ?id=&label=9/8 : new bars + re-strikes + cover, no re-transcription
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if pipeline is None:
+                return self.send_json(501, {"error": f"High-quality models not installed ({HQ_ERROR})"})
+            label = q.get("label", "")
+            return self.send_json(*edit_result(q.get("id", ""), lambda r: pipeline.apply_meter(r, label)))
         if u.path != "/api/transcribe":
             return self.send_json(404, {"error": "not found"})
         if pipeline is None:

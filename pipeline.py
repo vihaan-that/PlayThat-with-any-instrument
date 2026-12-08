@@ -288,22 +288,36 @@ def coverage(notes: list[dict], stem: Path, win: float = 2.0) -> float:
     return float((active & covered[:len(active)]).sum() / max(1, active.sum()))
 
 
-def beat_times(wav: Path) -> tuple[np.ndarray, np.ndarray]:
+BEAT_FPS = 50  # Beat This! frame rate
+
+
+def beat_times(wav: Path, with_activations: bool = False):
     """(beats, downbeats). Beat This! (state-of-the-art open beat tracker) on Apple GPU;
-    librosa as a fallback, which takes every 4th beat as a downbeat."""
+    librosa as a fallback, which takes every 4th beat as a downbeat.
+    with_activations=True adds a third item: the (T x 2) madmom-style activations
+    [beat-but-not-downbeat, downbeat] at BEAT_FPS, or None for the librosa fallback."""
     global _BEATS
     try:
         if _BEATS is None:
             from beat_this.inference import File2Beats
             _BEATS = File2Beats(checkpoint_path="final0", device=_device(), dbn=False)
-        beats, downbeats = _BEATS(str(wav))
-        return np.asarray(beats, dtype=float), np.asarray(downbeats, dtype=float)
+        from beat_this.preprocessing import load_audio
+        signal, sr = load_audio(str(wav))
+        beat_logits, db_logits = _BEATS.spect2frames(_BEATS.signal2spect(signal, sr))
+        beats, downbeats = _BEATS.frames2beats(beat_logits, db_logits)
+        out = (np.asarray(beats, dtype=float), np.asarray(downbeats, dtype=float))
+        if not with_activations:
+            return out
+        eps = 1e-5  # the same combination Beat This! feeds madmom's DBN
+        b = beat_logits.float().sigmoid().cpu().numpy().astype(float) * (1 - eps) + eps / 2  # no float64 on MPS
+        d = db_logits.float().sigmoid().cpu().numpy().astype(float) * (1 - eps) + eps / 2
+        return (*out, np.stack([np.maximum(b - d, eps / 2), d], axis=1))
     except Exception:
         import librosa
         y, sr = librosa.load(str(wav), sr=22050, mono=True)
         _, b = librosa.beat.beat_track(y=y, sr=sr, hop_length=512, units="time")
         b = np.asarray(b, dtype=float)
-        return b, b[::4]
+        return (b, b[::4], None) if with_activations else (b, b[::4])
 
 
 OVERTONES = (12, 19, 24, 28, 31)  # octave, octave+5th, 2 octaves, 2 oct+3rd, 2 oct+5th
@@ -378,18 +392,28 @@ def fit_range(notes: list[dict], target_median: int) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- chords
-def chords_and_beats(mix: Path, rhythm: Path, stems: dict[str, Path] | None = None
-                     ) -> tuple[list[dict], list[float], list[float], float]:
+def chords_and_beats(mix: Path, rhythm: Path, stems: dict[str, Path] | None = None) -> dict:
     """Beats + downbeats from Beat This!, then chords.recognise on that grid (BTC with
-    power/slash-chord rules; a template + bass-root Viterbi fallback when BTC is unavailable)."""
+    power/slash-chord rules; a template + bass-root Viterbi fallback when BTC is unavailable).
+
+    When the bars are not cleanly 3 or 4 beats long, madmom's DBN re-decodes the Beat This!
+    activations with 2..9 beats per bar (facts.redecode). Returns {chords, beats, downbeats,
+    tempo, bar_beats}; `bar_beats` is the tracked beat grid before any half-time split (the
+    grid the meter is counted on)."""
     import chords as chordrec
-    bt, downbeats = beat_times(rhythm)
+    bt, downbeats, act = beat_times(rhythm, with_activations=True)
+    if act is not None and facts.needs_redecode(bt, downbeats):
+        again = facts.redecode(act, BEAT_FPS)
+        if again is not None and len(again[1]) >= 2:
+            bt, downbeats, _ = again
+    bar_beats = [float(b) for b in bt]
     tempo = float(60 / np.median(np.diff(bt))) if len(bt) > 1 else 0.0
     if 0 < tempo < 75:  # half-time lock: split each beat so chords can change on every real beat
         bt = np.sort(np.concatenate([bt, (bt[:-1] + bt[1:]) / 2]))
         tempo *= 2
     found = chordrec.recognise(mix, stems or {}, bt.tolist(), [float(d) for d in downbeats])
-    return found, [float(b) for b in bt], [float(d) for d in downbeats], tempo
+    return {"chords": found, "beats": [float(b) for b in bt], "downbeats": [float(d) for d in downbeats],
+            "tempo": tempo, "bar_beats": bar_beats}
 
 
 _QUALITY_TONES = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 10), "maj7": (0, 4, 11), "m7": (0, 3, 10),
@@ -439,6 +463,53 @@ def chord_accompaniment(chords: list[dict], downbeats: list[float] | None = None
             out += [{"t": round(float(t), 3), "d": round(float(min(t1 - t, 4.0)), 3), "p": p, "a": 0.55, "h": "l"}
                     for p in voicing]
     return out
+
+
+# --------------------------------------------------------------------------- bars and meter
+def onset_times(result: dict, drums: Path | None, mix: Path, start: float = 0.0) -> list[float]:
+    """Clip-relative onsets for the compound-meter test: the drum stem when it is clearly
+    playing, else the attacks of every transcribed note."""
+    if drums is not None and Path(drums).exists() and rms(Path(drums)) > 0.05 * rms(mix):
+        import librosa
+        y, sr = librosa.load(str(drums), sr=22050, mono=True)
+        return [float(t) for t in librosa.onset.onset_detect(y=y, sr=sr, units="time", backtrack=False)]
+    return sorted({round(n["t"] - start, 3) for k, layer in result.get("layers", {}).items()
+                   if k not in ("chords", "arrangement") for n in layer.get("notes", [])})
+
+
+def rebuild_accompaniment(result: dict) -> dict:
+    """(Re)build the left-hand chord layer, re-struck on every downbeat, and the song's
+    melody + chords arrangement from result["chords"] / ["downbeats"] (absolute times)."""
+    accomp = chord_accompaniment(result.get("chords", []), result.get("downbeats", []))
+    result["layers"]["chords"] = {"label": "Chords only (LH, 3-note chords)", "notes": accomp}
+    if result.get("mode") == "song" and "melody" in result["layers"]:
+        result["layers"]["arrangement"] = {
+            "label": "Piano arrangement: melody (RH) + chords (LH)",
+            "notes": result["layers"]["melody"]["notes"] + accomp}
+    return result
+
+
+def apply_meter(result: dict, label: str) -> dict:
+    """The user's meter override (POST /api/meter): new downbeats on the existing beat grid,
+    bars, chord re-strikes and the cover, without re-transcribing. Section starts snap to the
+    nearest new downbeat."""
+    bpb, compound = facts.parse_meter_label(label)
+    beats = result.get("beats") or []
+    if not beats:
+        raise ValueError("this result has no beat grid")
+    result["downbeats"] = [round(t, 3) for t in facts.downbeats_for(beats, result.get("downbeats", []), bpb)]
+    # keep the user's spelling (7/8 counts eighths, which meter_label would call 7/4)
+    result["meter"] = {"beats_per_bar": bpb, "compound": compound, "label": label.strip(), "conf": 1.0}
+    db = np.asarray(result["downbeats"])
+    secs = result.get("sections") or []
+    if secs and len(db):
+        end = secs[-1]["t"] + secs[-1]["d"]
+        starts = [secs[0]["t"]] + [float(db[np.argmin(np.abs(db - s["t"]))]) for s in secs[1:]]
+        for i, s in enumerate(secs):
+            s["t"] = round(starts[i], 3)
+            s["d"] = round((starts[i + 1] if i + 1 < len(secs) else end) - starts[i], 3)
+        result["sections"] = [s for s in secs if s["d"] > 0]
+    return rebuild_accompaniment(result)
 
 
 # --------------------------------------------------------------------------- main entry
@@ -537,7 +608,9 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         raise ValueError(f"unknown mode {mode}")
 
     progress("Recognising chords and beats", 0.8)
-    chords, beats, downbeats, tempo = chords_and_beats(harm, rhythm, result.pop("_stems", None))
+    stems_for_chords = result.pop("_stems", None)
+    cb = chords_and_beats(harm, rhythm, stems_for_chords)
+    chords, beats, downbeats = cb["chords"], cb["beats"], cb["downbeats"]
     # align chord changes with real note attacks (bass line in songs, all notes otherwise)
     ref = result["layers"].get("bass") or next(iter(result["layers"].values()), None)
     if ref:
@@ -545,27 +618,15 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     chords_abs = [{**c, "t": round(c["t"] + start, 3), "d": round(c["d"], 3)} for c in chords]
     result["chords"] = chords_abs
     result["beats"] = [round(b + start, 3) for b in beats]
-    result["tempo"] = round(tempo, 1)
+    result["tempo"] = round(cb["tempo"], 1)
     result["downbeats"] = [round(b + start, 3) for b in downbeats]
-    bpb = facts.meter_from(beats, downbeats)
-    counts = facts.beats_per_bar(beats, downbeats)
-    result["meter"] = {"beats_per_bar": bpb, "compound": False, "label": f"{bpb}/4",
-                       "conf": round(sum(c == bpb for c in counts) / len(counts), 2) if counts else 0.0}
+    result["meter"] = facts.estimate_meter(cb["bar_beats"], downbeats,
+                                           onset_times(result, (stems_for_chords or {}).get("drums"), mix, start))
     all_notes = [n for layer in result["layers"].values() for n in layer["notes"]]
     result["key"], result["key_confidence"] = facts.estimate_key(all_notes, chords_abs)
-
-    accomp = chord_accompaniment(chords_abs, result["downbeats"])
-    result["layers"]["chords"] = {"label": "Chords only (LH, 3-note chords)", "notes": accomp}
-    if mode == "song":
-        result["layers"]["arrangement"] = {
-            "label": "Piano arrangement: melody (RH) + chords (LH)",
-            "notes": result["layers"]["melody"]["notes"] + accomp}
-        result.pop("_melody", None)
-        result["default"] = "arrangement"
-    elif mode == "guitar":
-        result["default"] = "guitar"
-    else:
-        result["default"] = "piano"
+    result["default"] = {"song": "arrangement", "guitar": "guitar"}.get(mode, "piano")
+    result.pop("_melody", None)
+    rebuild_accompaniment(result)
     progress("Done", 1.0)
     return result
 
