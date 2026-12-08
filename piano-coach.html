@@ -63,6 +63,30 @@
   #micMeter i { display:block; height:100%; width:0; background:var(--good); }
   .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:middle; margin:0 4px 0 10px; }
   #pianoBar { max-width:1100px; margin:0 auto 6px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+
+  /* song stages */
+  :root { color-scheme: light dark; }
+  .songhead { margin: 4px 2px 8px; font-size:14px; }
+  .stagetabs { display:flex; flex-wrap:wrap; gap:6px; margin: 0 0 12px; padding:0; max-width:none; }
+  .stagetabs button { border:1px solid var(--line); background:var(--panel); color:var(--ink); padding:8px 16px; border-radius:10px; cursor:pointer; font-size:15px; font-weight:600; }
+  .stagetabs button.active { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .stage { display:none; } .stage.active { display:block; }
+  .lessonslot { padding:0; overflow:hidden; }
+  .lessonslot .lu { max-width:none; border-radius:14px; }
+  #lessonHost.only-hear > section ~ section { display:none; }
+  #lessonHost.only-und > section:first-of-type { display:none; }
+  #tlWrap { position:relative; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  #tlWrap canvas { display:block; width:100%; }
+  .facts { width:100%; border-collapse:collapse; }
+  .facts td, .facts th { padding:6px 8px; vertical-align:middle; }
+  .facts th { width:11rem; font-weight:600; }
+  .facts .auto { font-size:12px; color:var(--muted); }
+  .facts .mine { font-size:12px; color:var(--accent); font-weight:600; }
+  .btn.small { font-size:12px; padding:3px 9px; }
+  textarea { font:14px/1.4 inherit; width:100%; min-height:8em; padding:8px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  #synthStop { position:fixed; top:12px; right:16px; z-index:60; display:none; }
+  .warnbox { color:var(--bad); font-size:14px; }
+  #studioHost pre.notation, #studioHost .notation { max-height:420px; overflow:auto; }
 </style>
 </head>
 <body>
@@ -199,7 +223,7 @@
         <button class="btn" id="ytFetch">Fetch</button>
       </div>
       <p class="muted" id="songStatus">Solo-piano videos (tutorials, covers) transcribe much better than full band mixes. You can also drop a file anywhere on this panel.</p>
-      <video id="songVideo" controls playsinline style="width:100%;max-height:320px;display:none;border-radius:10px;background:#000"></video>
+      <div id="videoSlot"><video id="songVideo" controls playsinline style="width:100%;max-height:320px;display:none;border-radius:10px;background:#000"></video></div>
       <div class="row" id="trRow" style="display:none;margin-top:10px">
         <button class="btn primary" id="trGo">Transcribe</button>
         <progress id="trProg" max="1" value="0" style="display:none;width:140px"></progress>
@@ -231,42 +255,87 @@
       </details>
     </div>
 
-    <div class="panel" id="songWork" style="display:none">
-      <div class="row">
-        <label>Show <select id="songHands"><option value="both">Both hands</option><option value="rh">Right hand only</option><option value="lh">Left hand only</option><option value="melody">Melody only (easiest)</option></select></label>
-        <label>Hand split at <select id="songSplit"></select></label>
-        <label id="songLayerLbl" style="display:none">Part <select id="songLayer"></select></label>
-        <label id="songSensLbl">Detail <select id="songSens"><option value="0.6">Clean (fewer notes)</option><option value="0.45" selected>Normal</option><option value="0.3">Detailed</option></select></label>
-        <label>Max notes per hand <select id="songMax"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label>
-        <label>Phrase length <select id="songPhrase"><option value="8">Short</option><option value="12" selected>Medium</option><option value="20">Long</option></select></label>
-      </div>
-      <p id="songSummary"></p>
-      <details id="stemsBox" style="display:none;margin-bottom:10px"><summary>🎧 Listen to the separated instruments (handy to hear a part clearly)</summary><div id="stems" class="row" style="margin-top:8px"></div></details>
-      <div class="row" style="margin-bottom:10px">
-        <button class="btn primary" id="playAll">▶ Play transcription</button>
-        <button class="btn" id="playStop" disabled>■ Stop</button>
-        <label>Speed <select id="playSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></label>
-        <span id="playPos" class="muted" style="font-size:13px"></span>
-      </div>
-      <canvas id="roll" style="width:100%;height:200px;border:1px solid var(--line);border-radius:8px;display:block"></canvas>
-      <p class="legend muted" style="font-size:13px"><i style="background:#3b5bdb"></i>right hand <i style="background:#f08c00"></i>left hand <i style="background:#2b8a3e"></i>current step</p>
-      <div id="sections"></div>
-    </div>
+    <div id="stageWrap" style="display:none">
+      <div class="songhead"><span id="songTitle"></span></div>
+      <nav id="stageTabs" class="stagetabs" aria-label="Song stages">
+        <button type="button" data-stage="hear" class="active">1 · Hear it</button>
+        <button type="button" data-stage="understand">2 · Understand it</button>
+        <button type="button" data-stage="play">3 · Play it</button>
+        <button type="button" data-stage="sing">4 · Sing along</button>
+        <button type="button" data-stage="make">5 · Make it yours</button>
+      </nav>
 
-    <div class="panel" id="songPractice" style="display:none">
-      <h3 style="margin-top:0" id="pTitle"></h3>
-      <div class="row">
-        <button class="btn" id="pPrev">◀ Prev phrase</button>
-        <button class="btn" id="pRestart">↺ Restart</button>
-        <button class="btn" id="pHear">🔊 Hear this step</button>
-        <button class="btn" id="pSkip">Skip step</button>
-        <button class="btn" id="pNext">Next phrase ▶</button>
-        <label><input type="checkbox" id="pLoop" checked> Loop phrase</label>
-        <label><input type="checkbox" id="pLenient" checked> Any octave counts</label>
+      <div class="stage active" id="st-hear">
+        <div class="panel"><div id="hearMedia"></div><p class="muted" id="hearNote" style="margin:6px 0 0;font-size:13px"></p></div>
+        <div class="panel lessonslot" id="lessonSlotHear"><div id="lessonHost" class="only-hear"></div></div>
       </div>
-      <p>Play: <span class="big" id="pNotes" style="font-size:26px"></span> <span id="pChord" class="pill" style="font-size:15px;display:none"></span></p>
-      <p id="pFeedback" class="muted">Turn on 🎤 below, then play the highlighted keys (yellow = right hand, orange = left hand). It waits for you.</p>
-      <p class="muted" id="pHeard" style="font-size:13px"></p>
+
+      <div class="stage" id="st-understand">
+        <div class="panel lessonslot" id="lessonSlotUnd"></div>
+      </div>
+
+      <div class="stage" id="st-play">
+        <div class="panel" id="studioHost"></div>
+        <div class="panel" id="songWork" style="display:none">
+          <h3 style="margin-top:0">Practise it step by step</h3>
+          <p class="muted" style="margin-top:0">Wait mode: it waits until you play the highlighted keys. “My version” is the arrangement above; the original transcribed parts are under “Advanced: raw parts”.</p>
+          <div class="row">
+            <label>Show <select id="songHands"><option value="both">Both hands</option><option value="rh">Right hand only</option><option value="lh">Left hand only</option><option value="melody">Melody only (easiest)</option></select></label>
+            <label>Hand split at <select id="songSplit"></select></label>
+            <label id="songLayerLbl" style="display:none">Part <select id="songLayer" title="My version is the arrangement from “Play it on”; the raw parts are under Advanced"></select></label>
+            <label id="songSensLbl">Detail <select id="songSens"><option value="0.6">Clean (fewer notes)</option><option value="0.45" selected>Normal</option><option value="0.3">Detailed</option></select></label>
+            <label>Max notes per hand <select id="songMax"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label>
+            <label>Phrase length <select id="songPhrase"><option value="8">Short</option><option value="12" selected>Medium</option><option value="20">Long</option></select></label>
+          </div>
+          <p id="songSummary"></p>
+          <details id="stemsBox" style="display:none;margin-bottom:10px"><summary>🎧 Listen to the separated instruments (handy to hear a part clearly)</summary><div id="stems" class="row" style="margin-top:8px"></div></details>
+          <div class="row" style="margin-bottom:10px">
+            <button class="btn primary" id="playAll">▶ Play transcription</button>
+            <button class="btn" id="playStop" disabled>■ Stop</button>
+            <label>Speed <select id="playSpeed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select></label>
+            <span id="playPos" class="muted" style="font-size:13px"></span>
+          </div>
+          <canvas id="roll" style="width:100%;height:200px;border:1px solid var(--line);border-radius:8px;display:block"></canvas>
+          <p class="legend muted" style="font-size:13px"><i style="background:#3b5bdb"></i>right hand <i style="background:#f08c00"></i>left hand <i style="background:#2b8a3e"></i>current step</p>
+          <div id="sections"></div>
+        </div>
+
+        <div class="panel" id="songPractice" style="display:none">
+          <h3 style="margin-top:0" id="pTitle"></h3>
+          <div class="row">
+            <button class="btn" id="pPrev">◀ Prev phrase</button>
+            <button class="btn" id="pRestart">↺ Restart</button>
+            <button class="btn" id="pHear">🔊 Hear this step</button>
+            <button class="btn" id="pSkip">Skip step</button>
+            <button class="btn" id="pNext">Next phrase ▶</button>
+            <label><input type="checkbox" id="pLoop" checked> Loop phrase</label>
+            <label><input type="checkbox" id="pLenient" checked> Any octave counts</label>
+          </div>
+          <p>Play: <span class="big" id="pNotes" style="font-size:26px"></span> <span id="pChord" class="pill" style="font-size:15px;display:none"></span></p>
+          <p id="pFeedback" class="muted">Turn on 🎤 below, then play the highlighted keys (yellow = right hand, orange = left hand). It waits for you.</p>
+          <p class="muted" id="pHeard" style="font-size:13px"></p>
+        </div>
+      </div>
+
+      <div class="stage" id="st-sing">
+        <div class="panel"><h3 style="margin-top:0">Sing along</h3><div id="singHost"></div></div>
+      </div>
+
+      <div class="stage" id="st-make">
+        <div class="panel">
+          <h3 style="margin-top:0">Your timeline</h3>
+          <div class="row">
+            <button class="btn primary" type="button" id="tlPlay">▶ Play</button>
+            <span id="tlTime" class="muted" style="min-width:4em"></span>
+            <label>View <select id="tlView"><option value="pitch">Pitch</option><option value="degree">Scale degrees (colour = degree 1–7 of the key)</option></select></label>
+            <label><input type="checkbox" id="tlCover"> Hear the piano cover with the song</label>
+          </div>
+          <p class="muted" style="font-size:13px">Scroll to zoom (shift+scroll moves), drag to move, click to jump there. Click the <b>bars</b> or <b>chords</b> strip to change a chord or a section's texture. <b>M</b> mutes and <b>S</b> solos a part (using the separated instruments), and “use in cover” feeds that part into the piano cover.</p>
+          <div id="tlWrap"><canvas id="tlCanvas"></canvas></div>
+        </div>
+        <div class="panel" id="factsHost"></div>
+        <div class="panel" id="dawHost"></div>
+      </div>
     </div>
   </section>
 
@@ -291,6 +360,7 @@
   </section>
 </main>
 
+<button class="btn primary" id="synthStop" type="button">■ Stop the synth</button>
 <div id="pianoWrap">
   <div id="pianoBar">
     <button class="btn" id="micBtn">🎤 Listen with microphone</button>
@@ -303,6 +373,15 @@
   <div id="piano"></div>
 </div>
 
+<script src="song-core.js"></script>
+<script src="arrange.js"></script>
+<script src="difficulty.js"></script>
+<script src="instruments.js"></script>
+<script src="lesson.js"></script>
+<script src="lesson-ui.js"></script>
+<script src="singalong.js"></script>
+<script src="timeline.js"></script>
+<script src="studio-ui.js"></script>
 <script>
 // ---------- music theory core ----------
 const NAMES = ['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
@@ -739,8 +818,10 @@ const Song = {
   status(t) { $('songStatus').innerHTML = t; },
 
   async load(blob, name) {
-    this.blob = blob; this.name = name;
-    if (songVideo.src) URL.revokeObjectURL(songVideo.src);
+    closeSong();
+    this.blob = blob; this.name = name; this.blobJobId = null;
+    if (songVideo.src && songVideo.src.startsWith('blob:')) URL.revokeObjectURL(songVideo.src);
+    Player.offset = 0; songVideo.style.maxHeight = '320px';
     songVideo.src = URL.createObjectURL(blob); songVideo.style.display = 'block';
     songVideo.playbackRate = +$('vidSpeed').value; songVideo.preservesPitch = true;
     $('trRow').style.display = 'flex'; $('trMore').style.display = ''; $('trFrom').value = 0; $('trTo').value = '';
@@ -769,6 +850,7 @@ const Song = {
         const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText);
         id = j.job;
       }
+      this.blobJobId = id;   // this run is of the video loaded in the page
       Jobs.refresh();
       const t0 = performance.now();
       let job;
@@ -782,24 +864,32 @@ const Song = {
       } while (!job.done);
       if (job.state === 'cancelled') return this.status('Transcription cancelled.');
       if (job.error) throw new Error(job.error);
-      this.openResult(job);
-      this.status(`✓ Transcribed <b>${this.name}</b> in ${((performance.now() - t0) / 1000).toFixed(0)} s <span class="muted">(engine: ${job.result.engine || '?'})</span>. Pick a part and a phrase below.`);
+      this.openResult(job, true);
+      this.status(`✓ Transcribed <b>${esc(this.name)}</b> in ${((performance.now() - t0) / 1000).toFixed(0)} s <span class="muted">(engine: ${esc(job.result.engine || '?')})</span>. Start with <b>1 · Hear it</b> below.`);
     } catch (e) {
       console.error(e);
       this.status(`<span class="bad">✗ ${e.message}</span>` + (location.protocol === 'file:' ? ' — the high-quality engine needs <code>python3 serve.py</code> and http://localhost:8000.' : ''));
     } finally { prog.style.display = 'none'; $('trGo').disabled = false; }
   },
 
-  openResult(job) {
+  // keepMedia: the page already plays this job's video (it was transcribed from the loaded file)
+  openResult(job, keepMedia = false) {
     this.name = job.name;
-    this.applyResult(job.result);
-    localStorage.setItem('pianoCoachSong', JSON.stringify({ name: job.name, result: job.result }));
+    const start = (job.range && +job.range[0]) || 0;
+    try { localStorage.setItem('pianoCoachSong', JSON.stringify({ name: job.name, id: job.id, start, result: job.result })); }
+    catch (e) { console.warn('could not remember the song (storage full?)', e); }
+    openSong(job.result, { name: job.name, id: job.id, start, keepMedia });
   },
 
+  // res: the song as the user sees it (SongCore.applyOverrides applied). Old results work too.
   applyResult(res) {
     this.result = res; this.raw = null; this.chords = res.chords || [];
-    const sel = $('songLayer'); sel.innerHTML = '';
-    for (const [k, l] of Object.entries(res.layers)) sel.add(new Option(`${l.label} · ${l.notes.length} notes`, k, k === res.default, k === res.default));
+    const sel = $('songLayer'), prev = sel.value; sel.innerHTML = '';
+    sel.add(new Option('My version (from “Play it on” above)', '__mine'));
+    const adv = document.createElement('optgroup'); adv.label = 'Advanced: raw parts';
+    for (const [k, l] of Object.entries(res.layers || {})) adv.appendChild(new Option(`${l.label || k} · ${(l.notes || []).length} notes`, k));
+    sel.appendChild(adv);
+    sel.value = [...sel.options].some(o => o.value === prev) ? prev : '__mine';
     $('songLayerLbl').style.display = ''; $('songSensLbl').style.display = 'none';
     const stems = Object.entries(res.stems || {});
     $('stemsBox').style.display = stems.length ? '' : 'none';
@@ -809,6 +899,11 @@ const Song = {
   },
 
   useLayer(k) {
+    if (k === '__mine') {
+      const a = myArrangement();
+      this.notes = ((a && a.notes) || []).filter(n => Number.isFinite(n.p) && n.type !== 'pedal').map(n => ({ ...n })).sort((a, b) => a.t - b.t);
+      return this.analyze();
+    }
     const layer = this.result && this.result.layers[k]; if (!layer) return;
     this.notes = layer.notes.map(n => ({ ...n })).sort((a, b) => a.t - b.t);
     // a melody-only part should not be squeezed into one hand by the split point
@@ -819,7 +914,7 @@ const Song = {
 
   // ---- quick: Basic Pitch in the browser (no server needed)
   async transcribeQuick() {
-    this.result = null; this.chords = [];
+    this.result = null; this.chords = []; showQuick();
     $('songLayerLbl').style.display = 'none'; $('songSensLbl').style.display = ''; $('stemsBox').style.display = 'none';
     const prog = $('trProg'); prog.style.display = 'inline-block'; prog.value = 0; $('trGo').disabled = true;
     try {
@@ -1171,7 +1266,7 @@ const Jobs = {
     if (!this.autoOpened) {
       this.autoOpened = true;
       const last = this.list.find(j => j.state === 'done');
-      if (last && !Song.result && !(Song.notes && Song.notes.length)) this.act('open', last.id);
+      if (last && !App.base && !(Song.notes && Song.notes.length)) this.act('open', last.id);
     }
     // poll quickly while something is running; stop when idle
     if (this.list.some(j => !j.done)) this.timer = setTimeout(() => this.refresh(), document.hidden ? 5000 : 1500);
@@ -1202,8 +1297,8 @@ const Jobs = {
     if (action === 'open') {
       const job = await (await fetch('/api/job?id=' + id)).json();
       if (!job.result) return;
-      Song.openResult(job);
-      Song.status(`✓ Opened <b>${esc(job.name)}</b> <span class="muted">(engine: ${job.result.engine || '?'})</span>. Pick a part and a phrase below.`);
+      Song.openResult(job, job.id === Song.blobJobId);
+      Song.status(`✓ Opened <b>${esc(job.name)}</b> <span class="muted">(engine: ${esc(job.result.engine || '?')})</span>. Start with <b>1 · Hear it</b> below.`);
       return;
     }
     const r = await fetch(`/api/job/${action}?id=${id}`, { method: 'POST' });
@@ -1213,14 +1308,652 @@ const Jobs = {
 };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 $('jobsList').onclick = e => { const b = e.target.closest('[data-job]'); if (b) Jobs.act(b.dataset.job, b.dataset.id); };
+// ======================================================================
+//  SONG STAGES: Hear it → Understand it → Play it → Sing along → Make it yours
+//  One overrides object per song (localStorage pianoCoachEdits:<songName>); every view is
+//  re-rendered from SongCore.applyOverrides(result, overrides), never re-transcribed.
+// ======================================================================
+const SC = globalThis.SongCore;
+const App = {
+  base: null,      // the result as saved by the pipeline (never mutated here)
+  ov: {},          // the user's overrides for this song
+  view: null,      // applyOverrides(base, ov), normalized: what every stage shows
+  name: '', jobId: null, start: 0, stage: 'hear', quick: false,
+  dirty: {}, lesson: null, lastArr: null, library: null, libCache: {}, tlMounted: false,
+  mute: new Set(), solo: new Set(), ragas: null,
+};
+const hasV = v => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length) &&
+  !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+const ovKey = () => 'pianoCoachEdits:' + App.name;
+function loadOv() { try { return JSON.parse(localStorage.getItem(ovKey()) || '{}') || {}; } catch (e) { return {}; } }
+function saveOv() {
+  try { if (Object.keys(App.ov).length) localStorage.setItem(ovKey(), JSON.stringify(App.ov)); else localStorage.removeItem(ovKey()); }
+  catch (e) { console.warn('overrides not saved', e); }
+}
+const mmss = t => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`;
+const STYLES = ['western', 'metal', 'hiphop', 'jazzpop', 'synthpop', 'folk', 'indian-film', 'indian-classical'];
+const METERS = ['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '9/8', '12/8'];
+const TALAS = [['Adi', 8], ['Rupaka', 3], ['Misra Chapu', 7], ['Khanda Chapu', 5]];
+const isIndian = r => /^indian/.test(r.style || '') || hasV(r.raga_suggestions) || hasV(r.tala_candidates) || r.tonic_hz > 0;
+
+// "9/8" -> {beats_per_bar: 3, compound: true, label} (same rule as facts.parse_meter_label)
+function parseMeterLabel(label) {
+  const m = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(label || '');
+  if (!m) return null;
+  const num = +m[1], den = +m[2];
+  if (num < 1 || ![2, 4, 8, 16].includes(den)) return null;
+  const compound = den === 8 && num % 3 === 0 && num > 3;
+  return { beats_per_bar: compound ? num / 3 : num, compound, label: `${num}/${den}`, conf: 1 };
+}
+
+// the song as the user sees it
+function computeView() {
+  const ov = App.ov, auto = ov.auto || {};
+  let base = App.base;
+  // server-side edits (pasted lyrics, meter) also changed the saved result: "automatic" is the snapshot
+  if (auto.words && !hasV(ov.words)) base = { ...base, words: auto.words, lines: auto.lines || [] };
+  let eff = ov;
+  const baseLabel = base.meter && typeof base.meter === 'object' ? base.meter.label : null;
+  if (!hasV(ov.meter) && auto.meter && baseLabel !== auto.meter.label) eff = { ...ov, meter: auto.meter };
+  const r = SC.normalizeResult(SC.applyOverrides(base, eff));
+  if (hasV(ov.lines) && hasV(ov.words)) r.lines = ov.lines;
+  delete r.overrides;
+  r.id = App.jobId || 'current'; r.title = App.name;
+  return r;
+}
+
+// ---------- the media player shared by every stage (LessonUI's player adapter) ----------
+const Player = {
+  offset: 0,          // song time at the media's t=0 (non-zero when the fallback is the job's mix.wav)
+  stems: {},          // name -> {el, gain}: Web Audio stem elements
+  gains: null,        // null = the video's own sound; {stem: 0..1} = stems instead (video muted)
+  stopAt: null, lastT: -1,
+  currentTime() { return (songVideo.currentTime || 0) + this.offset; },
+  seek(t) { this.stopAt = null; this._at(t); },
+  _at(t) { try { songVideo.currentTime = Math.max(0, t - this.offset); } catch (e) {} this.syncStems(true); },
+  play(from, to) {
+    Synth.stop();
+    if (from != null) this._at(from);
+    this.stopAt = to == null ? null : to;
+    if (songVideo.src) songVideo.play().catch(() => {});
+  },
+  pause() { songVideo.pause(); },
+  toggle() { if (songVideo.paused) this.play(null); else this.pause(); },
+  soloStem(name) {
+    const ok = name && App.view && (App.view.stems || {})[name];
+    this.setGains(ok ? { [name]: 1 } : (App.stage === 'make' ? mixGains() : null));
+  },
+  setGains(g) {
+    this.gains = g;
+    songVideo.muted = !!g;
+    if (!g) { for (const s of Object.values(this.stems)) s.el.pause(); return; }
+    this.syncStems(true);
+  },
+  stem(name) {
+    if (this.stems[name]) return this.stems[name];
+    const url = App.view && (App.view.stems || {})[name];
+    if (!url) return null;
+    const el = new Audio(); el.preload = 'auto'; el.src = url; el.preservesPitch = true;
+    const a = audio(), gain = a.createGain();
+    a.createMediaElementSource(el).connect(gain).connect(a.destination);
+    return (this.stems[name] = { el, gain });
+  },
+  syncStems(force) {
+    if (!this.gains) return;
+    const playing = !songVideo.paused, t = Math.max(0, this.currentTime() - App.start), rate = songVideo.playbackRate || 1;
+    for (const [name, g] of Object.entries(this.gains)) {
+      const s = this.stem(name); if (!s) continue;
+      s.gain.gain.value = g;
+      if (g <= 0) { if (!s.el.paused) s.el.pause(); continue; }
+      if (force || Math.abs(s.el.currentTime - t) > 0.15) { try { s.el.currentTime = t; } catch (e) {} }
+      s.el.playbackRate = rate;
+      if (playing && s.el.paused) s.el.play().catch(() => {});
+      if (!playing && !s.el.paused) s.el.pause();
+    }
+    for (const [n, s] of Object.entries(this.stems)) if (!(n in this.gains) && !s.el.paused) s.el.pause();
+  },
+  reset() {
+    for (const s of Object.values(this.stems)) { s.el.pause(); s.el.removeAttribute('src'); }
+    this.stems = {}; this.gains = null; this.stopAt = null; songVideo.muted = false;
+  },
+  tick() {
+    const t = this.currentTime(), playing = !songVideo.paused;
+    if (this.stopAt != null && t >= this.stopAt) { songVideo.pause(); this.stopAt = null; }
+    if (playing) this.syncStems(false);
+    if (App.stage === 'make' && App.tlMounted && (playing || t !== this.lastT)) {
+      Timeline.setPlayhead(t); $('tlTime').textContent = mmss(t);
+    }
+    CoverSynth.tick(t, playing);
+    this.lastT = t;
+  },
+};
+// LessonUI: clicking a time in the Listening Guide plays from there
+const lessonPlayer = {
+  currentTime: () => Player.currentTime(), seek: t => Player.play(t), play: (a, b) => Player.play(a, b), soloStem: n => Player.soloStem(n),
+};
+['play', 'pause', 'seeked', 'ratechange'].forEach(ev => songVideo.addEventListener(ev, () => {
+  Player.syncStems(true);
+  if (ev !== 'ratechange') CoverSynth.from = null;
+  if (ev === 'play' || ev === 'pause') $('tlPlay').textContent = songVideo.paused ? '▶ Play' : '❚❚ Pause';
+}));
+(function songLoop() { requestAnimationFrame(songLoop); if (current === 'song' && App.base) Player.tick(); })();
+
+// ---------- synth for the modules' "play these notes" buttons ----------
+const Synth = {
+  bus: null, timer: 0,
+  play(notes) {
+    Synth.stop(); songVideo.pause();
+    const ns = (notes || []).filter(n => Number.isFinite(n.p) && n.type !== 'pedal').slice().sort((a, b) => a.t - b.t);
+    if (!ns.length) return;
+    const a = audio(), bus = Synth.bus = a.createGain(); bus.connect(a.destination);
+    const t0 = ns[0].t, start = a.currentTime + 0.08, last = ns.reduce((m, n) => Math.max(m, n.t + n.d), t0);
+    let i = 0;
+    const pump = () => {
+      if (Synth.bus !== bus) return;
+      const horizon = a.currentTime - start + t0 + 1.0;
+      while (i < ns.length && ns[i].t <= horizon) {
+        const n = ns[i++];
+        tone(n.p, Math.max(0, start + (n.t - t0) - a.currentTime), Math.min(2.5, Math.max(0.15, n.d + 0.15)), 0.3 + 0.5 * (n.a == null ? 0.7 : n.a), bus);
+      }
+      Synth.timer = i < ns.length ? setTimeout(pump, 250) : setTimeout(() => Synth.stop(true), Math.max(0, (start + last - t0 + 1.5 - a.currentTime) * 1000));
+    };
+    pump();
+    $('synthStop').style.display = 'block';
+  },
+  stop(finished) {
+    clearTimeout(Synth.timer);
+    if (Synth.bus) {
+      const b = Synth.bus; Synth.bus = null;
+      if (!finished) { b.gain.setTargetAtTime(0, audio().currentTime, 0.02); setTimeout(() => b.disconnect(), 300); } else b.disconnect();
+    }
+    $('synthStop').style.display = 'none';
+  },
+};
+$('synthStop').onclick = () => Synth.stop();
+
+// the piano cover played along with the song (Make it yours → "Hear the piano cover with the song")
+const CoverSynth = {
+  on: false, from: null, notes: [], bus: null,
+  tick(t, playing) {
+    if (!this.on || !playing || !this.notes.length) { this.from = null; return; }
+    if (this.from == null || t < this.from - 0.3 || t > this.from + 1.5) this.from = t;   // started or jumped
+    const until = t + 0.35, rate = songVideo.playbackRate || 1, a = audio();
+    if (!this.bus) { this.bus = a.createGain(); this.bus.gain.value = 0.8; this.bus.connect(a.destination); }
+    let lo = 0, hi = this.notes.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (this.notes[m].t < this.from) lo = m + 1; else hi = m; }
+    for (let i = lo; i < this.notes.length && this.notes[i].t < until; i++) {
+      const n = this.notes[i];
+      tone(n.p, Math.max(0, (n.t - t) / rate), Math.min(2, n.d / rate + 0.1), 0.25 + 0.4 * (n.a == null ? 0.7 : n.a), this.bus);
+    }
+    this.from = until;
+  },
+};
+
+// ---------- arrangements ----------
+// the user's arrangement for their chosen instrument (what StudioUI shows)
+function myArrangement() {
+  if (App.lastArr) return App.lastArr;
+  if (!App.view) return null;
+  try { const P = StudioUI._pure; return P.build(App.view, P.overridesToState(App.ov)).arr; }
+  catch (e) { console.warn('arrangement failed', e); return null; }
+}
+// the keyboard cover in the song's own key (timeline "Piano cover" row, DAW export)
+function coverInSongKey() {
+  try {
+    const P = StudioUI._pure, st = P.overridesToState(App.ov);
+    st.target = 'keyboard'; st.fit = { shift: 0 };
+    const b = P.build(App.view, st);
+    return { notes: b.arr.notes || [], sectionStyles: b.sectionStyles || {}, level: b.arr.level,
+      style: (App.ov.cover && App.ov.cover.style) || b.arr.style || App.view.style || 'western' };
+  } catch (e) {
+    console.warn('cover failed', e);
+    try { return Arrange.cover(App.view, { ...(App.ov.cover || {}) }); } catch (e2) { return { notes: [], sectionStyles: {} }; }
+  }
+}
+function coverSources() {
+  const c = App.ov.cover || {}, layers = Object.keys(App.view.layers || {}).filter(k => k !== 'melody');
+  if (Array.isArray(c.sources)) return c.sources.slice();
+  return ['bass', ...layers.filter(k => /guitar|drum|perc|string|violin/i.test(k))].filter((k, i, a) => layers.includes(k) && a.indexOf(k) === i);
+}
+function setCover(key, value) {
+  const c = { ...(App.ov.cover || {}) };
+  if (hasV(value)) c[key] = value; else delete c[key];
+  if (Object.keys(c).length) App.ov.cover = c; else delete App.ov.cover;
+}
+
+// ---------- open / close ----------
+function openSong(res, meta) {
+  closeSong(true);
+  App.base = res; App.name = meta.name || 'song'; App.jobId = meta.id || null; App.start = +meta.start || 0;
+  App.ov = loadOv(); App.quick = false; App.stage = 'hear';
+  try { App.view = computeView(); } catch (e) { console.error(e); App.view = SC.normalizeResult(res); }
+  App.dirty = { lesson: true, play: true, sing: true, make: true };
+  $('hearMedia').appendChild(songVideo);
+  $('stageWrap').style.display = '';
+  $('songWork').style.display = 'none'; $('songPractice').style.display = 'none';
+  $('studioHost').style.display = '';
+  stageButtons();
+  renderTitle();
+  if (meta.keepMedia && songVideo.src) { songVideo.style.display = 'block'; $('hearNote').textContent = ''; }
+  else attachMedia();
+  showStage('hear');
+  loadLibrary();
+}
+function closeSong(reopening) {
+  leaveSing();
+  if (App.lesson) { try { App.lesson.destroy(); } catch (e) {} App.lesson = null; }
+  if (App.tlMounted) { try { Timeline.unmount(); } catch (e) {} App.tlMounted = false; }
+  Synth.stop(); Player.reset(); CoverSynth.on = false; $('tlCover').checked = false;
+  App.base = null; App.view = null; App.lastArr = null; App.mute = new Set(); App.solo = new Set();
+  if (!reopening) { $('stageWrap').style.display = 'none'; $('videoSlot').appendChild(songVideo); }
+}
+// the Basic Pitch engine has notes only: just the step-by-step practice
+function showQuick() {
+  closeSong(true); App.quick = true; App.stage = 'play';
+  $('videoSlot').appendChild(songVideo);
+  $('stageWrap').style.display = '';
+  $('studioHost').style.display = 'none';
+  stageButtons();
+  $('songTitle').innerHTML = `<b>${esc(Song.name || 'song')}</b> <span class="muted">· quick transcription (notes only)</span>`;
+  showStage('play');
+}
+
+async function attachMedia() {
+  $('hearNote').textContent = '';
+  if (!App.jobId) { $('hearNote').textContent = 'Load this song’s video again (top of the page) to listen along.'; return; }
+  const base = `/jobs/${App.jobId}/`;
+  for (const name of ['input.mp4', 'input.webm', 'input.m4a', 'input.mov', 'input.mkv', 'input.mp3', 'input.wav', 'input.bin', 'mix.wav']) {
+    try {
+      const r = await fetch(base + name, { method: 'HEAD' });
+      if (!r.ok) continue;
+      if (!App.base) return;
+      const mix = name === 'mix.wav';
+      Player.offset = mix ? App.start : 0;
+      songVideo.src = base + name; songVideo.style.display = 'block';
+      songVideo.style.maxHeight = mix || /\.(m4a|mp3|wav)$/.test(name) ? '54px' : '320px';
+      songVideo.playbackRate = +$('vidSpeed').value;
+      if (mix) $('hearNote').textContent = 'Playing the transcribed audio (the original video file was not kept).';
+      return;
+    } catch (e) { /* try the next name */ }
+  }
+  $('hearNote').textContent = 'The original audio for this song was not found. Load the video again (top of the page) to listen along.';
+}
+
+// other saved songs, for LessonUI's Compare cards (saved facts only)
+async function loadLibrary() {
+  if (location.protocol === 'file:') return;
+  const forId = App.jobId;
+  try {
+    const jobs = ((await (await fetch('/api/jobs')).json()).jobs || []).filter(j => j.state === 'done' && j.id !== forId).slice(0, 15);
+    const lib = [];
+    for (const j of jobs) {
+      if (!App.libCache[j.id]) {
+        const full = await (await fetch('/api/job?id=' + j.id)).json();
+        if (!full.result) continue;
+        const r = SC.normalizeResult(full.result); r.id = j.id; r.title = j.name;
+        App.libCache[j.id] = r;
+      }
+      lib.push(App.libCache[j.id]);
+    }
+    if (App.jobId !== forId || !App.view) return;
+    App.library = lib;
+    let useful = false; try { useful = Lesson.compare(App.view, lib).length > 0; } catch (e) {}
+    if (useful) { App.dirty.lesson = true; if (App.stage === 'hear' || App.stage === 'understand') mountLesson(); }
+  } catch (e) { console.warn('library not loaded', e); }
+}
+
+// ---------- stages ----------
+function stageButtons() {
+  const v = App.view, show = {
+    hear: !App.quick, understand: !App.quick, play: true, make: !App.quick,
+    sing: !App.quick && !!v && (((v.layers.melody || {}).notes || []).length > 0 || v.words.length > 0 || !!(v.stems || {}).vocals),
+  };
+  document.querySelectorAll('#stageTabs button').forEach(b => { b.style.display = show[b.dataset.stage] ? '' : 'none'; });
+}
+function renderTitle() {
+  const v = App.view; if (!v) return;
+  const mine = k => (v.overridden || []).includes(k) ? ' <span class="mine" title="changed by you">✎</span>' : '';
+  const bits = [`<b>${esc(App.name)}</b>`];
+  if (v.key) bits.push(`key ${esc(v.key)}${mine('key')}`);
+  bits.push(`${esc(v.meter.label)}${mine('meter')}`);
+  if (v.tempo) bits.push(`${Math.round(v.tempo)} bpm`);
+  if (v.style) bits.push(`style ${esc(v.style)}${mine('style')}`);
+  if (v.raga) bits.push(`raga ${esc(v.raga)}${mine('raga')}`);
+  $('songTitle').innerHTML = bits.join(' · ');
+}
+function showStage(name) {
+  if (App.stage === 'sing' && name !== 'sing') leaveSing();
+  if (App.stage === 'make' && name !== 'make') { Player.setGains(null); CoverSynth.on = false; $('tlCover').checked = false; }
+  App.stage = name;
+  document.querySelectorAll('#stageTabs button').forEach(b => b.classList.toggle('active', b.dataset.stage === name));
+  document.querySelectorAll('.stage').forEach(s => s.classList.toggle('active', s.id === 'st-' + name));
+  if (App.quick) return;
+  const host = $('lessonHost');
+  if (name === 'hear' || name === 'understand') {
+    $(name === 'hear' ? 'lessonSlotHear' : 'lessonSlotUnd').appendChild(host);
+    host.classList.toggle('only-hear', name === 'hear'); host.classList.toggle('only-und', name !== 'hear');
+    if (App.dirty.lesson) mountLesson();
+  } else if (name === 'play') { if (App.dirty.play) renderPlay(); }
+  else if (name === 'sing') mountSing();
+  else if (name === 'make') { if (App.dirty.make) renderMake(); Player.setGains(mixGains()); }
+}
+document.querySelectorAll('#stageTabs button').forEach(b => b.onclick = () => showStage(b.dataset.stage));
+
+const failed = (where, e) => { console.error(where, e); return `<p class="warnbox">This part could not be shown for this song (${esc(e && e.message || e)}). The other stages still work.</p>`; };
+
+function mountLesson() {
+  const host = $('lessonHost');
+  if (App.lesson) { try { App.lesson.destroy(); } catch (e) {} App.lesson = null; }
+  try { App.lesson = LessonUI.mount(host, App.view, { player: lessonPlayer, playNotes: Synth.play, library: App.library || [] }); }
+  catch (e) { host.innerHTML = failed('lesson', e); }
+  App.dirty.lesson = false;
+}
+
+function renderPlay() {
+  App.dirty.play = false;
+  saveOv();   // StudioUI reads the overrides from localStorage
+  try {
+    StudioUI.mount($('studioHost'), App.view, { songName: App.name, playNotes: Synth.play, onChange: onStudioChange });
+  } catch (e) { $('studioHost').innerHTML = failed('studio', e); }
+  try { Song.applyResult(App.view); } catch (e) { console.error('practice', e); }
+}
+function onStudioChange(a) {
+  App.ov = a.overrides || {};   // the studio saved them, keeping every non-studio key
+  App.lastArr = a;
+  App.dirty.make = true;
+  if (App.stage === 'play' && $('songLayer').value === '__mine' && Song.result) {
+    Song.useLayer('__mine');
+    if (Practice.sec >= 0) { Practice.sec = Math.min(Practice.sec, Song.sections.length - 1); Practice.idx = 0; if (Practice.sec >= 0) Practice.show(); }
+  }
+}
+
+function mountSing() {
+  try { SingAlong.mount($('singHost'), App.view, { stemOffset: App.start }); App.singMounted = true; }
+  catch (e) { $('singHost').innerHTML = failed('sing-along', e); }
+}
+function leaveSing() {
+  if (App.singMounted) { try { SingAlong.destroy(); } catch (e) {} App.singMounted = false; $('singHost').innerHTML = ''; }
+}
+
+// ---------- Make it yours: timeline + song facts + DAW export ----------
+function mixGains() {
+  if (!App.view || (!App.mute.size && !App.solo.size)) return null;
+  const stems = Object.keys(App.view.stems || {}); if (!stems.length) return null;
+  const layers = Object.keys(App.view.layers || {}), g = {};
+  for (const s of stems) {
+    const ls = layers.filter(k => LessonUI._pure.stemOf(k, App.view.stems) === s);
+    g[s] = (App.solo.size ? ls.some(k => App.solo.has(k)) : !(ls.length && ls.every(k => App.mute.has(k)))) ? 1 : 0;
+  }
+  return g;
+}
+const tlHandlers = {
+  onSeek(t) { Player.seek(t); Timeline.setPlayhead(t); },
+  onToggleMute(l) { App.mute.has(l) ? App.mute.delete(l) : App.mute.add(l); Player.setGains(mixGains()); },
+  onToggleSolo(l) { App.solo.has(l) ? App.solo.delete(l) : App.solo.add(l); Player.setGains(mixGains()); },
+  onToggleSource(l) {
+    const s = new Set(coverSources()); s.has(l) ? s.delete(l) : s.add(l);
+    setCover('sources', [...s]); songEdited(false);
+  },
+  onSelectBars() {},
+  onChordEdit(i, name) { App.ov.chords = { ...(App.ov.chords || {}), [i]: name }; songEdited(true); },
+  onSectionStyle(label, style) { setCover('sectionStyles', { ...((App.ov.cover || {}).sectionStyles || {}), [label]: style }); songEdited(false); },
+};
+// after any edit: save, recompute the view (songLevel) and re-render what depends on it
+function songEdited(songLevel = true) {
+  saveOv();
+  if (songLevel) { try { App.view = computeView(); } catch (e) { console.error(e); } renderTitle(); stageButtons(); }
+  App.dirty = { lesson: songLevel || App.dirty.lesson, play: true, sing: true, make: true };
+  App.lastArr = null;
+  if (App.stage === 'make') renderMake();
+}
+function renderMake() {
+  App.dirty.make = false;
+  const cover = coverInSongKey();
+  CoverSynth.notes = (cover.notes || []).filter(n => Number.isFinite(n.p) && n.type !== 'pedal').sort((a, b) => a.t - b.t);
+  try {
+    if (!App.tlMounted) { Timeline.mount($('tlCanvas'), App.view, cover, tlHandlers); App.tlMounted = true; Timeline.setView($('tlView').value); }
+    else Timeline.update(App.view, cover);
+    Timeline.setLayerState({ muted: [...App.mute], solo: [...App.solo], sources: coverSources() });
+    Timeline.setPlayhead(Player.currentTime());
+  } catch (e) { $('tlWrap').insertAdjacentHTML('beforebegin', failed('timeline', e)); }
+  try { renderFacts(); } catch (e) { $('factsHost').innerHTML = failed('facts', e); }
+  try { renderDaw(); } catch (e) { $('dawHost').innerHTML = failed('export', e); }
+}
+$('tlPlay').onclick = () => { audio(); Player.toggle(); };
+$('tlView').onchange = () => App.tlMounted && Timeline.setView($('tlView').value);
+$('tlCover').onchange = () => { audio(); CoverSynth.on = $('tlCover').checked; CoverSynth.from = null; };
+
+function factsMsg(t) { const m = $('factsMsg'); if (m) m.innerHTML = t; }
+function renderFacts() {
+  const v = App.view, ov = App.ov, base = SC.normalizeResult(App.base), auto = ov.auto || {};
+  const set = k => hasV(ov[k]);
+  const reset = k => set(k) ? `<button class="btn small" type="button" data-reset="${k}">Reset to automatic</button>` : '';
+  const opt = (val, text, cur) => `<option value="${esc(val)}"${String(cur) === String(val) ? ' selected' : ''}>${esc(text)}</option>`;
+  const rows = [];
+  // style
+  rows.push(`<tr><th>Style</th><td><select data-ov="style">${opt('', `automatic (${base.style || 'western'})`, ov.style || '')}${STYLES.map(x => opt(x, x, ov.style || '')).join('')}</select> ${reset('style')}
+    <div class="auto">Picks the cover's texture and the lesson's vocabulary.</div></td></tr>`);
+  // meter
+  const autoMeter = (auto.meter || base.meter).label;
+  const curMeter = set('meter') ? ov.meter.label : '';
+  rows.push(`<tr><th>Meter</th><td><select data-ov="meter">${opt('', `automatic (${autoMeter})`, curMeter)}${METERS.map(x => opt(x, x, curMeter)).join('')}${curMeter && !METERS.includes(curMeter) ? opt(curMeter, curMeter, curMeter) : ''}</select>
+    <input type="text" id="meterOther" placeholder="other, e.g. 11/8" style="width:9em"> ${reset('meter')}
+    <div class="auto">Beats in a bar. Changing it moves the bar lines, not the beats.</div></td></tr>`);
+  // key
+  const kp = /^([A-G][#b]?)\s+(major|minor)/i.exec(ov.key || '') || [];
+  const names = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  rows.push(`<tr><th>Key</th><td><select id="keyTonic">${opt('', `automatic (${base.key}${base.key_confidence != null ? ', ' + Math.round(base.key_confidence * 100) + '% sure' : ''})`, kp[1] || '')}${names.map(n => opt(n, n, kp[1] || '')).join('')}</select>
+    <select id="keyMode">${opt('major', 'major', (kp[2] || 'major').toLowerCase())}${opt('minor', 'minor', (kp[2] || '').toLowerCase())}</select> ${reset('key')}
+    <div class="auto">The home note. Chord numbers (I, IV, V) and the scale-degree colours follow it.</div></td></tr>`);
+  if (isIndian(v)) {
+    // Sa
+    const saMidi = hz => Math.round(69 + 12 * Math.log2(hz / 440));
+    const autoSa = base.tonic_hz > 0 ? `${fullName(saMidi(base.tonic_hz))}, ${Math.round(base.tonic_hz)} Hz` : 'not found';
+    const curSa = set('tonic_hz') ? saMidi(ov.tonic_hz) : '';
+    const saOpts = []; for (let m = 45; m <= 60; m++) saOpts.push(opt(m, fullName(m), curSa));
+    rows.push(`<tr><th>Sa (tonic)</th><td><select data-ov="tonic_hz">${opt('', `automatic (${autoSa})`, curSa)}${saOpts.join('')}</select> ${reset('tonic_hz')}
+      <div class="auto">The drone note the melody comes home to. A bansuri in C has Sa = C.</div></td></tr>`);
+    // raga
+    const sugg = [...(base.raga_suggestions || [])].sort((a, b) => b.score - a.score);
+    const others = (App.ragas || []).map(r => r.name).filter(n => !sugg.some(s => s.name === n));
+    rows.push(`<tr><th>Raga</th><td><select data-ov="raga">${opt('', sugg.length ? `automatic (probably ${sugg[0].name})` : 'automatic (not sure)', ov.raga || '')}
+      ${sugg.length ? `<optgroup label="Suggested">${sugg.map(s => opt(s.name, `${s.name} (${Math.round(s.score * 100)}%)`, ov.raga || '')).join('')}</optgroup>` : ''}
+      ${others.length ? `<optgroup label="Other ragas">${others.map(n => opt(n, n, ov.raga || '')).join('')}</optgroup>` : ''}</select> ${reset('raga')}</td></tr>`);
+    // tala
+    const tc = [...(base.tala_candidates || [])].sort((a, b) => b.score - a.score);
+    rows.push(`<tr><th>Tala</th><td><select data-ov="tala">${opt('', tc.length ? `automatic (${tc[0].name}?)` : 'automatic', ov.tala || '')}${TALAS.map(([n, b]) => opt(n, `${n} (${b} beats)`, ov.tala || '')).join('')}</select> ${reset('tala')}</td></tr>`);
+  }
+  // sections
+  const secs = set('sections') ? ov.sections : (base.sections || []);
+  if (secs.length) {
+    const vocal = ov.vocal || {};
+    const VOC = ['sung', 'rap', 'scream', 'none'];
+    rows.push(`<tr><th>Sections</th><td><table class="facts">${secs.map((x, i) => `<tr><td class="muted" style="width:5em">${mmss(x.t)}</td>
+      <td><input type="text" data-sec="${i}" value="${esc(x.label)}" style="width:6em" aria-label="Label of the section at ${mmss(x.t)}"></td>
+      <td><select data-voc="${i}" aria-label="Voice in this section">${opt('', `voice: automatic (${(base.sections[i] || x).vocal || '?'})`, vocal[i] || '')}${VOC.map(t => opt(t, t, vocal[i] || '')).join('')}</select></td></tr>`).join('')}</table>
+      ${reset('sections')} ${set('vocal') ? '<button class="btn small" type="button" data-reset="vocal">Reset voice types</button>' : ''}
+      <div class="auto">Same letter = the same music coming back (A … B … A).</div></td></tr>`);
+  }
+  // chords
+  const nChords = Object.keys(ov.chords || {}).length;
+  rows.push(`<tr><th>Chords</th><td>${nChords ? `${nChords} bar${nChords > 1 ? 's' : ''} changed by you. ` : ''}<span class="muted">Change a chord by clicking the chords strip in the timeline above.</span> ${reset('chords')}</td></tr>`);
+  // cover edits made in the timeline
+  const cv = ov.cover || {};
+  if (hasV(cv.sources) || hasV(cv.sectionStyles)) rows.push(`<tr><th>Cover parts</th><td>${hasV(cv.sectionStyles) ? 'Section textures: ' + esc(Object.entries(cv.sectionStyles).map(([k, x]) => k + ' = ' + x).join(', ')) + '. ' : ''}${hasV(cv.sources) ? 'Parts used: ' + esc(cv.sources.join(', ')) + '.' : ''}
+    <button class="btn small" type="button" data-reset="coverparts">Reset to automatic</button></td></tr>`);
+  // lyrics
+  const canAlign = App.jobId && (v.stems || {}).vocals;
+  rows.push(`<tr><th>Lyrics</th><td>${v.words.length ? `${v.words.length} words${set('words') ? ' (pasted by you)' : ' (heard automatically)'}.` : 'No words found.'} ${set('words') ? '<button class="btn small" type="button" data-reset="words">Reset to automatic</button>' : ''}
+    ${canAlign ? `<details style="margin-top:6px"><summary>Paste the lyrics</summary>
+      <p class="muted" style="font-size:13px">One line per sung line. Any language; romanised text aligns best. They are lined up with the singing (this takes a minute).</p>
+      <textarea id="lyricsText" placeholder="Paste the words here"></textarea>
+      <div class="row" style="margin-top:6px"><label>Language (optional) <input type="text" id="lyricsLang" placeholder="e.g. te, hi, en" style="width:7em"></label>
+      <button class="btn primary" type="button" id="lyricsGo">Line them up with the singing</button></div></details>`
+      : '<div class="auto">Pasting lyrics needs a saved high-quality song with a separated voice.</div>'}</td></tr>`);
+  const any = Object.keys(ov).some(k => k !== 'auto' && !['instrument', 'notation'].includes(k));
+  $('factsHost').innerHTML = `<h3 style="margin-top:0">Song facts <span class="muted" style="font-weight:normal;font-size:14px">(everything the app guessed; change anything)</span></h3>
+    <table class="facts">${rows.join('')}</table>
+    <div class="row" style="margin-top:10px">${any ? '<button class="btn" type="button" data-reset="all">Reset all song facts to automatic</button>' : ''}<span id="factsMsg" class="muted"></span></div>`;
+  if (isIndian(v) && !App.ragas) fetch('ragas.json').then(r => r.json()).then(r => { App.ragas = r; if (App.stage === 'make') renderFacts(); }).catch(() => { App.ragas = []; });
+}
+$('factsHost').addEventListener('change', e => {
+  const t = e.target, ov = App.ov;
+  if (t.dataset.ov === 'meter') { if (t.value) setMeter(t.value); else resetMeter(); return; }
+  if (t.id === 'meterOther') { if (!t.value.trim()) return; if (!parseMeterLabel(t.value)) return factsMsg('<span class="bad">Write a meter like 7/8 or 5/4.</span>'); setMeter(t.value); return; }
+  if (t.dataset.ov === 'tonic_hz') { if (t.value) ov.tonic_hz = +(440 * 2 ** ((+t.value - 69) / 12)).toFixed(2); else delete ov.tonic_hz; return songEdited(); }
+  if (t.dataset.ov) { if (t.value) ov[t.dataset.ov] = t.value; else delete ov[t.dataset.ov]; return songEdited(); }
+  if (t.id === 'keyTonic' || t.id === 'keyMode') {
+    const tonic = $('keyTonic').value;
+    if (tonic) ov.key = `${tonic} ${$('keyMode').value}`; else delete ov.key;
+    return songEdited();
+  }
+  if (t.dataset.sec != null) {
+    const secs = SC.normalizeResult(App.base).sections.map(x => ({ ...x }));
+    const cur = hasV(ov.sections) ? ov.sections.map(x => ({ ...x })) : secs;
+    const i = +t.dataset.sec; if (!cur[i]) return;
+    cur[i].label = t.value.trim() || cur[i].label;
+    if (cur.every((x, j) => secs[j] && x.label === secs[j].label && x.t === secs[j].t)) delete ov.sections; else ov.sections = cur;
+    return songEdited();
+  }
+  if (t.dataset.voc != null) {
+    const vocal = { ...(ov.vocal || {}) };
+    if (t.value) vocal[t.dataset.voc] = t.value; else delete vocal[t.dataset.voc];
+    if (Object.keys(vocal).length) ov.vocal = vocal; else delete ov.vocal;
+    return songEdited();
+  }
+});
+$('factsHost').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ov = App.ov, k = b.dataset.reset;
+  if (b.id === 'lyricsGo') return pasteLyrics();
+  if (!k) return;
+  if (k === 'meter') return resetMeter();
+  if (k === 'words') { delete ov.words; delete ov.lines; return songEdited(); }
+  if (k === 'coverparts') { setCover('sources', null); setCover('sectionStyles', null); return songEdited(false); }
+  if (k === 'all') {
+    const hadMeter = hasV(ov.meter);
+    for (const key of Object.keys(ov)) if (!['auto', 'instrument', 'notation'].includes(key)) delete ov[key];
+    if (hadMeter) return resetMeter();
+    return songEdited();
+  }
+  delete ov[k]; songEdited();
+});
+
+// meter: kept in the overrides (instant) and sent to the server, which re-strikes the saved
+// result's chords and sections on the new bars (POST /api/meter)
+function snapshotAuto(what) {
+  const ov = App.ov, auto = ov.auto || (ov.auto = {});
+  if (what === 'meter' && !auto.meter) auto.meter = SC.normalizeResult(App.base).meter;
+  if (what === 'words' && !auto.words) { auto.words = App.base.words || []; auto.lines = App.base.lines || []; }
+}
+async function postMeter(label) {
+  if (!App.jobId || location.protocol === 'file:') return;
+  const id = App.jobId;
+  try {
+    const r = await fetch(`/api/meter?id=${encodeURIComponent(id)}&label=${encodeURIComponent(label)}`, { method: 'POST' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    if (App.jobId !== id) return;
+    App.base = j; songEdited();
+    factsMsg(`Meter saved as ${esc(label)}.`);
+  } catch (e) { factsMsg(`<span class="bad">The server could not save the meter (${esc(e.message)}); it still applies here.</span>`); }
+}
+function setMeter(label) {
+  const m = parseMeterLabel(label); if (!m) return;
+  snapshotAuto('meter');
+  App.ov.meter = m; songEdited();
+  postMeter(m.label);
+}
+function resetMeter() {
+  const auto = (App.ov.auto || {}).meter;
+  delete App.ov.meter; songEdited();
+  if (auto) postMeter(auto.label);
+}
+async function pasteLyrics() {
+  const text = ($('lyricsText').value || '').trim();
+  if (!text) return factsMsg('<span class="bad">Paste the words first.</span>');
+  const id = App.jobId, lang = ($('lyricsLang').value || '').trim();
+  const btn = $('lyricsGo'); btn.disabled = true;
+  factsMsg('⏳ Lining the words up with the singing… (about a minute)');
+  try {
+    const r = await fetch(`/api/lyrics?id=${encodeURIComponent(id)}${lang ? '&lang=' + encodeURIComponent(lang) : ''}`, { method: 'POST', body: text, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    if (App.jobId !== id) return;
+    snapshotAuto('words');
+    App.ov.words = j.words || []; App.ov.lines = j.lines || [];
+    App.base = j; songEdited();
+    factsMsg(`✓ ${App.ov.words.length} words lined up. See them in Sing along and in the timeline.`);
+  } catch (e) { factsMsg(`<span class="bad">✗ ${esc(e.message)}</span>`); btn.disabled = false; }
+}
+
+// ---------- Open in a DAW: layers + the cover as multitrack MIDI, zipped with the stems ----------
+const GM = [[/vocal|voice|melody|sing/i, 53], [/bass/i, 33], [/acoustic|guitar/i, 25], [/violin|fiddle/i, 40], [/cello/i, 42],
+  [/string/i, 48], [/flute|bansuri/i, 73], [/sax/i, 65], [/trumpet|brass|horn/i, 56], [/organ/i, 19], [/synth|pad/i, 89], [/harmonica/i, 22]];
+const gmOf = (...names) => { for (const n of names) for (const [re, p] of GM) if (re.test(n || '')) return p; return 0; };
+const TARGET_GM = { keyboard: 0, guitar: 25, bansuri: 73, harmonica: 22, voice: 53 };
+function renderDaw() {
+  const v = App.view, layers = Object.entries(v.layers || {}).filter(([, l]) => (l.notes || []).length);
+  const mine = myArrangement(), target = (App.ov.instrument || {}).target || 'keyboard';
+  const shift = mine && mine.fit ? mine.fit.shift || 0 : 0;
+  const box = (id, label, on, note) => `<label style="display:block"><input type="checkbox" data-track="${esc(id)}"${on ? ' checked' : ''}> ${esc(label)}${note ? ` <span class="muted" style="font-size:12px">${esc(note)}</span>` : ''}</label>`;
+  $('dawHost').innerHTML = `<h3 style="margin-top:0">Open in a DAW</h3>
+    <p class="muted" style="margin-top:0">Download a zip with a multitrack MIDI file (one track per part) plus the separated audio, ready for GarageBand, Logic, Ableton, Reaper or any DAW. Bar 1 lines up with the audio files.</p>
+    <div>${layers.map(([k, l]) => box(k, l.label || k, !['arrangement', 'chords'].includes(k), `${l.notes.length} notes`)).join('')}
+    ${box('__cover', 'Piano cover (right and left hand)', true, 'as in the timeline')}
+    ${mine && (target !== 'keyboard' || shift) ? box('__mine', `My version for ${target}`, false, shift ? `moved ${shift > 0 ? '+' : ''}${shift} semitones, so it is in a different key from the other tracks` : '') : ''}</div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" type="button" id="dawGo">⬇ Download for a DAW</button><span id="dawMsg" class="muted"></span></div>`;
+  $('dawGo').onclick = exportDaw;
+}
+async function exportDaw() {
+  const v = App.view, on = new Set([...document.querySelectorAll('#dawHost [data-track]:checked')].map(x => x.dataset.track));
+  const clean = ns => (ns || []).filter(n => Number.isFinite(n.p) && n.type !== 'pedal');
+  const tracks = [];
+  for (const [k, l] of Object.entries(v.layers || {})) {
+    if (!on.has(k)) continue;
+    const drums = /drum|perc/i.test(k) || /drum|perc/i.test(l.instrument || '');
+    tracks.push({ name: l.label || k, notes: clean(l.notes), program: gmOf(l.instrument, k, l.label), drums });
+  }
+  if (on.has('__cover')) {
+    const c = clean(coverInSongKey().notes);
+    tracks.push({ name: 'Piano cover (right hand)', notes: c.filter(n => n.h !== 'l'), program: 0 });
+    tracks.push({ name: 'Piano cover (left hand)', notes: c.filter(n => n.h === 'l'), program: 0 });
+  }
+  if (on.has('__mine')) {
+    const a = myArrangement(), target = (App.ov.instrument || {}).target || 'keyboard';
+    if (a) tracks.push({ name: 'My version (' + target + ')', notes: clean(a.notes), program: TARGET_GM[target] || 0 });
+  }
+  if (!tracks.length) return ($('dawMsg').textContent = 'Tick at least one part.');
+  const bytes = SC.toMultitrackMidi(tracks, v.tempo, v.meter, { t0: App.start });
+  const fname = (App.name || 'song').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[\\/:*?"<>|]+/g, '').trim().replace(/\s+/g, '-') || 'song';
+  const save = (blob, name) => {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+  if (!App.jobId || location.protocol === 'file:') {
+    save(new Blob([bytes], { type: 'audio/midi' }), fname + '.mid');
+    $('dawMsg').textContent = 'Saved the MIDI file (the separated audio needs a saved high-quality song).';
+    return;
+  }
+  $('dawMsg').textContent = '⏳ Packing the stems…'; $('dawGo').disabled = true;
+  try {
+    const r = await fetch('/api/export?id=' + encodeURIComponent(App.jobId), { method: 'POST', body: bytes, headers: { 'Content-Type': 'audio/midi' } });
+    if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || r.statusText);
+    save(await r.blob(), fname + '-daw.zip');
+    $('dawMsg').textContent = `✓ Downloaded ${tracks.length} MIDI tracks + stems + README.`;
+  } catch (e) { $('dawMsg').innerHTML = `<span class="bad">✗ ${esc(e.message)}</span>`; }
+  finally { $('dawGo').disabled = false; }
+}
 if (location.protocol !== 'file:') Jobs.refresh();
 // restore the last transcription (notes only; the video itself isn't stored)
 try {
   const saved = JSON.parse(localStorage.getItem('pianoCoachSong') || 'null');
   if (saved && (saved.result || (saved.notes && saved.notes.length))) {
     Song.name = saved.name;
-    if (saved.result) Song.applyResult(saved.result); else { Song.notes = saved.notes; Song.analyze(); }
-    Song.status(`Restored your last song: <b>${saved.name}</b> (load the video again to watch it).`);
+    if (saved.result) openSong(saved.result, { name: saved.name, id: saved.id || null, start: saved.start || 0 });
+    else { showQuick(); Song.notes = saved.notes; Song.analyze(); }
+    Song.status(`Restored your last song: <b>${esc(saved.name)}</b>` + (saved.id ? '.' : ' (load the video again to watch it).'));
   }
 } catch (e) { console.warn('could not restore last song', e); }
 $('songLayer').onchange = () => { Song.useLayer($('songLayer').value); if (Practice.sec >= 0) Practice.begin(0); };
@@ -1233,7 +1966,7 @@ fetch('/api/status').then(r => r.json()).then(s => {
 // ---------- tabs ----------
 function go(tab) {
   current = tab;
-  if (tab !== 'song') { songVideo.pause(); if (Song.timers && Song.timers.length) Song.stopPlay(); buildPiano(48, 84); }
+  if (tab !== 'song') { songVideo.pause(); Synth.stop(); leaveSing(); if (Song.timers && Song.timers.length) Song.stopPlay(); buildPiano(48, 84); }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === tab));
   setHighlight([]);
