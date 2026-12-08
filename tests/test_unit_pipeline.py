@@ -209,3 +209,27 @@ def test_add_style_marks_sections_and_moves_rap(monkeypatch, tmp_path):
 def test_add_style_without_stems_still_guesses():
     out = pipeline.add_style({"mode": "piano", "chords": [], "layers": {}}, None)
     assert out["style"] in ("western", "folk", "jazzpop") and "style_scores" in out
+
+
+# ----------------------------------------------------------------- lyrics wiring
+def test_add_lyrics_absolute_words_with_roman(monkeypatch, tmp_path):
+    import lyrics
+    seen = {}
+
+    def fake(vocals, offset, mix=None):
+        seen.update(offset=offset, mix=mix)
+        words = [{"t": offset + 1.0, "d": 0.4, "w": "नमस्ते"}]
+        lyrics._add_roman(words, "hi")
+        return {"words": words, "lines": [{"t": offset + 1.0, "d": 0.4, "text": "नमस्ते"}], "language": "hi"}
+    monkeypatch.setattr(lyrics, "transcribe_words", fake)
+    res = pipeline.add_lyrics({}, tmp_path / "v.wav", tmp_path / "m.wav", start=5.0)
+    assert seen == {"offset": 5.0, "mix": tmp_path / "m.wav"}
+    assert res["words"][0]["t"] == 6.0 and res["words"][0]["roman"] == "namaste"
+    assert res["lyrics_language"] == "hi"
+
+
+def test_add_lyrics_silent_vocals_leave_no_words(monkeypatch, tmp_path):
+    import lyrics
+    monkeypatch.setattr(lyrics, "transcribe_words", lambda v, o, mix=None: None)
+    assert "words" not in pipeline.add_lyrics({}, tmp_path / "v.wav", None)
+

@@ -8,6 +8,7 @@
                    chord recognition). Runs in the project's .venv, which this script
                    switches to automatically.
 * /api/meter?id=&label=9/8   override the meter of a finished job (new bars, chord re-strikes, cover)
+* /api/lyrics?id=[&lang=]  POST pasted lyrics (text body): aligned to that job's vocals stem
 * /api/fetch?url=  downloads a YouTube video with yt-dlp (pip install yt-dlp) into ./downloads/.
                    Only download videos you have the right to use for personal practice.
 """
@@ -70,7 +71,7 @@ def run_job(job_id: str, src: Path, params: dict):
                 job["stage"] = "Waiting for the previous transcription to finish"
         job.update(state="paused" if ctl.paused else "running", started=time.time())
         job["result"] = pipeline.run(src, src.parent, params["mode"], params["start"], params["end"],
-                                     params["isolate"], progress, control=ctl)
+                                     params["isolate"], progress, control=ctl, lyrics=params.get("lyrics", True))
         job["state"] = "done"
     except pipeline.Cancelled:
         job.update(state="cancelled", stage="Cancelled")
@@ -122,6 +123,23 @@ def edit_result(job_id: str, edit, heavy: bool = False) -> tuple[int, dict]:
             GPU_LOCK.release()
     save_job(job)
     return 200, job["result"]
+
+
+def job_vocals(job: dict) -> Path | None:
+    rel = ((job.get("result") or {}).get("stems") or {}).get("vocals")
+    p = (ROOT / rel.lstrip("/")).resolve() if rel else None
+    return p if p and p.is_relative_to(ROOT) and p.exists() else None
+
+
+def lyrics_job(job_id: str, text: str, lang: str | None = None) -> tuple[int, dict]:
+    job = JOBS.get(job_id)
+    if not job:
+        return 404, {"error": "unknown job"}
+    vocals = job_vocals(job)
+    if vocals is None:
+        return 409, {"error": "this job has no vocals stem (song mode keeps one)"}
+    start = float((job.get("range") or [0])[0] or 0)
+    return edit_result(job_id, lambda r: pipeline.align_lyrics(r, vocals, text, start, lang), heavy=True)
 
 
 def load_saved_jobs():
@@ -189,6 +207,15 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(501, {"error": f"High-quality models not installed ({HQ_ERROR})"})
             label = q.get("label", "")
             return self.send_json(*edit_result(q.get("id", ""), lambda r: pipeline.apply_meter(r, label)))
+        if u.path == "/api/lyrics":  # ?id=[&lang=] text body: align pasted lyrics to that job's vocals
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if pipeline is None:
+                return self.send_json(501, {"error": f"High-quality models not installed ({HQ_ERROR})"})
+            length = int(self.headers.get("Content-Length") or 0)
+            text = self.rfile.read(length).decode("utf-8", errors="replace") if length else ""
+            if not text.strip():
+                return self.send_json(400, {"error": "paste the lyrics as the request body"})
+            return self.send_json(*lyrics_job(q.get("id", ""), text, q.get("lang") or None))
         if u.path != "/api/transcribe":
             return self.send_json(404, {"error": "not found"})
         if pipeline is None:
@@ -222,7 +249,8 @@ class Handler(SimpleHTTPRequestHandler):
         JOBS[job_id] = {"id": job_id, "name": q.get("name") or "video", "mode": mode, "range": [start, end],
                         "state": "queued", "stage": "Queued", "pct": 0, "done": False, "created": time.time()}
         CONTROLS[job_id] = pipeline.Control()
-        params = {"mode": mode, "start": start, "end": end, "isolate": q.get("isolate", "1") == "1"}
+        params = {"mode": mode, "start": start, "end": end, "isolate": q.get("isolate", "1") == "1",
+                  "lyrics": q.get("lyrics", "1") == "1"}
         threading.Thread(target=run_job, args=(job_id, src, params), daemon=True).start()
         self.send_json(202, {"job": job_id})
 

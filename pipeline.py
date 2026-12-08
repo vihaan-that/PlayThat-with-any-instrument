@@ -489,6 +489,39 @@ def rebuild_accompaniment(result: dict) -> dict:
     return result
 
 
+def _free_gpu():
+    import gc
+    gc.collect()
+    try:
+        import torch
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+    except Exception:
+        pass
+
+
+def add_lyrics(result: dict, vocals: Path, mix: Path | None, start: float = 0.0) -> dict:
+    """words / lines (absolute times; non-Latin words get `roman`) from Whisper on the vocals
+    stem. lyrics.py loads Whisper only for this call and frees it afterwards."""
+    import lyrics as lyr
+    _free_gpu()  # give Whisper the memory MuScriptor's buffers were holding
+    got = lyr.transcribe_words(Path(vocals), start, mix=Path(mix) if mix else None)
+    if got:
+        result["words"], result["lines"] = got["words"], got["lines"]
+        result["lyrics_language"] = got.get("language")
+    return result
+
+
+def align_lyrics(result: dict, vocals: Path, text: str, start: float = 0.0, lang: str | None = None) -> dict:
+    """User-pasted lyrics (POST /api/lyrics) forced-aligned to the vocals stem; replaces words/lines."""
+    import lyrics as lyr
+    _free_gpu()
+    got = lyr.align_words(Path(vocals), text, lang or result.get("lyrics_language"), start)
+    result["words"], result["lines"] = got["words"], got["lines"]
+    result["lyrics_language"] = got.get("language")
+    return result
+
+
 def add_style(result: dict, stems: dict[str, Path] | None, start: float = 0.0) -> dict:
     """sections[i].vocal (sung/rap/scream/none, from the vocals stem), style + style_scores,
     then rap/scream melody notes moved to layers.vocal_rhythm. Returns the updated result."""
@@ -529,7 +562,8 @@ def apply_meter(result: dict, label: str) -> dict:
 
 # --------------------------------------------------------------------------- main entry
 def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None = None,
-        isolate: bool = True, progress=lambda stage, pct: None, control: Control | None = None) -> dict:
+        isolate: bool = True, progress=lambda stage, pct: None, control: Control | None = None,
+        lyrics: bool = True) -> dict:
     _CTL.c = control or Control()
     work.mkdir(parents=True, exist_ok=True)
     progress("Extracting audio from the video", 0.03)
@@ -595,6 +629,9 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         result["layers"]["melody"] = {"label": "Vocal melody", "notes": shift([{**n, "h": "r"} for n in melody])}
         result["layers"]["bass"] = {"label": "Bass line", "notes": shift([{**n, "h": "l"} for n in bass])}
         result["_melody"] = melody
+        if lyrics:
+            progress("Writing down the words (Whisper)", 0.78)
+            add_lyrics(result, stems["vocals"], mix, start)
 
     elif mode == "guitar":
         src_wav = mix
