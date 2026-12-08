@@ -132,3 +132,35 @@ def test_coverage_full_and_half(tmp_path):
 
 def test_coverage_silent_stem_is_1(tmp_path):
     assert pipeline.coverage([], _stem(tmp_path / "s.wav", [])) == 1.0
+
+
+# ----------------------------------------------------------------- chords.recognise wiring
+def test_chord_tones_extended_names():
+    assert pipeline.chord_tones("C") == (0, [0, 4, 7])
+    assert pipeline.chord_tones("Am7") == (9, [0, 3, 10])
+    assert pipeline.chord_tones("E5") == (4, [0, 7])
+    assert pipeline.chord_tones("C/E") == (0, [0, 4, 7])
+    assert pipeline.chord_tones("Bbmaj7") == (10, [0, 4, 11])
+    assert pipeline.chord_tones("G#m") == (8, [0, 3, 7])
+
+
+def test_accompaniment_skips_no_chord_and_plays_power_chords():
+    out = pipeline.chord_accompaniment([{"t": 0, "d": 2, "name": "E5"}, {"t": 2, "d": 1, "name": "N"},
+                                        {"t": 3, "d": 2, "name": "Gsus4"}], [0, 2, 4])
+    assert sorted({n["t"] for n in out}) == [0, 3, 4]  # Gsus4 is struck again on the bar at 4 s
+    assert len([n for n in out if n["t"] == 0]) == 2 and len([n for n in out if n["t"] == 3]) == 3
+
+
+def test_chords_and_beats_uses_recognise(monkeypatch, tmp_path):
+    import numpy as np
+    import chords
+    seen = {}
+    monkeypatch.setattr(pipeline, "beat_times", lambda w: (np.arange(0, 8, 0.5), np.arange(0, 8, 2.0)))
+
+    def fake(mix, stems, beats, downbeats):
+        seen.update(mix=mix, stems=stems, beats=beats, downbeats=downbeats)
+        return [{"t": 0.0, "d": 8.0, "name": "C/E", "bass": "E", "conf": 0.9}]
+    monkeypatch.setattr(chords, "recognise", fake)
+    found, beats, downbeats, tempo = pipeline.chords_and_beats(tmp_path / "m.wav", tmp_path / "m.wav", {"bass": 1})
+    assert found[0]["name"] == "C/E" and seen["stems"] == {"bass": 1}
+    assert downbeats == [0.0, 2.0, 4.0, 6.0] and tempo == 120.0 and len(beats) == 16

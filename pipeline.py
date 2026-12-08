@@ -10,7 +10,7 @@ song    Full song with vocals / band   -> Demucs 6-stem separation (for listenin
 guitar  Guitar video                   -> (optional) Demucs guitar isolation,
                                           MuScriptor restricted to guitars
 
-Beats come from Beat This! and chords from chroma + bass-root voting on that beat grid.
+Beats and downbeats come from Beat This!; chords from chords.py (BTC + power/slash rules) on that grid.
 If MuScriptor isn't available (its weights need a Hugging Face login), the song and guitar
 modes fall back to Basic Pitch on the separated stems.
 All times are absolute seconds in the original video.
@@ -378,98 +378,32 @@ def fit_range(notes: list[dict], target_median: int) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- chords
-def chords_and_beats(harmonic: Path, rhythm: Path, bass: Path | None = None
+def chords_and_beats(mix: Path, rhythm: Path, stems: dict[str, Path] | None = None
                      ) -> tuple[list[dict], list[float], list[float], float]:
-    """Beat-synchronous chord recognition.
-
-    Chroma of the harmonic instruments is matched against major/minor templates, the lowest
-    sounding pitch class (from the bass stem, or the low register of the harmonic audio) votes
-    for the chord root, and a Viterbi pass keeps chords from flickering.
-    """
-    import librosa
-    sr = 22050
+    """Beats + downbeats from Beat This!, then chords.recognise on that grid (BTC with
+    power/slash-chord rules; a template + bass-root Viterbi fallback when BTC is unavailable)."""
+    import chords as chordrec
     bt, downbeats = beat_times(rhythm)
     tempo = float(60 / np.median(np.diff(bt))) if len(bt) > 1 else 0.0
     if 0 < tempo < 75:  # half-time lock: split each beat so chords can change on every real beat
         bt = np.sort(np.concatenate([bt, (bt[:-1] + bt[1:]) / 2]))
         tempo *= 2
-    beats = librosa.time_to_frames(bt, sr=sr, hop_length=512)
-    y_h, _ = librosa.load(str(harmonic), sr=sr, mono=True)
-    chroma = librosa.feature.chroma_cqt(y=y_h, sr=sr, hop_length=512, bins_per_octave=36)
-    n_frames = chroma.shape[1]
-    beats = np.array([b for b in beats if b < n_frames], dtype=int)
-    if len(beats) < 4:  # no clear beat: use half-second slices
-        beats = np.arange(0, n_frames, int(0.5 * sr / 512))
-    bounds = librosa.util.fix_frames(beats, x_min=0, x_max=n_frames)
-    sync = librosa.util.sync(chroma, bounds, aggregate=np.median)
-    energy = librosa.util.sync(librosa.feature.rms(y=y_h, hop_length=512)[:, :n_frames], bounds, aggregate=np.mean)[0]
-    # bass chroma: what pitch class is lowest/strongest down low?
-    if bass is not None:
-        y_b, _ = librosa.load(str(bass), sr=22050, mono=True)
-    else:
-        y_b = y_h
-    if bass is not None:
-        # isolated bass stem (one note at a time): its strongest low pitch class is the bass note,
-        # and averaging over the beat shrugs off leaked kick-drum thumps
-        bch = librosa.feature.chroma_cqt(y=y_b, sr=sr, hop_length=512, fmin=librosa.note_to_hz("C1"),
-                                         n_octaves=3, bins_per_octave=36)[:, :n_frames]
-        if bch.shape[1] < n_frames:
-            bch = np.pad(bch, ((0, 0), (0, n_frames - bch.shape[1])))
-        bsync = librosa.util.sync(bch, bounds, aggregate=np.median)
-    else:
-        # mixed guitar/piano audio: take the *lowest* clearly sounding note in each frame, not the
-        # loudest (an upper string or an overtone is often louder, but the bass note names the chord)
-        cq = np.abs(librosa.cqt(y_b, sr=sr, hop_length=512, fmin=librosa.note_to_hz("C1"),
-                                n_bins=48, bins_per_octave=12))[:, :n_frames]  # C1..B4, 1 bin/semitone
-        peak = cq.max(axis=0)
-        loud_enough = peak > 0.05 * (np.percentile(peak, 95) + 1e-9)
-        bch = np.zeros((12, cq.shape[1]))
-        for f in np.nonzero(loud_enough)[0]:
-            idx = np.nonzero(cq[:, f] >= 0.3 * peak[f])[0]
-            if len(idx):
-                bch[idx[0] % 12, f] = 1.0
-        if bch.shape[1] < n_frames:
-            bch = np.pad(bch, ((0, 0), (0, n_frames - bch.shape[1])))
-        bsync = librosa.util.sync(bch, bounds, aggregate=np.mean)  # share of frames with that bass note
-    bsync = bsync / (bsync.max(axis=0, keepdims=True) + 1e-9)
+    found = chordrec.recognise(mix, stems or {}, bt.tolist(), [float(d) for d in downbeats])
+    return found, [float(b) for b in bt], [float(d) for d in downbeats], tempo
 
-    labels, templ = [], []
-    for r in range(12):
-        for q, iv in (("", (0, 4, 7)), ("m", (0, 3, 7))):
-            v = np.zeros(12)
-            v[[(r + i) % 12 for i in iv]] = 1
-            v[r] += 0.3  # root a bit heavier
-            templ.append(v / np.linalg.norm(v))
-            labels.append(NAMES[r] + q)
-    templ = np.array(templ)
-    norm = sync / (np.linalg.norm(sync, axis=0, keepdims=True) + 1e-9)
-    score = templ @ norm  # (24, beats)
-    roots = np.repeat(np.arange(12), 2)  # template i has root roots[i]
-    score = score + 0.35 * bsync[roots]  # the bass note votes for the root
-    silent = energy < 0.15 * (np.median(energy) + 1e-9)
-    prob = np.exp(12 * score)
-    prob /= prob.sum(axis=0, keepdims=True)
-    n_state = np.vstack([prob, np.where(silent, 1.0, 1e-3)[None, :]])  # + "N" (no chord)
-    n_state /= n_state.sum(axis=0, keepdims=True)
-    path = librosa.sequence.viterbi(n_state, librosa.sequence.transition_loop(25, 0.85))
-    labels.append("N")
 
-    times = librosa.frames_to_time(bounds, sr=sr, hop_length=512)
-    chords: list[dict] = []
-    for i, s in enumerate(path):
-        t0, t1 = float(times[i]), float(times[i + 1]) if i + 1 < len(times) else float(times[i]) + 0.5
-        if chords and chords[-1]["name"] == labels[s]:
-            chords[-1]["d"] = t1 - chords[-1]["t"]
-        else:
-            chords.append({"t": t0, "d": t1 - t0, "name": labels[s]})
-    beat_list = librosa.frames_to_time(beats, sr=sr, hop_length=512).tolist()
-    return [c for c in chords if c["name"] != "N"], beat_list, [float(d) for d in downbeats], tempo
+_QUALITY_TONES = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 10), "maj7": (0, 4, 11), "m7": (0, 3, 10),
+                  "sus2": (0, 2, 7), "sus4": (0, 5, 7), "dim": (0, 3, 6), "aug": (0, 4, 8), "5": (0, 7)}
+_ENHARMONIC = {"Db": "C#", "D#": "Eb", "Gb": "F#", "G#": "Ab", "A#": "Bb", "Cb": "B", "Fb": "E", "E#": "F", "B#": "C"}
 
 
 def chord_tones(name: str) -> tuple[int, list[int]]:
-    minor = name.endswith("m")
-    root = NAMES.index(name[:-1] if minor else name)
-    return root, [0, 3, 7] if minor else [0, 4, 7]
+    """Root pitch class + the (at most 3) intervals a beginner's left hand plays.
+    7th chords keep root, 3rd and 7th (the 5th is the note to leave out); a slash bass is ignored."""
+    base = name.split("/")[0]
+    r = 2 if len(base) > 1 and base[1] in "#b" else 1
+    root_name = _ENHARMONIC.get(base[:r], base[:r])
+    return NAMES.index(root_name), list(_QUALITY_TONES.get(base[r:], (0, 4, 7)))
 
 
 def chord_accompaniment(chords: list[dict], downbeats: list[float] | None = None) -> list[dict]:
@@ -479,6 +413,8 @@ def chord_accompaniment(chords: list[dict], downbeats: list[float] | None = None
     out, prev = [], None
     downbeats = sorted(downbeats or [])
     for c in chords:
+        if c["name"] == "N":
+            continue
         root, iv = chord_tones(c["name"])
         options = []
         for base in range(43, 60):  # lowest note between G2 and B3
@@ -528,9 +464,8 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         progress("Separating vocals, bass, piano, guitar, drums (Demucs)", 0.1)
         stems = separate(mix, work / "sep")
         result["stems"] = {k: rel(v) for k, v in stems.items()}
-        harm = mix_files([stems[s] for s in ("piano", "guitar", "other") if s in stems], work / "harmonic.wav")
-        rhythm = mix
-        result["_bass_stem"] = stems["bass"]
+        harm = rhythm = mix  # chords.recognise reads the stems it needs itself
+        result["_stems"] = stems
         stage = f"Transcribing every instrument with MuScriptor-{MUS_SIZE}"
         progress(stage + " (the first run downloads the model)", 0.2)
         parts = muscriptor(mix, progress=lambda f: progress(stage, 0.2 + 0.35 * f))
@@ -581,6 +516,7 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
             progress("Isolating the guitar (Demucs)", 0.1)
             stems = separate(mix, work / "sep")
             result["stems"] = {k: rel(v) for k, v in stems.items()}
+            result["_stems"] = {k: v for k, v in stems.items() if k in ("guitar", "bass")}
             if rms(stems["guitar"]) > 0.1 * rms(mix):
                 src_wav = stems["guitar"]
         stage = f"Transcribing guitar with MuScriptor-{MUS_SIZE}"
@@ -601,7 +537,7 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         raise ValueError(f"unknown mode {mode}")
 
     progress("Recognising chords and beats", 0.8)
-    chords, beats, downbeats, tempo = chords_and_beats(harm, rhythm, result.pop("_bass_stem", None))
+    chords, beats, downbeats, tempo = chords_and_beats(harm, rhythm, result.pop("_stems", None))
     # align chord changes with real note attacks (bass line in songs, all notes otherwise)
     ref = result["layers"].get("bass") or next(iter(result["layers"].values()), None)
     if ref:
