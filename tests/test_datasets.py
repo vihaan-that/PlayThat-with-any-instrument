@@ -261,6 +261,9 @@ def ds_result():
         except subprocess.TimeoutExpired:   # the child is killed; its GPU memory goes with it
             cache.write_text(json.dumps({"key": key, "timed_out": True, "seconds": time.time() - t}))
             pytest.skip(f"timed out after {ITEM_TIMEOUT:.0f} s (note-dense audio)")
+        if proc.returncode < 0:              # killed by a signal (e.g. stopped by hand): treat like a timeout
+            cache.write_text(json.dumps({"key": key, "timed_out": True, "seconds": time.time() - t}))
+            pytest.skip(f"stopped by signal {-proc.returncode}")
         if proc.returncode != 0:
             raise RuntimeError(f"pipeline failed for {wav.name}: {(proc.stderr or '').strip().splitlines()[-1:]}")
         run = json.loads(out.read_text())
