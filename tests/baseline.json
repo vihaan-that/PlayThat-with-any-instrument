@@ -19,6 +19,54 @@
     "instrument_note_f1": 0.996282527881041,
     "truth_offset_s": 0.0
   },
+  "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]": {
+    "all_note_f1": 0.49701573521432435,
+    "beat_f": 0.8208616780045351,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]": {
+    "all_note_f1": 0.13113628561620322,
+    "beat_f": 0.34,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.03429752066115703,
+    "meter_correct": 0.0,
+    "truth_offset_s": -0.56
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]": {
+    "all_note_f1": 0.0048721071863581005,
+    "beat_f": 0.6194398682042834,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.09
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]": {
+    "all_note_f1": 0.6535733769776323,
+    "beat_f": 0.9,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.8082474226804123,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]": {
+    "all_note_f1": 0.07419354838709677,
+    "beat_f": 0.5733634311512416,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.0,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
+  "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]": {
+    "all_note_f1": 0.5734903152297759,
+    "beat_f": 0.8871892925430209,
+    "downbeat_f": 0.0,
+    "instrument_note_f1": 0.31407739764441955,
+    "meter_correct": 0.0,
+    "truth_offset_s": 0.0
+  },
   "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]": {
     "downbeat_f": 0.0,
     "raga_top3": 0.0,
