@@ -90,6 +90,31 @@ Deno.test("toMidi", () => {
   assertEquals(s.split("MTrk").length - 1, 2);
 });
 
+Deno.test("toMultitrackMidi", () => {
+  const nt = [{ t: 0, d: .5, p: 60, a: .8 }, { t: .5, d: .5, p: 62 }];
+  const tr = [
+    { name: "melody", notes: nt, program: 73 },
+    { name: "drums", notes: [{ t: 0, d: .1, p: 36 }], program: 0 },
+    { name: "Cover RH", notes: nt, program: 0 },
+  ];
+  const m = S.toMultitrackMidi(tr, 120, { beats_per_bar: 2, compound: true, label: "6/8" });
+  const dv = new DataView(m.buffer, m.byteOffset);
+  assertEquals(new TextDecoder().decode(m.slice(0, 4)), "MThd");
+  assertEquals(dv.getUint16(8), 1); assertEquals(dv.getUint16(10), 4); assertEquals(dv.getUint16(12), 480);
+  // split into MTrk chunks
+  const chunks = []; let o = 14;
+  while (o < m.length) { const len = dv.getUint32(o + 4); chunks.push(m.slice(o + 8, o + 8 + len)); o += 8 + len; }
+  assertEquals(chunks.length, 4); assertEquals(o, m.length);
+  for (const c of chunks) assertEquals(Array.from(c.slice(-3)), [0xff, 0x2f, 0]);
+  const hex = (c) => Array.from(c, (b) => b.toString(16).padStart(2, "0")).join("");
+  assert(hex(chunks[0]).includes("ff5103" + "07a120")); // 120 bpm
+  assert(hex(chunks[0]).includes("ff580406032408")); // 6/8
+  assert(hex(chunks[1]).includes("ff0306" + "6d656c6f6479")); // track name "melody"
+  assert(hex(chunks[1]).includes("c049")); // program 73 on channel 0
+  assert(hex(chunks[2]).includes("99") && !hex(chunks[2]).includes("c9")); // drums on channel 10, no program change
+  assert(hex(chunks[3]).includes("c1")); // next melodic channel is 1 (not 9)
+});
+
 Deno.test("singAlongModel", () => {
   const r = fixture();
   const m = S.singAlongModel(r, 1);

@@ -9,11 +9,14 @@
                    switches to automatically.
 * /api/meter?id=&label=9/8   override the meter of a finished job (new bars, chord re-strikes, cover)
 * /api/lyrics?id=[&lang=]  POST pasted lyrics (text body): aligned to that job's vocals stem
+* /api/export?id=  zip of stems + README (POST the MIDI bytes as the body to add song.mid)
 * /api/fetch?url=  downloads a YouTube video with yt-dlp (pip install yt-dlp) into ./downloads/.
                    Only download videos you have the right to use for personal practice.
 """
+import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +24,7 @@ import threading
 import time
 import traceback
 import uuid
+import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -179,6 +183,70 @@ def clean_old_jobs(days=3):
                 shutil.rmtree(d, ignore_errors=True)
 
 
+# ---------------------------------------------------------------------- DAW export
+JOB_ID_RE = re.compile(r"[0-9a-f]{1,64}")
+
+
+def export_job_dir(job_id):
+    """jobs/<id> for a hex id that exists, else None. Never resolves outside JOBS_DIR."""
+    if not isinstance(job_id, str) or not JOB_ID_RE.fullmatch(job_id):
+        return None
+    d = JOBS_DIR / job_id
+    if d.is_symlink() or not d.is_dir() or d.resolve().parent != JOBS_DIR.resolve():
+        return None
+    return d
+
+
+def export_readme(result):
+    result = result or {}
+    meter = result.get("meter")
+    meter = meter.get("label") if isinstance(meter, dict) else (f"{meter}/4" if meter else "unknown")
+    secs = result.get("sections") or []
+    lines = [
+        "Piano Coach - Open in a DAW",
+        "===========================",
+        "",
+        f"Title:    {result.get('title') or result.get('name') or 'untitled'}",
+        f"Tempo:    {round(float(result['tempo']), 1) if result.get('tempo') else 'unknown'} BPM",
+        f"Key:      {result.get('key') or 'unknown'}",
+        f"Meter:    {meter}",
+        "Sections: " + (", ".join(f"{x.get('label', '?')} @ {float(x.get('t', 0)):.1f}s" for x in secs) or "none detected"),
+        "",
+        "Contents",
+        "  song.mid     multitrack MIDI (tempo/meter track, one track per layer, Cover RH and Cover LH)",
+        "  stems/*.wav  the separated audio stems (vocals, drums, bass, ...)",
+        "",
+        "How to import (GarageBand, Logic Pro, Reaper)",
+        "  1. Create a new empty project and set its tempo to the BPM above (and the time signature).",
+        "  2. Drag song.mid into the project and drop it at bar 1. Each MIDI track becomes an instrument track.",
+        "  3. Drag the stems/*.wav files in, also at bar 1. They start at the same moment as the MIDI.",
+        "  4. If the audio sits a little off the grid, nudge the stems; the MIDI is timed from the song start.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def build_export_zip(job_dir, midi_bytes, result):
+    """Zip bytes: song.mid (if given), stems/*.wav from <job_dir>/sep, README.txt. Reads only inside job_dir."""
+    job_dir = Path(job_dir).resolve()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+        if midi_bytes:
+            z.writestr("song.mid", midi_bytes)
+        sep = job_dir / "sep"
+        if sep.is_dir():
+            seen = set()
+            for f in sorted(sep.rglob("*.wav")):
+                if f.is_symlink() or not f.is_file() or job_dir not in f.resolve().parents:
+                    continue
+                name = f"stems/{f.stem}.wav"
+                if name not in seen:
+                    seen.add(name)
+                    z.write(f, name)
+        z.writestr("README.txt", export_readme(result))
+    return buf.getvalue()
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT), **kw)
@@ -195,9 +263,28 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_export(self, q, midi):
+        d = export_job_dir(q.get("id", ""))
+        if d is None:
+            return self.send_json(404, {"error": "unknown job"})
+        job = JOBS.get(q["id"]) or {}
+        body = build_export_zip(d, midi, job.get("result"))
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Disposition", f'attachment; filename="piano-coach-{q["id"][:8]}.zip"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     # ------------------------------------------------------------------ POST
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path == "/api/export":  # ?id= ; body = the MIDI bytes from the page
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if export_job_dir(q.get("id", "")) is None:
+                return self.send_json(404, {"error": "unknown job"})
+            length = int(self.headers.get("Content-Length") or 0)
+            return self.send_export(q, self.rfile.read(length) if length else b"")
         if u.path.startswith("/api/job/"):  # /api/job/pause|resume|cancel?id=
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             return self.send_json(*control_job(q.get("id", ""), u.path.rsplit("/", 1)[1]))
@@ -271,6 +358,8 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == "/api/job":
             job = JOBS.get(q.get("id", ""))
             return self.send_json(200, job) if job else self.send_json(404, {"error": "unknown job"})
+        if u.path == "/api/export":  # stems + README only; POST adds the MIDI
+            return self.send_export(q, b"")
         if u.path == "/api/fetch":
             return self.fetch_youtube(q.get("url", "").strip())
         return super().do_GET()
