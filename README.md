@@ -148,7 +148,7 @@ sequenceDiagram
     participant P as Page
     participant S as serve.py
     participant R as pipeline.run
-    participant D as jobs/<id>/
+    participant D as jobs/{id}/
 
     L->>P: drop video / paste link
     P->>S: POST /api/transcribe (file, mode=song)
