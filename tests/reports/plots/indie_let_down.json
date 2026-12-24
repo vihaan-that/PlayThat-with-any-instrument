@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/ZVgHPSyEIqk.m4a",
+  "duration": 299.28,
+  "window": [
+    15.0,
+    59.977
+  ],
+  "rms": 0.38785,
+  "estimated_tempo_librosa": 103.36,
+  "onset_rate": 3.713,
+  "spectral_flatness": 0.00856,
+  "low_band_ratio": 0.7537,
+  "band_ratios": {
+    "low_lt_250hz": 0.7537,
+    "mid_250_2k": 0.1987,
+    "high_gt_2k": 0.0476
+  },
+  "chroma_peaks": [
+    {
+      "note": "A",
+      "strength": 1.0
+    },
+    {
+      "note": "E",
+      "strength": 0.799
+    },
+    {
+      "note": "Ab",
+      "strength": 0.579
+    },
+    {
+      "note": "F#",
+      "strength": 0.531
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 103.0,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 504,
+    "n_sections": 10
+  },
+  "image_out": "tests/reports/plots/indie_let_down.jpg",
+  "image_bytes": 91067
+}

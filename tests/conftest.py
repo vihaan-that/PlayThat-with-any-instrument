@@ -1,5 +1,6 @@
 """Shared pytest setup: markers, --update-baseline, and the `scores` recorder."""
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -30,7 +31,9 @@ def scores(request):
 def pytest_sessionfinish(session, exitstatus):
     if not _RECORDED:
         return
-    (HERE / "scores.json").write_text(json.dumps(_RECORDED, indent=2))
+    scores_path = Path(os.environ["TEST_SCORES_PATH"]) if os.environ.get("TEST_SCORES_PATH") else HERE / "scores.json"
+    scores_path.parent.mkdir(parents=True, exist_ok=True)
+    scores_path.write_text(json.dumps(_RECORDED, indent=2))
     if _UPDATE_BASELINE and exitstatus == 0:  # merge into existing baseline; never on failures
         path = HERE / "baseline.json"
         try:

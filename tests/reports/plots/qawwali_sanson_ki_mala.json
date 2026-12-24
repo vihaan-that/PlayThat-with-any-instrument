@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/ha8IT9xiKLo.m4a",
+  "duration": 382.18,
+  "window": [
+    60.0,
+    105.0
+  ],
+  "rms": 0.27143,
+  "estimated_tempo_librosa": 143.55,
+  "onset_rate": 3.756,
+  "spectral_flatness": 0.01013,
+  "low_band_ratio": 0.3102,
+  "band_ratios": {
+    "low_lt_250hz": 0.3102,
+    "mid_250_2k": 0.5923,
+    "high_gt_2k": 0.0975
+  },
+  "chroma_peaks": [
+    {
+      "note": "F#",
+      "strength": 1.0
+    },
+    {
+      "note": "G",
+      "strength": 0.677
+    },
+    {
+      "note": "F",
+      "strength": 0.543
+    },
+    {
+      "note": "Ab",
+      "strength": 0.322
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 149.7,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 943,
+    "n_sections": 3
+  },
+  "image_out": "tests/reports/plots/qawwali_sanson_ki_mala.jpg",
+  "image_bytes": 93012
+}

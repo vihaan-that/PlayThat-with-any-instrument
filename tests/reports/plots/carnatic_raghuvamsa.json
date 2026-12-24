@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/wqhByXPebNI.m4a",
+  "duration": 259.25,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.24078,
+  "estimated_tempo_librosa": 136.0,
+  "onset_rate": 4.533,
+  "spectral_flatness": 0.00728,
+  "low_band_ratio": 0.1145,
+  "band_ratios": {
+    "low_lt_250hz": 0.1145,
+    "mid_250_2k": 0.7662,
+    "high_gt_2k": 0.1193
+  },
+  "chroma_peaks": [
+    {
+      "note": "F#",
+      "strength": 1.0
+    },
+    {
+      "note": "C#",
+      "strength": 0.658
+    },
+    {
+      "note": "G",
+      "strength": 0.572
+    },
+    {
+      "note": "Bb",
+      "strength": 0.459
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 105.2,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 437,
+    "n_sections": 11
+  },
+  "image_out": "tests/reports/plots/carnatic_raghuvamsa.jpg",
+  "image_bytes": 92280
+}

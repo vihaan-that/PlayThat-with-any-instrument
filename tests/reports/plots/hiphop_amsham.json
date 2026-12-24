@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/sB0shYIOms0.m4a",
+  "duration": 280.36,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.43739,
+  "estimated_tempo_librosa": 152.0,
+  "onset_rate": 3.444,
+  "spectral_flatness": 0.02313,
+  "low_band_ratio": 0.7389,
+  "band_ratios": {
+    "low_lt_250hz": 0.7389,
+    "mid_250_2k": 0.2224,
+    "high_gt_2k": 0.0387
+  },
+  "chroma_peaks": [
+    {
+      "note": "E",
+      "strength": 1.0
+    },
+    {
+      "note": "F#",
+      "strength": 0.779
+    },
+    {
+      "note": "C#",
+      "strength": 0.741
+    },
+    {
+      "note": "C",
+      "strength": 0.672
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 149.9,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 695,
+    "n_sections": 9
+  },
+  "image_out": "tests/reports/plots/hiphop_amsham.jpg",
+  "image_bytes": 94427
+}

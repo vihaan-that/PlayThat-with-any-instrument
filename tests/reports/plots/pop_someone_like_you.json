@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/adele_someone_like_you.m4a",
+  "duration": 284.98,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.22708,
+  "estimated_tempo_librosa": 136.0,
+  "onset_rate": 3.889,
+  "spectral_flatness": 0.00596,
+  "low_band_ratio": 0.2334,
+  "band_ratios": {
+    "low_lt_250hz": 0.2334,
+    "mid_250_2k": 0.7486,
+    "high_gt_2k": 0.0181
+  },
+  "chroma_peaks": [
+    {
+      "note": "C#",
+      "strength": 1.0
+    },
+    {
+      "note": "E",
+      "strength": 0.802
+    },
+    {
+      "note": "F#",
+      "strength": 0.711
+    },
+    {
+      "note": "A",
+      "strength": 0.668
+    }
+  ],
+  "image_out": "tests/reports/plots/pop_someone_like_you.jpg",
+  "image_bytes": 88814
+}

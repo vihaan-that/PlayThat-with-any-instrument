@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/daft_punk_get_lucky.m4a",
+  "duration": 248.69,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.36995,
+  "estimated_tempo_librosa": 117.45,
+  "onset_rate": 5.956,
+  "spectral_flatness": 0.01423,
+  "low_band_ratio": 0.7622,
+  "band_ratios": {
+    "low_lt_250hz": 0.7622,
+    "mid_250_2k": 0.2152,
+    "high_gt_2k": 0.0226
+  },
+  "chroma_peaks": [
+    {
+      "note": "F#",
+      "strength": 1.0
+    },
+    {
+      "note": "D",
+      "strength": 0.919
+    },
+    {
+      "note": "E",
+      "strength": 0.754
+    },
+    {
+      "note": "B",
+      "strength": 0.733
+    }
+  ],
+  "image_out": "tests/reports/plots/electronic_get_lucky.jpg",
+  "image_bytes": 86112
+}

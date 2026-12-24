@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/alam_lohar_jugni.m4a",
+  "duration": 389.14,
+  "window": [
+    30.0,
+    75.0
+  ],
+  "rms": 0.38428,
+  "estimated_tempo_librosa": 107.67,
+  "onset_rate": 7.022,
+  "spectral_flatness": 0.11123,
+  "low_band_ratio": 0.2515,
+  "band_ratios": {
+    "low_lt_250hz": 0.2515,
+    "mid_250_2k": 0.3812,
+    "high_gt_2k": 0.3672
+  },
+  "chroma_peaks": [
+    {
+      "note": "E",
+      "strength": 1.0
+    },
+    {
+      "note": "Ab",
+      "strength": 0.985
+    },
+    {
+      "note": "F",
+      "strength": 0.83
+    },
+    {
+      "note": "G",
+      "strength": 0.655
+    }
+  ],
+  "image_out": "tests/reports/plots/punjabi_jugni.jpg",
+  "image_bytes": 92903
+}

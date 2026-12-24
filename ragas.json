@@ -615,5 +615,217 @@
    "R1"
   ],
   "source": "Standard Carnatic textbook scale; janya of Natabhairavi"
+ },
+ {
+  "name": "Malkauns",
+  "arohana": [
+   "S",
+   "G2",
+   "M1",
+   "D1",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D1",
+   "M1",
+   "G2"
+  ],
+  "source": "Hindustani, Bhairavi thaat; the same scale as Hindolam"
+ },
+ {
+  "name": "Chandrakauns",
+  "arohana": [
+   "S",
+   "G2",
+   "M1",
+   "D1",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D1",
+   "M1",
+   "G2"
+  ],
+  "source": "Hindustani; Malkauns with N3"
+ },
+ {
+  "name": "Yamuna Kalyani",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M2",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "D2",
+   "P",
+   "M2",
+   "P",
+   "G3",
+   "M1",
+   "R2"
+  ],
+  "source": "Carnatic, janya of Kalyani; M1 only on the way down"
+ },
+ {
+  "name": "Saurashtram",
+  "arohana": [
+   "S",
+   "R1",
+   "G3",
+   "M1",
+   "P",
+   "D2",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R1"
+  ],
+  "source": "Carnatic, janya of Suryakantam; N2 in passing"
+ },
+ {
+  "name": "Chenjurutti",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "G3",
+   "M1",
+   "P",
+   "D2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Carnatic, janya of Harikambhoji"
+ },
+ {
+  "name": "Yaman",
+  "arohana": [
+   "S",
+   "R2",
+   "G3",
+   "M2",
+   "P",
+   "D2",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D2",
+   "P",
+   "M2",
+   "G3",
+   "R2"
+  ],
+  "source": "Hindustani, Kalyan thaat; the same notes as Kalyani"
+ },
+ {
+  "name": "Bhairav",
+  "arohana": [
+   "S",
+   "R1",
+   "G3",
+   "M1",
+   "P",
+   "D1",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N3",
+   "D1",
+   "P",
+   "M1",
+   "G3",
+   "R1"
+  ],
+  "source": "Hindustani, Bhairav thaat; the same notes as Mayamalavagowla"
+ },
+ {
+  "name": "Bageshri",
+  "arohana": [
+   "S",
+   "G2",
+   "M1",
+   "D2",
+   "N2"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "M1",
+   "P",
+   "D2",
+   "G2",
+   "M1",
+   "G2",
+   "R2"
+  ],
+  "source": "Hindustani, Kafi thaat"
+ },
+ {
+  "name": "Khamaj",
+  "arohana": [
+   "S",
+   "G3",
+   "M1",
+   "P",
+   "D2",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Hindustani, Khamaj thaat; N3 up, N2 down"
+ },
+ {
+  "name": "Desh",
+  "arohana": [
+   "S",
+   "R2",
+   "M1",
+   "P",
+   "N3"
+  ],
+  "avarohana": [
+   "S",
+   "N2",
+   "D2",
+   "P",
+   "M1",
+   "G3",
+   "R2"
+  ],
+  "source": "Hindustani, Khamaj thaat; N3 up, N2 down"
  }
 ]

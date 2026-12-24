@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/VArOUfVOjqI.m4a",
+  "duration": 169.6,
+  "window": [
+    10.0,
+    55.0
+  ],
+  "rms": 0.45583,
+  "estimated_tempo_librosa": 107.67,
+  "onset_rate": 4.711,
+  "spectral_flatness": 0.0094,
+  "low_band_ratio": 0.4386,
+  "band_ratios": {
+    "low_lt_250hz": 0.4386,
+    "mid_250_2k": 0.5445,
+    "high_gt_2k": 0.0169
+  },
+  "chroma_peaks": [
+    {
+      "note": "Eb",
+      "strength": 1.0
+    },
+    {
+      "note": "F",
+      "strength": 0.963
+    },
+    {
+      "note": "C#",
+      "strength": 0.938
+    },
+    {
+      "note": "Ab",
+      "strength": 0.83
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 163.3,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 450,
+    "n_sections": 3
+  },
+  "image_out": "tests/reports/plots/jazzpop_from_the_start.jpg",
+  "image_bytes": 88627
+}

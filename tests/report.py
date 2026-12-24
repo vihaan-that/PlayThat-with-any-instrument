@@ -13,9 +13,9 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 STYLES = ["western", "classical", "metal*", "jazzpop", "synthpop", "folk", "hiphop", "indian-film", "indian-classical"]
-METRICS = ["melody_note_f1", "bass_note_f1", "instrument_note_f1", "all_note_f1", "chord_majmin", "chord_sevenths",
+METRICS = ["melody_note_f1", "bass_note_f1", "instrument_note_f1", "all_note_f1", "chord_accuracy", "chord_majmin", "chord_sevenths",
            "beat_f", "downbeat_f", "meter_correct", "section_boundary_hit", "lyrics_wer", "tonic_cents_err", "sama_f",
-           "raga_top3", "tala_top1"]
+           "raga_top3", "tala_top1", "key_accuracy", "style_accuracy", "tempo_err_pct"]
 _ID = re.compile(r"\[([^|\]]+)\|")
 
 
@@ -34,15 +34,22 @@ def aggregate(records: list[dict]) -> dict[str, dict[str, tuple[float, int]]]:
     return {s: {m: (sum(v) / len(v), len(v)) for m, v in ms.items()} for s, ms in acc.items()}
 
 
+def _fmt_cell(m: str, v: tuple[float, int] | None) -> str:
+    if v is None:
+        return "-"
+    if m == "tonic_cents_err":
+        return f"{v[0]:.0f} ({v[1]})"
+    if m == "tempo_err_pct":
+        return f"{v[0]:.1f}% ({v[1]})"
+    return f"{v[0]:.2f} ({v[1]})"
+
+
 def render(agg, md=False) -> str:
     cols = [m for m in METRICS if any(m in agg.get(s, {}) for s in STYLES)] or METRICS[:6]
     head = ["style"] + cols
     rows = []
     for s in STYLES:
-        cells = []
-        for m in cols:
-            v = agg.get(s, {}).get(m)
-            cells.append("-" if v is None else (f"{v[0]:.0f} ({v[1]})" if m == "tonic_cents_err" else f"{v[0]:.2f} ({v[1]})"))
+        cells = [_fmt_cell(m, agg.get(s, {}).get(m)) for m in cols]
         rows.append([s] + cells)
     if md:
         out = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)] + ["| " + " | ".join(r) + " |" for r in rows]
@@ -50,7 +57,7 @@ def render(agg, md=False) -> str:
         w = [max(len(r[i]) for r in [head] + rows) for i in range(len(head))]
         fmt = lambda r: "  ".join(c.ljust(w[i]) for i, c in enumerate(r))
         out = [fmt(head), fmt(["-" * x for x in w])] + [fmt(r) for r in rows]
-    out.append("\n* no public dataset: user's own songs only.  cells = mean (n).  lyrics_wer and tonic_cents_err: lower is better.")
+    out.append("\n* no public dataset: user's own songs only.  cells = mean (n).  lyrics_wer, tonic_cents_err, tempo_err_pct: lower is better.")
     return "\n".join(out)
 
 

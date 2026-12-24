@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 import pipeline
@@ -157,7 +158,12 @@ def test_chords_and_beats_uses_recognise(monkeypatch, tmp_path):
     seen = {}
     monkeypatch.setattr(pipeline, "beat_times", lambda w, **kw: (np.arange(0, 8, 0.5), np.arange(0, 8, 2.0), None))
 
-    def fake(mix, stems, beats, downbeats):
+    monkeypatch.setattr("listen.song_map", lambda *a: ["the parts"])
+
+    monkeypatch.setattr(chords, "band", lambda *a: np.zeros(10))
+
+    def fake(mix, stems, beats, downbeats, sections, has_bass=True):
+        assert sections == ["the parts"] and has_bass
         seen.update(mix=mix, stems=stems, beats=beats, downbeats=downbeats)
         return [{"t": 0.0, "d": 8.0, "name": "C/E", "bass": "E", "conf": 0.9}]
     monkeypatch.setattr(chords, "recognise", fake)
@@ -202,7 +208,7 @@ def test_add_style_marks_sections_and_moves_rap(monkeypatch, tmp_path):
     assert seen["secs"][0]["t"] == 0.0  # the stem is clip-relative
     assert [x["vocal"] for x in out["sections"]] == ["sung", "rap"]
     assert out["style"] == "hiphop" and out["style_scores"]["hiphop"] == 0.9
-    assert [n["t"] for n in out["layers"]["melody"]["notes"]] == [11]
+    assert [n["t"] for n in out["layers"]["melody"]["notes"]] == [11, 15]
     assert [n["t"] for n in out["layers"]["vocal_rhythm"]["notes"]] == [15]
 
 
@@ -238,7 +244,7 @@ def test_add_lyrics_silent_vocals_leave_no_words(monkeypatch, tmp_path):
 def _fake_indian(monkeypatch, sama):
     import indian
 
-    def fake(mix, vocals, style):
+    def fake(mix, vocals, style, tonic=None):
         out = {"tonic_hz": 146.8, "svaras": [{"t": 1.0, "d": 0.3, "svara": "S", "octave": 0, "cents": 0,
                                                "gamaka": "none"}],
                "raga_suggestions": [{"name": "Mohanam", "score": 0.8}], "tala_candidates": []}
@@ -328,3 +334,82 @@ def test_muscriptor_token_cap_and_time_budget(monkeypatch, tmp_path):
     monkeypatch.setattr(pipeline, "MUS_CHUNK_SECONDS", 0.0)  # budget used up after the first token
     pipeline.muscriptor(_wav(tmp_path))
     assert fake2._model.steps <= 2
+
+
+# ----------------------------------------------------------------- one note at a time, and what a drone keeps
+def test_mono_line_equal_loudness_keeps_the_new_note():
+    # MuScriptor gives every note the same loudness: a small overlap must not swallow the next note
+    out = pipeline.mono_line([N(0, 0.55, 40), N(0.5, 0.5, 43), N(1.0, 0.5, 43)], merge=0)
+    assert [(n["t"], n["p"]) for n in out] == [(0, 40), (0.5, 43), (1.0, 43)]
+    # two notes struck together are one: the lower for a bass
+    assert [n["p"] for n in pipeline.mono_line([N(0, 1, 52), N(0.01, 1, 40)], low=True)] == [40]
+    assert [n["p"] for n in pipeline.mono_line([N(0, 1, 52), N(0.01, 1, 40)])] == [52]
+
+
+def test_a_drone_song_keeps_its_chords_but_its_drum_is_no_bass(monkeypatch, tmp_path):
+    # a drone says where home is; the singer still needs chords to sing over (Sanson Ki Mala: Cm Eb Ab Bb).
+    # Its "bass" was the tabla's low skin, which named chords like Eb/F
+    import numpy as np
+    import soundfile as sf
+    import chords
+    import listen
+    import style
+    t = np.arange(22050 * 8) / 22050
+    tone = lambda f, a: a * np.sin(2 * np.pi * f * t)
+    slide = 92.5 * 2 ** ((0.9 - 3.6 * (t % 0.5)) / 12)
+    stems = {}
+    for k, y in {"vocals": tone(440, 0.6), "bass": 0.4 * np.sin(2 * np.pi * np.cumsum(slide) / 22050), "drums": 0 * t,
+                 "guitar": 0 * t, "piano": 0 * t,
+                 "other": tone(261.6, 0.2) + tone(311.1, 0.2) + tone(392, 0.2)}.items():
+        stems[k] = tmp_path / f"{k}.wav"
+        sf.write(stems[k], y, 22050)
+    assert style.hear_texture(stems)["texture"] == "drone"
+    sf.write(tmp_path / "m.wav", sum(sf.read(p)[0] for p in stems.values()) / 2, 22050)
+    monkeypatch.setattr(pipeline, "beat_times", lambda w, **kw: (np.arange(0, 8, 0.5), np.arange(0, 8, 2.0), None))
+    monkeypatch.setattr(listen, "song_map", lambda *a: [])
+    monkeypatch.setattr(chords, "_btc_segments", lambda w: [(0.0, 8.0, "Eb")])
+    monkeypatch.setattr(chords, "follow_bass", lambda y, sr, segs, beats, *a, **kw: ["Eb"] * (len(beats) - 1))
+    monkeypatch.setattr(chords, "_features", lambda m, s, b: (np.asarray(b), np.ones((12, len(b))), np.ones((12, len(b))),
+                                                              np.full(len(b) - 1, 5), None, None))
+    got = pipeline.chords_and_beats(tmp_path / "m.wav", tmp_path / "m.wav", stems)
+    assert got["drum"] and {c["name"] for c in got["chords"]} == {"Eb"}
+    monkeypatch.setattr(listen, "is_drum", lambda *a: False)
+    assert {c["name"] for c in pipeline.chords_and_beats(tmp_path / "m.wav", tmp_path / "m.wav", stems)["chords"]} == {"Eb/F"}
+    # with the drum out of the way, the lowest voice is the C of the harmonium, and the voice keeps its curve
+    res = {"has_bass": True, "tuning_cents": 0, "key": "C minor", "downbeats": got["downbeats"], "chords": got["chords"],
+           "layers": {"bass": {"label": "Bass line", "notes": [N(0, 8, 42)]}, "melody": {"label": "Vocal melody", "notes": [N(0, 8, 69)]}}}
+    monkeypatch.setattr(listen, "sung_line", lambda *a: {"pitch": np.r_[np.full(400, 69.0), np.full(400, np.nan)], "loud": np.ones(800)})
+    pipeline.add_harmony(pipeline.add_lines(res, stems, True, 10.0))
+    assert res["layers"]["bass"]["drum"] and {n["p"] for n in res["layers"]["bass"]["notes"]} == {60} and res["layers"]["bass"]["notes"][0]["t"] >= 10
+    assert res["vocal_line"]["pitch"][:3] == [69.0] * 3 and res["vocal_line"]["pitch"][-1] is None
+    assert min(n["t"] for n in res["layers"]["lead"]["notes"]) >= 14                    # the lead only after the voice stops
+    assert res["layers"]["melody"]["notes"][0]["deg"] == "6" and res["tonic_hz"] == 130.81
+    assert {(c["roman"], c["source"]) for c in res["chords"]} == {("bIII", "home")}
+    curve = res["lead_line"]["pitch"]
+    assert res["phrases"][0] == {"t": 10.0, "d": 4.0} and res["phrases"][1]["t"] >= 14
+    assert res["lead_line"]["t"] == 10 and curve[0] is None and curve[-10] is not None
+    assert {c["source"] for c in res["combined_chords"]} <= {"home", "suggested"} and res["combined_chords"][0]["source"] == "home"
+    assert res["flow"]["home"] == 48 and len(res["flow"]["pitch"]) > 16 * 25 and None not in res["flow"]["pitch"]
+
+
+def test_gamaka_is_not_rap(monkeypatch, tmp_path):
+    import style
+    (tmp_path / "v.wav").write_bytes(b"")
+    monkeypatch.setattr(style, "vocal_types", lambda p, s: ["rap"])
+    res = {"texture": "drone", "sections": [{"t": 0.0, "d": 4.0, "label": "A"}],
+           "layers": {"melody": {"label": "Vocal melody", "notes": [N(1, 0.5, 70)]}}}
+    out = pipeline.add_style(res, {"vocals": tmp_path / "v.wav"})
+    assert out["sections"][0]["vocal"] == "sung" and out["layers"]["melody"]["notes"] and "vocal_rhythm" not in out["layers"]
+
+
+@pytest.mark.unit
+def test_harmony_is_heard_in_the_songs_own_time(tmp_path):
+    import soundfile as sf
+    t = np.arange(4 * 22050) / 22050
+    tone = lambda notes: sum(np.sin(2 * np.pi * 440 * 2 ** ((m - 69) / 12) * t) for m in notes) * 0.1
+    sf.write(tmp_path / "m.wav", np.concatenate([tone((57, 60, 64)), tone((53, 57, 60))]), 22050)
+    sound = pipeline.hear_harmony(tmp_path / "m.wav", 30.0)      # the clip starts 30 s into the song
+    assert np.abs(sound[2] - 34).min() < 0.3 and abs(sound[0].shape[1] / sound[1] - 38) < 0.3
+    res = pipeline.add_harmony({"key": "A minor", "downbeats": [30, 32, 34, 36, 38], "beats": [], "layers": {},
+                                "chords": [{"t": 30, "d": 8, "name": "Am"}]}, sound)
+    assert [c["name"] for c in res["combined_chords"]] == ["Am", "F"] and abs(res["combined_chords"][1]["t"] - 34) < 0.3

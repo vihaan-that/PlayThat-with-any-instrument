@@ -139,6 +139,7 @@ def test_analyse_film_no_ragas(monkeypatch):
 
 def test_analyse_worker_missing_falls_back(monkeypatch):
     monkeypatch.setattr(indian, "_run_worker", lambda op, wav: None)
+    monkeypatch.setattr(indian, "_sa_of", lambda *a: None)      # too little singing: the key of the mix is left
     monkeypatch.setattr(indian, "_fallback_tonic", lambda mix: 200.0)
     monkeypatch.setattr(indian, "_fallback_pitch", lambda vocals: (0.01, np.full(300, 200.0)))
     r = indian.analyse("m", "v", "indian-classical")
@@ -168,3 +169,58 @@ def test_run_worker_uses_isolated_mode(monkeypatch):
 def test_run_worker_absent_venv(monkeypatch, tmp_path):
     monkeypatch.setattr(indian, "IAM_PY", tmp_path / "nope")
     assert indian._run_worker("tonic", "x.wav") is None
+
+
+# ------------------------------------------------------------------ the raga way (Sa, notes, returning lines)
+def _sing(notes, sa=50.37, each=0.6):
+    """Midi line, 100 a second: semitones over an off-piano Sa; None = a breath."""
+    return np.concatenate([np.full(int(each * 100), np.nan if n is None else sa + n) for n in notes])
+
+
+def _drone(sa=50.37, seconds=20, sr=22050):
+    t = np.arange(seconds * sr) / sr
+    return sum(np.sin(2 * np.pi * 440 * 2 ** ((sa + k - 69) / 12) * t) for k in (-12, -5, 0)).astype(np.float32) * 0.2
+
+
+MOHANAM_LINE = [0, 2, 4, 7, 9, 7, 4, 2, 0, 0, None]
+
+
+def test_sa_between_piano_keys_and_the_scale_over_it():
+    h = indian.hear(_sing(MOHANAM_LINE * 3), _drone(), 22050)
+    assert abs(h["sa"]["midi"] - 50.37 % 12) < 0.1
+    assert [n["name"] for n in h["notes"]] == ["S", "R2", "G3", "P", "D2"]
+    assert h["raga_suggestions"][0]["name"] == "Mohanam"
+
+
+def test_a_line_that_returns_slower_is_found_and_a_new_one_is_not():
+    line, other = [0, 4, 7, 12, 7, 4], [12, 11, 5, 1, 6, 11]
+    gap = np.full(100, np.nan)
+    p = np.concatenate([_sing(line, 0, 0.5), gap, _sing(other, 0, 0.5), gap, _sing(line, 0, 0.6), gap])
+    got = indian.returning_lines(p)
+    assert len(got) == 1 and len(got[0]) == 2
+    assert abs(got[0][0]) < 0.5 and abs(got[0][1] - 8) < 1
+
+
+def test_nothing_sung_is_not_a_raga():
+    assert indian.hear(np.full(500, np.nan), _drone(seconds=5), 22050) == {}
+
+
+def test_a_raga_may_use_a_note_one_way_only():
+    # Khamaj: N3 on the way up, N2 on the way down; upside down it is not Khamaj
+    ragas = [r for r in indian.load_ragas() if r["name"] == "Khamaj"]
+    share = _hist(["S", "G3", "M1", "P", "D2", "N3", "N2", "R2"])
+    rise, fall = _hist(["G3", "M1", "P", "D2", "N3"]), _hist(["N2", "D2", "P", "M1", "G3", "R2"])
+    right = indian.suggest_ragas(share, ragas, 1, rise, fall)[0]["score"]
+    assert right > indian.suggest_ragas(share, ragas, 1, fall, rise)[0]["score"] and 0 < right <= 1
+
+
+def test_sa_by_ear_when_the_worker_is_missing(monkeypatch, tmp_path):
+    import soundfile as sf
+    sf.write(tmp_path / "m.wav", _drone(), 22050)
+    sf.write(tmp_path / "v.wav", np.zeros(22050 * 20), 22050)
+    line = _sing(MOHANAM_LINE * 3)
+    monkeypatch.setattr(indian, "_run_worker", lambda op, wav: None)
+    monkeypatch.setattr(indian, "_fallback_pitch", lambda v: (0.01, np.nan_to_num(440 * 2 ** ((line - 69) / 12))))
+    r = indian.analyse(tmp_path / "m.wav", tmp_path / "v.wav", "indian-classical")
+    off = 1200 * np.log2(r["tonic_hz"] / (440 * 2 ** ((50.37 - 69) / 12)))
+    assert abs((off + 600) % 1200 - 600) < 15 and r["raga_suggestions"][0]["name"] == "Mohanam"

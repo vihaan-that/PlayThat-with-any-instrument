@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/Iapw_hbyBjE.m4a",
+  "duration": 220.57,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.19261,
+  "estimated_tempo_librosa": 129.2,
+  "onset_rate": 2.933,
+  "spectral_flatness": 0.00908,
+  "low_band_ratio": 0.1512,
+  "band_ratios": {
+    "low_lt_250hz": 0.1512,
+    "mid_250_2k": 0.8313,
+    "high_gt_2k": 0.0175
+  },
+  "chroma_peaks": [
+    {
+      "note": "C",
+      "strength": 1.0
+    },
+    {
+      "note": "G",
+      "strength": 0.597
+    },
+    {
+      "note": "Bb",
+      "strength": 0.564
+    },
+    {
+      "note": "F",
+      "strength": 0.464
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 132.2,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 462,
+    "n_sections": 5
+  },
+  "image_out": "tests/reports/plots/folk_rocky_road.jpg",
+  "image_bytes": 91349
+}

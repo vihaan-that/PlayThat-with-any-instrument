@@ -158,3 +158,85 @@ def test_sections_on_synthetic_aba(tmp_path):
     assert [s["label"].rstrip(facts.PRIME) for s in secs] == ["A", "B", "A"]
     assert [s["t"] for s in secs] == [0.0, 16.0, 32.0]
     assert secs[-1]["t"] + secs[-1]["d"] == pytest.approx(48.0, abs=0.01)
+
+
+# ----------------------------------------------------------------- spelling
+@unit
+@pytest.mark.parametrize("key, before, after", [
+    ("F major", "A#m", "Bbm"), ("G minor", "D#", "Eb"), ("Db major", "F#maj7", "Gbmaj7"), ("Bb major", "D#/G#", "Eb/Ab"),
+    ("E major", "Abm", "G#m"), ("B minor", "Bb5", "A#5"), ("A minor", "Abdim", "G#dim"), ("C major", "A#", "Bb"),
+    ("D major", "A#7", "Bb7"), ("C major", "N", "N"),
+])
+def test_chords_are_spelled_in_the_key(key, before, after):
+    assert facts.spell_chord(before, key) == after
+
+
+@unit
+def test_flat_keys_get_flat_names():
+    scale = [61, 63, 65, 66, 68, 70, 72, 73]
+    assert facts.estimate_key([{"t": i, "d": 1, "p": p} for i, p in enumerate(scale)], [])[0] == "Db major"
+
+
+@unit
+def test_every_spelling_is_one_the_app_can_read():
+    for tonic in range(12):
+        for mode in ("major", "minor"):
+            for root in facts.NAMES:
+                name = facts.spell_chord(root, facts.key_name(tonic, mode))
+                assert pipeline.chord_tones(name) == pipeline.chord_tones(root)
+                assert facts._chord_pcs(name) == facts._chord_pcs(root)
+
+
+@unit
+@pytest.mark.parametrize("bpm, heard", [(200, 100), (166, 83), (71, 142), (120, 120)])
+def test_speed_and_bars_change_together(bpm, heard):
+    beats = 0.4 + np.arange(64) * 60 / bpm
+    b, d = facts.comfortable_speed(beats, beats[::4])
+    assert 60 / np.median(np.diff(b)) == pytest.approx(heard)
+    assert facts.estimate_meter(b, d, [])["label"] == "4/4" and set(np.round(d, 3)) <= set(np.round(b, 3))
+
+
+@unit
+def test_a_slow_three_is_left_alone():
+    beats = np.arange(40) * 1.0
+    assert len(facts.comfortable_speed(beats, beats[::3])[0]) == 40
+
+
+@unit
+def test_redecode_never_answers_two():
+    pytest.importorskip("madmom")
+    act = np.full((50 * 30, 2), 1e-3)
+    for i, t in enumerate(np.arange(0, 30, 0.5)):
+        act[int(t * 50), 1 if i % 2 == 0 else 0] = 0.9
+    assert facts.redecode(act, 50)[2] == 4
+
+
+def test_parts_of_a_long_song_are_not_scraps():
+    assert [facts.shortest_part(n) for n in (30, 71, 227, 412)] == [4, 4, 9, 17]
+
+
+# ------------------------------------------------------------------ harmony: home, numerals, degrees
+@unit
+def test_roman_numerals_against_home():
+    got = [facts.roman(c, "C minor") for c in ("Cm", "Eb", "Ab", "Bb", "Gm", "G7", "Bdim", "C5", "Eb/G", "N")]
+    assert got == ["i", "bIII", "bVI", "bVII", "v", "V7", "vii°", "I5", "bIII", "N"]
+    assert [facts.roman(c, "F# major") for c in ("F#", "G#m7", "C#", "Bmaj7")] == ["I", "ii7", "V", "IVmaj7"]
+
+
+@unit
+def test_home_in_hz_follows_the_tuning():
+    assert facts.home_hz("A minor", 0) == 220.0
+    assert abs(facts.home_hz("C minor", -27) - 128.8) < 0.1          # Sanson Ki Mala, a quarter-semitone flat
+
+
+@unit
+def test_degrees_and_svaras():
+    assert [facts.degree(p, "D major") for p in (62, 66, 69, 72, 63)] == ["1", "3", "5", "b7", "b2"]
+
+
+@unit
+def test_a_drone_decides_between_a_key_and_its_relative():
+    assert facts.settle_home("Eb major", 60.1) == "C minor"            # Sanson Ki Mala: the same notes, home is C
+    assert facts.settle_home("C minor", 63) == "Eb major"
+    for heard in (63, 65, None):                                       # the key's own home, another note, nothing heard
+        assert facts.settle_home("Eb major", heard) == "Eb major"

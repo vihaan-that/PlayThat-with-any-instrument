@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/lUyQYNcE6_E.m4a",
+  "duration": 165.53,
+  "window": [
+    15.0,
+    59.977
+  ],
+  "rms": 0.23359,
+  "estimated_tempo_librosa": 136.0,
+  "onset_rate": 4.625,
+  "spectral_flatness": 0.00906,
+  "low_band_ratio": 0.5829,
+  "band_ratios": {
+    "low_lt_250hz": 0.5829,
+    "mid_250_2k": 0.3135,
+    "high_gt_2k": 0.1036
+  },
+  "chroma_peaks": [
+    {
+      "note": "B",
+      "strength": 1.0
+    },
+    {
+      "note": "E",
+      "strength": 0.782
+    },
+    {
+      "note": "C",
+      "strength": 0.649
+    },
+    {
+      "note": "A",
+      "strength": 0.648
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 133.0,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 307,
+    "n_sections": 9
+  },
+  "image_out": "tests/reports/plots/latin_la_llorona.jpg",
+  "image_bytes": 94980
+}

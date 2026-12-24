@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/UbbrZTfjkdk.m4a",
+  "duration": 297.01,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.20206,
+  "estimated_tempo_librosa": 143.55,
+  "onset_rate": 4.311,
+  "spectral_flatness": 0.01035,
+  "low_band_ratio": 0.4875,
+  "band_ratios": {
+    "low_lt_250hz": 0.4875,
+    "mid_250_2k": 0.4969,
+    "high_gt_2k": 0.0155
+  },
+  "chroma_peaks": [
+    {
+      "note": "F",
+      "strength": 1.0
+    },
+    {
+      "note": "C#",
+      "strength": 0.664
+    },
+    {
+      "note": "F#",
+      "strength": 0.399
+    },
+    {
+      "note": "Bb",
+      "strength": 0.382
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 72.0,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 355,
+    "n_sections": 7
+  },
+  "image_out": "tests/reports/plots/pop_the_cure.jpg",
+  "image_bytes": 92274
+}

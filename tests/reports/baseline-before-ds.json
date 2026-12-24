@@ -1,0 +1,1392 @@
+[
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "all_note_f1",
+    "value": 0.28019856591285164
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "bass_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00002]",
+    "metric": "all_note_f1",
+    "value": 0.31931979215871514
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00002]",
+    "metric": "bass_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00002]",
+    "metric": "instrument_note_f1",
+    "value": 0.16444444444444445
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00002]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00003]",
+    "metric": "all_note_f1",
+    "value": 0.43927567905088977
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00003]",
+    "metric": "bass_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00003]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00003]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00004]",
+    "metric": "all_note_f1",
+    "value": 0.36355748373101954
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00004]",
+    "metric": "bass_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00004]",
+    "metric": "instrument_note_f1",
+    "value": 0.08826695738084693
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00004]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00005]",
+    "metric": "all_note_f1",
+    "value": 0.5848951568008908
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00005]",
+    "metric": "bass_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00005]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00005]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00006]",
+    "metric": "all_note_f1",
+    "value": 0.35535976505139505
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00006]",
+    "metric": "bass_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00006]",
+    "metric": "instrument_note_f1",
+    "value": 0.2857142857142857
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00006]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "all_note_f1",
+    "value": 0.12978723404255318
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "bass_note_f1",
+    "value": 0.7733333333333333
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "chord_majmin",
+    "value": 0.9729855555555552
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "chord_sevenths",
+    "value": 0.8503944444444445
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "beat_f",
+    "value": 0.996389891696751
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "section_boundary_hit",
+    "value": 0.2
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "chord_majmin",
+    "value": 0.5862111111111111
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "chord_sevenths",
+    "value": 0.5862111111111111
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "beat_f",
+    "value": 0.7721518987341772
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "downbeat_f",
+    "value": 0.775
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "section_boundary_hit",
+    "value": 0.3333333333333333
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0080]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "chord_majmin",
+    "value": 0.9569244444444447
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "chord_sevenths",
+    "value": 0.941027777777778
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "beat_f",
+    "value": 0.9479768786127167
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "downbeat_f",
+    "value": 0.9655172413793104
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "section_boundary_hit",
+    "value": 0.16666666666666666
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0192]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "chord_majmin",
+    "value": 0.9893688888888885
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "chord_sevenths",
+    "value": 0.9893688888888885
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "beat_f",
+    "value": 0.9514563106796117
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "downbeat_f",
+    "value": 0.9523809523809523
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "section_boundary_hit",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0620]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "chord_majmin",
+    "value": 0.9807422222222222
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "chord_sevenths",
+    "value": 0.9695377777777778
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "beat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "section_boundary_hit",
+    "value": 0.8571428571428571
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0758]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "all_note_f1",
+    "value": 0.6047297297297297
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "chord_majmin",
+    "value": 0.8595759283340559
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "chord_sevenths",
+    "value": 0.267627510475365
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "beat_f",
+    "value": 0.9894736842105264
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "all_note_f1",
+    "value": 0.4366812227074236
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "chord_majmin",
+    "value": 0.41567782834850453
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "chord_sevenths",
+    "value": 0.41567782834850453
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "beat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_solo]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "all_note_f1",
+    "value": 0.6478375992939099
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "chord_majmin",
+    "value": 0.9532627149255888
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "chord_sevenths",
+    "value": 0.6986932885421182
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "beat_f",
+    "value": 0.9896907216494846
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "downbeat_f",
+    "value": 0.9600000000000001
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "all_note_f1",
+    "value": 0.3816793893129771
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "chord_majmin",
+    "value": 0.2700883181621153
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "chord_sevenths",
+    "value": 0.2700883181621153
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "beat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "downbeat_f",
+    "value": 0.6666666666666666
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_solo]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "all_note_f1",
+    "value": 0.5647058823529412
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "chord_majmin",
+    "value": 0.7292029582237988
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "chord_sevenths",
+    "value": 0.5876658854084186
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "beat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_comp]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "all_note_f1",
+    "value": 0.052401746724890834
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "chord_majmin",
+    "value": 0.03287980046685644
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "chord_sevenths",
+    "value": 0.03287980046685644
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "beat_f",
+    "value": 0.6222222222222222
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Funk1-114-Ab_solo]",
+    "metric": "truth_offset_s",
+    "value": -0.24
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "all_note_f1",
+    "value": 0.0449438202247191
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "lyrics_wer",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_2]",
+    "metric": "all_note_f1",
+    "value": 0.2709677419354839
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_2]",
+    "metric": "melody_note_f1",
+    "value": 0.22680412371134023
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_2]",
+    "metric": "lyrics_wer",
+    "value": 0.14285714285714285
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_2]",
+    "metric": "truth_offset_s",
+    "value": -0.07
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_3]",
+    "metric": "all_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_3]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_3]",
+    "metric": "lyrics_wer",
+    "value": 0.13636363636363635
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_3]",
+    "metric": "truth_offset_s",
+    "value": -0.04
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_4]",
+    "metric": "all_note_f1",
+    "value": 0.023529411764705882
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_4]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_4]",
+    "metric": "lyrics_wer",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_4]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_5]",
+    "metric": "all_note_f1",
+    "value": 0.02127659574468085
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_5]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_5]",
+    "metric": "lyrics_wer",
+    "value": 1.2142857142857142
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_5]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_6]",
+    "metric": "all_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_6]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_6]",
+    "metric": "lyrics_wer",
+    "value": 0.10810810810810811
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_6]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_7]",
+    "metric": "all_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_7]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_7]",
+    "metric": "lyrics_wer",
+    "value": 0.75
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_7]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "all_note_f1",
+    "value": 0.09195402298850575
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "melody_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "lyrics_wer",
+    "value": 0.1111111111111111
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|HILA_-_Give_Me_the_Same]",
+    "metric": "lyrics_wer",
+    "value": 0.5900621118012422
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|HILA_-_Give_Me_the_Same]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|Quentin_Hannappe_-_Keep_On]",
+    "metric": "lyrics_wer",
+    "value": 0.4857142857142857
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[synthpop|jamendolyrics|Quentin_Hannappe_-_Keep_On]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Kinematic_-_Peyote]",
+    "metric": "lyrics_wer",
+    "value": 0.5102040816326531
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Kinematic_-_Peyote]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Avercage_-_Embers]",
+    "metric": "lyrics_wer",
+    "value": 0.8359788359788359
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Avercage_-_Embers]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Color_Out_-_Falling_Star]",
+    "metric": "lyrics_wer",
+    "value": 0.5357142857142857
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|jamendolyrics|Color_Out_-_Falling_Star]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "downbeat_f",
+    "value": 0.23880597014925373
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "section_boundary_hit",
+    "value": 0.5
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "sama_f",
+    "value": 0.23880597014925373
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "downbeat_f",
+    "value": 0.0851063829787234
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "sama_f",
+    "value": 0.574468085106383
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "downbeat_f",
+    "value": 0.17475728155339804
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "sama_f",
+    "value": 0.21359223300970873
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "downbeat_f",
+    "value": 0.08695652173913043
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "section_boundary_hit",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "sama_f",
+    "value": 0.08695652173913043
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "downbeat_f",
+    "value": 0.1904761904761905
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "section_boundary_hit",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "sama_f",
+    "value": 0.1904761904761905
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "all_note_f1",
+    "value": 0.605586592178771
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "melody_note_f1",
+    "value": 0.008620689655172414
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "instrument_note_f1",
+    "value": 0.3522142121524202
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "chord_majmin",
+    "value": 0.5942693598711913
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "chord_sevenths",
+    "value": 0.5942693598711913
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "beat_f",
+    "value": 0.996282527881041
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|001]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "all_note_f1",
+    "value": 0.5797838525111252
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "melody_note_f1",
+    "value": 0.06153846153846154
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "instrument_note_f1",
+    "value": 0.3118932038834952
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "chord_majmin",
+    "value": 0.8954149446029068
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "chord_sevenths",
+    "value": 0.8795679631652418
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "beat_f",
+    "value": 0.6164874551971327
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|002]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "all_note_f1",
+    "value": 0.7071352502662407
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "melody_note_f1",
+    "value": 0.08053691275167785
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "instrument_note_f1",
+    "value": 0.33212669683257917
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "chord_majmin",
+    "value": 0.9775093106936572
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "chord_sevenths",
+    "value": 0.8735397991291399
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "beat_f",
+    "value": 0.9877551020408164
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|003]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "all_note_f1",
+    "value": 0.06355932203389829
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "melody_note_f1",
+    "value": 0.06521739130434782
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "chord_majmin",
+    "value": 0.49957970684552466
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "chord_sevenths",
+    "value": 0.39470530695159856
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "beat_f",
+    "value": 0.6468646864686468
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|004]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "all_note_f1",
+    "value": 0.6248196248196248
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "melody_note_f1",
+    "value": 0.08955223880597016
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "instrument_note_f1",
+    "value": 0.38772845953002616
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "chord_majmin",
+    "value": 0.5308549423805093
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "chord_sevenths",
+    "value": 0.41647408523322527
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "beat_f",
+    "value": 0.6298701298701298
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|pop909|005]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "all_note_f1",
+    "value": 0.49701573521432435
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "beat_f",
+    "value": 0.8208616780045351
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]",
+    "metric": "all_note_f1",
+    "value": 0.13113628561620322
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]",
+    "metric": "instrument_note_f1",
+    "value": 0.03429752066115703
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]",
+    "metric": "beat_f",
+    "value": 0.34
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2167]",
+    "metric": "truth_offset_s",
+    "value": -0.56
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]",
+    "metric": "all_note_f1",
+    "value": 0.0048721071863581005
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]",
+    "metric": "beat_f",
+    "value": 0.6194398682042834
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2298]",
+    "metric": "truth_offset_s",
+    "value": 0.09
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]",
+    "metric": "all_note_f1",
+    "value": 0.6535733769776323
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]",
+    "metric": "instrument_note_f1",
+    "value": 0.8082474226804123
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]",
+    "metric": "beat_f",
+    "value": 0.9
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2303]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]",
+    "metric": "all_note_f1",
+    "value": 0.07419354838709677
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]",
+    "metric": "beat_f",
+    "value": 0.5733634311512416
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2416]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]",
+    "metric": "all_note_f1",
+    "value": 0.5734903152297759
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]",
+    "metric": "instrument_note_f1",
+    "value": 0.31407739764441955
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]",
+    "metric": "beat_f",
+    "value": 0.8871892925430209
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]",
+    "metric": "downbeat_f",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]",
+    "metric": "meter_correct",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2628]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_08_R1_2008_01-05_ORIG_MID--AUDIO_08_R1_2008_wav--5]",
+    "metric": "all_note_f1",
+    "value": 0.933990895295903
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_08_R1_2008_01-05_ORIG_MID--AUDIO_08_R1_2008_wav--5]",
+    "metric": "instrument_note_f1",
+    "value": 0.9681478568619741
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_08_R1_2008_01-05_ORIG_MID--AUDIO_08_R1_2008_wav--5]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_09_R3_2008_01-07_ORIG_MID--AUDIO_09_R3_2008_wav--2]",
+    "metric": "all_note_f1",
+    "value": 0.9524861878453039
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_09_R3_2008_01-07_ORIG_MID--AUDIO_09_R3_2008_wav--2]",
+    "metric": "instrument_note_f1",
+    "value": 0.9885321100917431
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2008/MIDI-Unprocessed_09_R3_2008_01-07_ORIG_MID--AUDIO_09_R3_2008_wav--2]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2013/ORIG-MIDI_02_7_6_13_Group__MID--AUDIO_06_R1_2013_wav--3]",
+    "metric": "all_note_f1",
+    "value": 0.9331456720619282
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2013/ORIG-MIDI_02_7_6_13_Group__MID--AUDIO_06_R1_2013_wav--3]",
+    "metric": "instrument_note_f1",
+    "value": 0.9753585877160721
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2013/ORIG-MIDI_02_7_6_13_Group__MID--AUDIO_06_R1_2013_wav--3]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2014/MIDI-UNPROCESSED_21-22_R1_2014_MID--AUDIO_21_R1_2014_wav--2]",
+    "metric": "all_note_f1",
+    "value": 0.9273356401384082
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2014/MIDI-UNPROCESSED_21-22_R1_2014_MID--AUDIO_21_R1_2014_wav--2]",
+    "metric": "instrument_note_f1",
+    "value": 0.996282527881041
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|maestro|2014/MIDI-UNPROCESSED_21-22_R1_2014_MID--AUDIO_21_R1_2014_wav--2]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  }
+]

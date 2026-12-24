@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/sinatra_fly_me_to_the_moon.m4a",
+  "duration": 145.5,
+  "window": [
+    10.0,
+    55.0
+  ],
+  "rms": 0.1035,
+  "estimated_tempo_librosa": 123.05,
+  "onset_rate": 3.2,
+  "spectral_flatness": 0.00924,
+  "low_band_ratio": 0.4087,
+  "band_ratios": {
+    "low_lt_250hz": 0.4087,
+    "mid_250_2k": 0.5544,
+    "high_gt_2k": 0.0369
+  },
+  "chroma_peaks": [
+    {
+      "note": "C",
+      "strength": 1.0
+    },
+    {
+      "note": "A",
+      "strength": 0.951
+    },
+    {
+      "note": "F",
+      "strength": 0.92
+    },
+    {
+      "note": "E",
+      "strength": 0.913
+    }
+  ],
+  "image_out": "tests/reports/plots/jazzpop_fly_me_to_the_moon.jpg",
+  "image_bytes": 93968
+}

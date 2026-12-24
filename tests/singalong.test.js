@@ -37,3 +37,11 @@ Deno.test("laneY maps higher pitch to smaller y", () => {
   assertEquals(P.laneY(72, 60, 72, 100, 10), 10);
   assertEquals(P.laneY(66, 60, 72, 100, 10), 50);
 });
+
+Deno.test("flowing harmony: home, its fifth and the sliding voice, also past the end", () => {
+  const flow = { fps: 25, t: 0, home: 54, pitch: [57, 57.5, 58] };
+  assertEquals(P.flowNotes(flow, 0, 0), [54, 61, 57]);
+  assertEquals(P.flowNotes(flow, 0.04, 0.5), [54.5, 61.5, 58]);
+  assertEquals(P.flowNotes(flow, 99, 0), [54, 61, 58]);
+  assertEquals(P.flowNotes(flow, -1, 0), [54, 61, 57]);
+});

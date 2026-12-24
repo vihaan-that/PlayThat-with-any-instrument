@@ -628,7 +628,10 @@ def items_babyslakh() -> list[Item]:
             inst = str(st.get("inst_class") or st.get("midi_program_name") or sid)
             key = "bass" if (inst.lower() == "bass" or prog in _BASS_PROGRAMS) else _slug(inst)
             lay = layers.setdefault(key, {"label": st.get("midi_program_name") or inst, "instrument": _slug(inst), "notes": []})
-            lay["notes"] += notes_from_pm(_load_pm(mid).instruments)
+            notes = notes_from_pm(_load_pm(mid).instruments)
+            if key == "bass":   # Slakh's bass MIDI is written an octave above what its sampler sounds
+                notes = [{**n, "p": n["p"] - 12} for n in notes]
+            lay["notes"] += notes
             lay["notes"].sort(key=lambda n: (n["t"], n["p"]))
         out.append(_item("babyslakh", tid, tdir / "mix.wav", {"layers": layers}))
     return out
@@ -698,7 +701,7 @@ def items_guitarset() -> list[Item]:
         times = np.asarray(t.beats.times, dtype=float)
         bpb = int(pos.max()) if len(pos) else 4
         truth = {"layers": {"guitar": {"label": "Guitar", "instrument": "guitar",
-                                       "notes": notes_from_arrays(t.notes_all.intervals, t.notes_all.pitches)}},
+                                       "notes": notes_from_arrays(t.notes_all.intervals, 440 * 2 ** ((np.asarray(t.notes_all.pitches) - 69) / 12))}},   # GuitarSet pitches are midi
                  "chords": chords_from_labels(t.leadsheet_chords.intervals, t.leadsheet_chords.labels),
                  "beats": [round(float(x), 4) for x in times],
                  "downbeats": [round(float(x), 4) for x, p in zip(times, pos) if p == 1],
@@ -812,8 +815,8 @@ def parse_ts(label: str) -> dict:
 
 
 def musicnet_truth(labels_csv: str, ts: str, sr=44100) -> dict:
-    """Labels: start_time/end_time in samples; start_beat is the running beat position in quarter notes from the
-    start of the score (assumes beat 1.0 is the first downbeat, i.e. no pick-up bar)."""
+    """Labels: start_time/end_time in samples; start_beat counts the time signature's own unit (quarters in
+    3/4, eighths in 6/8) from 0 = the first downbeat, so a pick-up starts late in bar 1 (same as the reference MIDI)."""
     rows = list(csv.DictReader(io.StringIO(labels_csv)))
     layers: dict[str, dict] = {}
     pos: dict[float, list[float]] = {}
@@ -826,22 +829,16 @@ def musicnet_truth(labels_csv: str, ts: str, sr=44100) -> dict:
     for lay in layers.values():
         lay["notes"].sort(key=lambda n: (n["t"], n["p"]))
     meter = parse_ts(ts)
-    n, d = (int(x) for x in ts.split("/"))
-    bar_q = n * 4 / d                              # bar length in quarter notes
-    pulse_q = 1.5 if meter["compound"] else 4 / d  # beat length in quarter notes
+    bar = int(ts.split("/")[0])
     xs = np.array(sorted(pos))
-    ts_med = np.array([float(np.median(pos[x])) for x in xs])
     beats, downbeats = [], []
     if len(xs) > 1:
-        q = 1.0
-        end = xs[-1]
-        while q <= end + 1e-6:
-            if q >= xs[0] - 1e-6:
-                tt = float(np.interp(q, xs, ts_med))
-                beats.append(round(tt, 4))
-                if abs(((q - 1.0) / bar_q) - round((q - 1.0) / bar_q)) < 1e-6:
-                    downbeats.append(round(tt, 4))
-            q += pulse_q
+        ts_med = np.array([float(np.median(pos[x])) for x in xs])
+        for q in range(int(np.ceil(xs[0])), int(xs[-1]) + 1):
+            if q % (3 if meter["compound"] else 1) == 0:
+                beats.append(round(float(np.interp(q, xs, ts_med)), 4))
+                if q % bar == 0:
+                    downbeats.append(beats[-1])
     return {"layers": layers, "beats": beats, "downbeats": downbeats, "meter": meter}
 
 

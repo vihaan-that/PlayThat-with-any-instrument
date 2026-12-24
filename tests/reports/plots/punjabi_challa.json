@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/gurdas_maan_challa.m4a",
+  "duration": 406.74,
+  "window": [
+    30.0,
+    75.0
+  ],
+  "rms": 0.1221,
+  "estimated_tempo_librosa": 161.5,
+  "onset_rate": 4.333,
+  "spectral_flatness": 0.07126,
+  "low_band_ratio": 0.0578,
+  "band_ratios": {
+    "low_lt_250hz": 0.0578,
+    "mid_250_2k": 0.5266,
+    "high_gt_2k": 0.4156
+  },
+  "chroma_peaks": [
+    {
+      "note": "F#",
+      "strength": 1.0
+    },
+    {
+      "note": "G",
+      "strength": 0.645
+    },
+    {
+      "note": "A",
+      "strength": 0.553
+    },
+    {
+      "note": "C#",
+      "strength": 0.542
+    }
+  ],
+  "image_out": "tests/reports/plots/punjabi_challa.jpg",
+  "image_bytes": 91858
+}

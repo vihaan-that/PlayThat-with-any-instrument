@@ -424,19 +424,25 @@ def snap_chords(chords: list[dict], notes: list[dict], window=0.6) -> list[dict]
     return out
 
 
-def mono_line(notes: list[dict], min_dur=0.09) -> list[dict]:
-    """Reduce to one note at a time (keep the louder note on overlaps), drop blips."""
+def mono_line(notes: list[dict], min_dur=0.09, merge=0.06, low=False) -> list[dict]:
+    """Reduce to one note at a time: the louder note wins an overlap, the newer one when equally loud
+    (MuScriptor gives every note the same loudness). Of notes struck together keep the highest, or the
+    lowest with `low`. A pitch that returns within `merge` s is one note split in two (common with
+    vocals); 0 keeps every pluck. Blips are dropped."""
     out: list[dict] = []
     for n in sorted((n for n in notes if n["d"] >= min_dur), key=lambda n: n["t"]):
         if out and n["t"] < out[-1]["t"] + out[-1]["d"] - 0.03:
             prev = out[-1]
-            if n["a"] <= prev["a"]:
+            if n["a"] < prev["a"]:
+                continue
+            if n["t"] - prev["t"] < 0.05 and n["a"] == prev["a"]:
+                if (n["p"] < prev["p"]) == low:
+                    prev["p"], prev["d"] = n["p"], n["d"]
                 continue
             prev["d"] = n["t"] - prev["t"]
             if prev["d"] < min_dur:
                 out.pop()
-        # merge a repeated pitch that was split by a tiny gap (common with vocals)
-        if out and out[-1]["p"] == n["p"] and n["t"] - (out[-1]["t"] + out[-1]["d"]) < 0.06:
+        if out and out[-1]["p"] == n["p"] and n["t"] - (out[-1]["t"] + out[-1]["d"]) < merge and merge:
             out[-1]["d"] = n["t"] + n["d"] - out[-1]["t"]
             continue
         out.append(dict(n))
@@ -453,28 +459,49 @@ def fit_range(notes: list[dict], target_median: int) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- chords
-def chords_and_beats(mix: Path, rhythm: Path, stems: dict[str, Path] | None = None) -> dict:
-    """Beats + downbeats from Beat This!, then chords.recognise on that grid (BTC with
-    power/slash-chord rules; a template + bass-root Viterbi fallback when BTC is unavailable).
-
-    When the bars are not cleanly 3 or 4 beats long, madmom's DBN re-decodes the Beat This!
-    activations with 2..9 beats per bar (facts.redecode). Returns {chords, beats, downbeats,
-    tempo, bar_beats}; `bar_beats` is the tracked beat grid before any half-time split (the
-    grid the meter is counted on)."""
-    import chords as chordrec
+def steady_beats(rhythm: Path):
+    """(beats, downbeats, fine) at a speed one would tap; fine = every beat the tracker heard, a chord may change on it."""
     bt, downbeats, act = beat_times(rhythm, with_activations=True)
     if act is not None and facts.needs_redecode(bt, downbeats):
         again = facts.redecode(act, BEAT_FPS)
         if again is not None and len(again[1]) >= 2:
             bt, downbeats, _ = again
-    bar_beats = [float(b) for b in bt]
+    fine = bt
+    bt, downbeats = facts.comfortable_speed(bt, downbeats)
+    return bt, downbeats, fine if len(fine) > len(bt) else bt
+
+
+def chords_and_beats(mix: Path, rhythm: Path, stems: dict[str, Path] | None = None, has_bass: bool = True) -> dict:
+    """Beats + downbeats from Beat This!, then chords.recognise on that grid (BTC with
+    power/slash-chord rules; a template + bass-root Viterbi fallback when BTC is unavailable).
+
+    When the bars are not cleanly 3 or 4 beats long, madmom's DBN re-decodes the Beat This!
+    activations with 3..9 beats per bar (facts.redecode). A song off concert pitch is retuned first. Returns
+    {chords, beats, downbeats, tempo, fine: the quickest grid a chord may change on, tuning_cents,
+    drum: the low voice is a tuned drum, not a bass}. `has_bass` = the bass stem is loud."""
+    import tempfile
+    import librosa
+    import chords as chordrec
+    import listen
+    bt, downbeats, fine = steady_beats(rhythm)
     tempo = float(60 / np.median(np.diff(bt))) if len(bt) > 1 else 0.0
-    if 0 < tempo < 75:  # half-time lock: split each beat so chords can change on every real beat
-        bt = np.sort(np.concatenate([bt, (bt[:-1] + bt[1:]) / 2]))
-        tempo *= 2
-    found = chordrec.recognise(mix, stems or {}, bt.tolist(), [float(d) for d in downbeats])
-    return {"chords": found, "beats": [float(b) for b in bt], "downbeats": [float(d) for d in downbeats],
-            "tempo": tempo, "bar_beats": bar_beats}
+    if 0 < tempo < 75:
+        fine = np.sort(np.concatenate([bt, (bt[:-1] + bt[1:]) / 2]))
+    bars = [float(d) for d in downbeats]
+    full = stems if stems and len(stems) == 6 else None
+    parts = listen.song_map(mix, bars, full)
+    cents = chordrec.tuning(chordrec.band(mix, {n: p for n, p in (stems or {}).items() if n != "vocals"}))
+    drum = False
+    if full:
+        y = {k: librosa.load(str(stems[k]), sr=22050)[0] for k in ("bass", "guitar", "piano", "other")}
+        drum = listen.drum_below(y["bass"], y["guitar"] + y["piano"] + y["other"], 22050, cents / 100, has_bass)
+    with tempfile.TemporaryDirectory() as d:
+        m, st, k = chordrec.in_tune(mix, stems or {}, cents, d) if abs(cents) > 15 else (mix, stems or {}, 1.0)
+        grid, slow = (fine * k).tolist(), [b * k for b in bars]
+        found = chordrec.recognise(m, st, grid, slow, parts, not drum)
+    found = [{**c, "t": round(c["t"] / k, 3), "d": round(c["d"] / k, 3)} for c in found] if k != 1 else found
+    return {"chords": found, "beats": [float(b) for b in bt], "downbeats": bars, "tempo": tempo,
+            "fine": [float(b) for b in fine], "tuning_cents": round(cents), "drum": drum}
 
 
 _QUALITY_TONES = {"": (0, 4, 7), "m": (0, 3, 7), "7": (0, 4, 10), "maj7": (0, 4, 11), "m7": (0, 3, 10),
@@ -601,20 +628,97 @@ def add_style(result: dict, stems: dict[str, Path] | None, start: float = 0.0) -
     if vocals is not None and Path(vocals).exists() and secs:
         kinds = style.vocal_types(Path(vocals), [{**x, "t": x["t"] - start} for x in secs])
         for x, kind in zip(secs, kinds):
-            x["vocal"] = kind
+            # gamakas slide too much to pass for held notes, but nobody raps over a tanpura
+            x["vocal"] = "sung" if result.get("texture") == "drone" and kind != "none" else kind
+    if result.get("texture") == "harmonic" and style.vocal_share(result, "rap", "scream") > 0.5:
+        result["texture"] = "rhythm"
     guess = style.guess_style(result, stems)
     result["style"], result["style_scores"] = guess["style"], guess["scores"]
     return style.split_rap_melody(result)
+
+
+def add_lines(result: dict, stems: dict[str, Path], drum: bool, start: float = 0.0) -> dict:
+    """What every song has, whoever plays it, read from the sound itself: `phrases` [{t, d}] between
+    the breaths of the tune; `vocal_line`, the singer's pitch as an
+    unbroken curve (25 a second, midi, None = silent, whatever the way of singing); `lead_line` and layers.lead, the
+    tune of the instruments where nobody sings; and layers.bass, the lowest voice, when no bass player was written down."""
+    import librosa
+    import listen
+    y = {k: librosa.load(str(p), sr=22050, mono=True)[0] for k, p in stems.items() if k != "drums"}
+    n = min(map(len, y.values()))
+    y = {k: v[:n] for k, v in y.items()}
+    tuned = result.get("tuning_cents", 0) / 100
+    above = y["guitar"] + y["piano"] + y["other"]
+    voice = listen.sung_line(y["vocals"], sum(y.values()), 22050)
+    sung = voice["pitch"]
+    # 100 a second -> 25, None where silent
+    slim = lambda p: {"fps": 25, "t": start, "pitch": [round(float(np.nanmean(q)), 2) if np.isfinite(q).any() else None
+                                                       for q in p[:len(p) // 4 * 4].reshape(-1, 4)]}
+    result["vocal_line"] = slim(sung)
+    shift = lambda notes: [{**x, "t": round(x["t"] + start, 3)} for x in notes]
+    line, notes = listen.played_line(above, listen.nobody_sings(sung), 22050, tuned)
+    n = len(line["pitch"])
+    result["phrases"] = shift(listen.phrases(np.isfinite(sung[:n]) | np.isfinite(line["pitch"]),
+                                             np.where(np.isfinite(sung[:n]), voice["loud"][:n], line["loud"])))
+    if notes:
+        result["lead_line"] = slim(line["pitch"])
+        result["layers"]["lead"] = {"label": "Lead line where nobody sings", "notes": shift(notes)}
+    if drum or not result["has_bass"] or not result["layers"].get("bass", {}).get("notes"):
+        low = listen.as_notes(listen.lowest_line(above if drum else above + y["bass"], 22050), tuned, steady=drum)
+        result["layers"]["bass"] = {"label": "Lowest voice (no bass player)", "drum": drum,
+                                    "notes": shift([{**x, "h": "l"} for x in low])}
+    return result
+
+
+def hear_harmony(mix, start: float = 0.0):
+    """listen.harmony_jumps of a recording that begins `start` seconds into the song, in the song's own time."""
+    import librosa
+    import listen
+    chroma, fps, jumps = listen.harmony_jumps(librosa.load(str(mix), sr=22050, mono=True)[0], 22050)
+    return np.pad(chroma, ((0, 0), (int(round(start * fps)), 0))), fps, jumps + start
+
+
+def add_harmony(result: dict, sound=None) -> dict:
+    """Home and everything counted from it: tonic_hz, a roman numeral and a `source` on every chord, chords the tune
+    suggests where the instruments give none (`suggested_chords`, never mixed into `chords`), both together where a chord
+    stands still (`combined_chords`), a slow voice to sing over (`flow`), degrees on the tune. `sound` = hear_harmony."""
+    import chords as chordrec
+    key, layers = result["key"], result["layers"]
+    result["tonic_hz"] = facts.home_hz(key, result.get("tuning_cents", 0))
+    result["chords"] = chordrec.sources(result["chords"])
+    tune = [n for k in ("melody", "lead") for n in layers.get(k, {}).get("notes", [])]
+    bars = result.get("downbeats") or []
+    beats, starts = np.asarray(result.get("beats") or [-9.0], float), []
+    for x in result.get("phrases", []):                          # a singer comes in around the beat, a chord on it
+        near = float(beats[np.abs(beats - x["t"]).argmin()])
+        starts.append(near if abs(near - x["t"]) < 0.35 else x["t"])
+    result["suggested_chords"] = chordrec.suggested(tune, bars, key, result["chords"], starts, sound)
+    for c in result["chords"] + result["suggested_chords"]:
+        c["name"] = facts.spell_chord(c["name"], key)
+        c["roman"] = facts.roman(c["name"], key)
+        if "/" in c["name"]:
+            c["bass"] = c["name"].split("/")[1]
+    result["combined_chords"] = chordrec.combined(result["chords"], result["suggested_chords"], bars)
+    end = max([x["t"] + x["d"] for x in tune + result["chords"]], default=0)
+    result["flow"] = {"fps": 25, "t": 0.0, "home": 48 + facts.tonic_pc(key),
+                      "pitch": np.round(chordrec.flowing(tune, result["combined_chords"], key, end), 2).tolist()}
+    for n in tune:
+        n["deg"] = facts.degree(n["p"], key)
+    return result
 
 
 def add_indian(result: dict, mix: Path, vocals: Path | None, start: float = 0.0) -> dict:
     """Indian mode (indian.analyse): tonic_hz, svaras, raga_suggestions, tala_candidates, with
     times made absolute. For Carnatic/Hindustani classical, the sama replaces the downbeats."""
     import indian
-    got = indian.analyse(Path(mix), Path(vocals) if vocals else Path(mix), result.get("style", ""))
+    got = indian.analyse(Path(mix), Path(vocals) if vocals else Path(mix), result.get("style", ""), result.get("tonic_hz"))
     for k in ("tonic_hz", "raga_suggestions", "tala_candidates"):
         if k in got:
             result[k] = got[k]
+    if result.get("lyrics_language") in ("hi", "ur", "pa"):   # the same cycles by their northern names
+        north = {"Adi": "Keherwa", "Rupaka": "Dadra", "Tisra Triputa": "Dadra"}
+        for x in result.get("tala_candidates", []):
+            x["name"] = north.get(x["name"], x["name"])
     result["svaras"] = [{**x, "t": round(x["t"] + start, 3)} for x in got.get("svaras", [])]
     if result.get("style") == "indian-classical" and got.get("downbeats"):
         result["downbeats"] = [round(float(t) + start, 3) for t in got["downbeats"]]
@@ -657,6 +761,18 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
     result: dict = {"version": 2, "mode": mode, "layers": {}, "stems": {}}
     rel = lambda p: "/" + p.resolve().relative_to(Path(__file__).resolve().parent).as_posix()
 
+    if mode == "listen":   # module 1 of the ear: only the pulse and the song map
+        import listen
+        progress("Clapping along, then mapping the parts", 0.3)
+        result.update(listen.listen(mix))
+        for k in ("beats", "downbeats"):
+            result[k] = [round(t + start, 3) for t in result[k]]
+        result["sections"] = [{**x, "t": round(x["t"] + start, 3)} for x in result["sections"]]
+        result["pulse"]["doubtful"] = [round(t + start, 2) for t in result["pulse"]["doubtful"]]
+        result["audio"], result["start"] = rel(mix), start
+        progress("Done", 1.0)
+        return result
+
     if mode == "piano":
         progress("Transcribing piano with Transkun", 0.15)
         notes = transkun(mix, work / "piano.mid")
@@ -673,7 +789,10 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
         stage = f"Transcribing every instrument with MuScriptor-{MUS_SIZE}"
         progress(stage + " (the first run downloads the model)", 0.2)
         parts = muscriptor(mix, progress=lambda f: progress(stage, 0.2 + 0.35 * f))
-        melody = bass = None
+        import style
+        progress("Hearing what kind of music it is", 0.55)
+        result.update(style.hear_texture(stems, parts))
+        melody, bass = None, None if result["has_bass"] else []           # [] = add_lines writes the lowest voice
         if parts is not None:
             result["engine"] = f"MuScriptor-{MUS_SIZE} + Demucs"
             voice = parts.get("voice", [])
@@ -684,17 +803,17 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
                 again = (muscriptor(stems["vocals"], ["voice"], lambda f: progress(st, 0.55 + 0.07 * f)) or {})
                 if len(again.get("voice", [])) > len(voice):
                     voice = again["voice"]
-            bass_notes = [n for k in BASSES for n in parts.get(k, [])]
-            if rms(stems["bass"]) > 0.1 * rms(mix) and coverage(bass_notes, stems["bass"]) < 0.7:
+            bass_notes = [n for k in BASSES for n in parts.get(k, [])] if result["has_bass"] else []
+            if result["has_bass"] and coverage(bass_notes, stems["bass"]) < 0.7:
                 st = "Transcribing the isolated bass (the full mix hid some of it)"
                 again = muscriptor(stems["bass"], list(BASSES), lambda f: progress(st, 0.62 + 0.06 * f)) or {}
                 again_notes = [n for k in BASSES for n in again.get(k, [])]
                 if len(again_notes) > len(bass_notes):
                     bass_notes = again_notes
             if voice:
-                melody = fit_range(mono_line(voice), 70)
+                melody = mono_line(voice)
             if bass_notes:
-                bass = fit_range(mono_line(bass_notes, 0.08), 40)
+                bass = mono_line(bass_notes, 0.08, merge=0, low=True)
             for k, layer in instrument_layers(parts).items():
                 result["layers"][k] = {**layer, "notes": shift(layer["notes"])}
         else:
@@ -704,14 +823,17 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
                 result["layers"]["piano"] = {"label": "Original piano part", "notes": shift(transkun(stems["piano"], work / "piano.mid"))}
         if melody is None:
             progress("Transcribing the vocal melody (Basic Pitch)", 0.7)
-            melody = fit_range(mono_line(basic_pitch(stems["vocals"], onset=0.45, frame=0.35, min_len_ms=90,
-                                                     fmin=80, fmax=1100)), 70)
+            melody = mono_line(basic_pitch(stems["vocals"], onset=0.45, frame=0.35, min_len_ms=90,
+                                                     fmin=80, fmax=1100))
         if bass is None:
             progress("Transcribing the bass line (Basic Pitch)", 0.75)
             bass = fit_range(mono_line(basic_pitch(stems["bass"], onset=0.5, frame=0.3, min_len_ms=100,
                                                    fmin=30, fmax=400)), 40)
-        result["layers"]["melody"] = {"label": "Vocal melody", "notes": shift([{**n, "h": "r"} for n in melody])}
-        result["layers"]["bass"] = {"label": "Bass line", "notes": shift([{**n, "h": "l"} for n in bass])}
+        placed = fit_range(melody, 70)                    # within reach of the right hand
+        result["layers"]["melody"] = {"label": "Vocal melody", "notes": shift([{**n, "h": "r"} for n in placed]),
+                                      "octave": (placed[0]["p"] - melody[0]["p"]) // 12 if melody else 0}
+        if bass:
+            result["layers"]["bass"] = {"label": "Bass line", "notes": shift([{**n, "h": "l"} for n in bass])}
         result["_melody"] = melody
         if lyrics:
             progress("Writing down the words (Whisper)", 0.78)
@@ -745,23 +867,43 @@ def run(src: Path, work: Path, mode: str, start: float = 0.0, end: float | None 
 
     progress("Recognising chords and beats", 0.8)
     stems_for_chords = result.pop("_stems", None)
-    cb = chords_and_beats(harm, rhythm, stems_for_chords)
+    cb = chords_and_beats(harm, rhythm, stems_for_chords, result.get("has_bass", True))
     chords, beats, downbeats = cb["chords"], cb["beats"], cb["downbeats"]
+    result["tuning_cents"] = cb["tuning_cents"]
+    if cb["drum"]:
+        result["layers"].pop("bass", None)
     # align chord changes with real note attacks (bass line in songs, all notes otherwise)
     ref = result["layers"].get("bass") or next(iter(result["layers"].values()), None)
-    if ref:
+    if result.get("texture") == "riff":
+        import chords as chordrec
+        riff = result["layers"]["distorted_electric_guitar"]["notes"]
+        chords = chordrec.riff_chords(chords, [{**n, "t": n["t"] - start} for n in riff], cb["fine"])
+    elif ref:
         chords = snap_chords(chords, [{**n, "t": n["t"] - start} for n in ref["notes"]])
+    if mode == "song":
+        import chords as chordrec
+        chords = chordrec.home_chord(chords, result["layers"].get("melody", {}).get("notes", []),
+                                     chordrec.band(mix, {k: v for k, v in (stems_for_chords or {}).items() if k != "vocals"}))
     chords_abs = [{**c, "t": round(c["t"] + start, 3), "d": round(c["d"], 3)} for c in chords]
     result["chords"] = chords_abs
     result["beats"] = [round(b + start, 3) for b in beats]
     result["tempo"] = round(cb["tempo"], 1)
     result["downbeats"] = [round(b + start, 3) for b in downbeats]
-    result["meter"] = facts.estimate_meter(cb["bar_beats"], downbeats,
+    result["meter"] = facts.estimate_meter(beats, downbeats,
                                            onset_times(result, (stems_for_chords or {}).get("drums"), mix, start))
     progress("Finding the song's sections", 0.84)
     result["sections"] = [{**x, "t": round(x["t"] + start, 3)} for x in facts.sections(mix, downbeats)]
     all_notes = [n for layer in result["layers"].values() for n in layer["notes"]]
     result["key"], result["key_confidence"] = facts.estimate_key(all_notes, chords_abs)
+    import chords as chordrec
+    result["key"] = chordrec.home_key(chords_abs) or result["key"]
+    if result.get("texture") == "drone":
+        import indian
+        result["key"] = facts.settle_home(result["key"], indian.heard_home(mix, stems_for_chords["vocals"], cb["tuning_cents"] / 100))
+    if mode == "song":
+        progress("Following the voice, the lead and the lowest voice", 0.85)
+        add_lines(result, stems_for_chords, cb["drum"], start)
+    add_harmony(result, hear_harmony(mix, start))
     result["default"] = {"song": "arrangement", "guitar": "guitar"}.get(mode, "piano")
     result.pop("_melody", None)
     progress("Guessing the style and how each section is sung", 0.86)

@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/wfsYjGjjQOE.m4a",
+  "duration": 177.18,
+  "window": [
+    15.0,
+    59.977
+  ],
+  "rms": 0.22133,
+  "estimated_tempo_librosa": 99.38,
+  "onset_rate": 6.359,
+  "spectral_flatness": 0.03098,
+  "low_band_ratio": 0.0488,
+  "band_ratios": {
+    "low_lt_250hz": 0.0488,
+    "mid_250_2k": 0.7157,
+    "high_gt_2k": 0.2355
+  },
+  "chroma_peaks": [
+    {
+      "note": "F#",
+      "strength": 1.0
+    },
+    {
+      "note": "Ab",
+      "strength": 0.808
+    },
+    {
+      "note": "A",
+      "strength": 0.63
+    },
+    {
+      "note": "G",
+      "strength": 0.414
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 98.9,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 291,
+    "n_sections": 10
+  },
+  "image_out": "tests/reports/plots/punjabi_jogi.jpg",
+  "image_bytes": 87477
+}

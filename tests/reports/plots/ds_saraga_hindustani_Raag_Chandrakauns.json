@@ -1,0 +1,38 @@
+{
+  "audio": "/Users/prathiba/Documents/music-analysis/tests/data/ds/saraga_hindustani/saraga1.5_hindustani/Raag Malkauns, Chandrakauns & Majh Khamaj Thumri by Satyasheel Deshpande/Raag Chandrakauns/Raag Chandrakauns.mp3.mp3",
+  "duration": 239.075,
+  "window": [
+    0.0,
+    45.0
+  ],
+  "rms": 0.07636,
+  "estimated_tempo_librosa": 129.2,
+  "onset_rate": 0.378,
+  "spectral_flatness": 0.00205,
+  "low_band_ratio": 0.0907,
+  "band_ratios": {
+    "low_lt_250hz": 0.0907,
+    "mid_250_2k": 0.8955,
+    "high_gt_2k": 0.0138
+  },
+  "chroma_peaks": [
+    {
+      "note": "C#",
+      "strength": 1.0
+    },
+    {
+      "note": "F",
+      "strength": 0.674
+    },
+    {
+      "note": "C",
+      "strength": 0.395
+    },
+    {
+      "note": "Ab",
+      "strength": 0.384
+    }
+  ],
+  "image_out": "tests/reports/plots/ds_saraga_hindustani_Raag_Chandrakauns.jpg",
+  "image_bytes": 92714
+}

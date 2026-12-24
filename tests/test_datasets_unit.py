@@ -57,14 +57,14 @@ def test_babyslakh_maps_stems_to_layers(root):
     L = it["truth"]["layers"]
     assert set(L) == {"piano", "bass"}
     assert [n["p"] for n in L["piano"]["notes"]] == [69, 60]
-    assert L["bass"]["notes"][0]["p"] == 40 and L["bass"]["notes"][0]["d"] == 1.0
+    assert L["bass"]["notes"][0]["p"] == 28 and L["bass"]["notes"][0]["d"] == 1.0
 
 
 def test_guitarset_maps_chords_beats_meter(root, monkeypatch):
     manifest(root, "guitarset", ids=["00_Jazz1-130-D_comp"])
     t = NS(audio_mic_path="/x/a_mic.wav", style="Jazz", tempo=130.0,
            beats=NS(times=np.array([0.5, 1.0, 1.5, 2.0, 2.5]), positions=np.array([1, 2, 3, 4, 1])),
-           notes_all=notes([[0.5, 1.0]], [196.0]),
+           notes_all=notes([[0.5, 1.0]], [55.0]),   # midi, unlike the other sets
            leadsheet_chords=NS(intervals=np.array([[0.0, 2.0], [2.0, 4.0]]), labels=["D:min7", "G:7"]))
     monkeypatch.setattr(ds, "_mirdata", lambda n, v=None: NS(track=lambda i: t))
     (it,) = ds.items("guitarset")
@@ -194,16 +194,19 @@ def _labels(rows):
 
 
 def test_musicnet_truth_three_four_and_six_eight():
-    # quarter = 0.5 s; 3/4: 2 bars of 3 quarters (beat positions 1..6)
-    rows = [(0.5 * k, 0.5 * k + 0.4, 41, 60 + k, 1.0 + k) for k in range(6)] + [(0.0, 1.0, 43, 40, 1.0)]
+    # one unit = 0.5 s; 3/4: 2 bars of 3 quarters (positions 0..5)
+    rows = [(0.5 * k, 0.5 * k + 0.4, 41, 60 + k, float(k)) for k in range(6)] + [(0.0, 1.0, 43, 40, 0.0)]
     t = ds.musicnet_truth(_labels(rows), "3/4")
     assert t["meter"] == {"beats_per_bar": 3, "compound": False, "label": "3/4"}
     assert t["beats"] == [0.0, 0.5, 1.0, 1.5, 2.0, 2.5] and t["downbeats"] == [0.0, 1.5]
     assert set(t["layers"]) == {"violin", "cello"} and t["layers"]["violin"]["notes"][1]["p"] == 61
-    # 6/8: beats are dotted quarters (1.5 quarters = 0.75 s), bar = 3 quarters
+    # a pick-up: the first note is beat 3, so the first downbeat is the second note
+    late = ds.musicnet_truth(_labels([(a, b, i, p, q + 2) for a, b, i, p, q in rows]), "3/4")
+    assert late["beats"][0] == 0.0 and late["downbeats"] == [0.5, 2.0]
+    # 6/8 counts eighths: a beat is three of them (1.5 s), a bar six
     t = ds.musicnet_truth(_labels(rows), "6/8")
     assert t["meter"] == {"beats_per_bar": 2, "compound": True, "label": "6/8"}
-    assert t["beats"][:3] == [0.0, 0.75, 1.5] and t["downbeats"] == [0.0, 1.5]
+    assert t["beats"] == [0.0, 1.5] and t["downbeats"] == [0.0]
     assert ds.parse_ts("12/8")["beats_per_bar"] == 4 and ds.parse_ts("4/4")["beats_per_bar"] == 4
 
 

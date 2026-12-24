@@ -93,7 +93,7 @@ Deno.test("units order and lecture links", () => {
   assert(u.find((x) => x.id === "harmony").html.includes("bass"));
   assert(u.find((x) => x.id === "rhythm").exercises.some((e) => e.kind === "meter"));
   const ind = L.units(styled("indian-classical"));
-  assertEquals(ind.map((x) => x.id), ["instruments", "sruti", "tala", "raga", "melody", "form", "review"]);
+  assertEquals(ind.map((x) => x.id), ["instruments", "sruti", "tala", "raga", "melody", "harmony", "form", "review"]);
   assertEquals(ind.map((x) => x.id), L.INDIAN_ORDER);
   assert(!("steps" in L));
   for (const x of ind) assert(x.lecture.url.startsWith("https://oyc.yale.edu/"));
@@ -301,4 +301,14 @@ Deno.test("old results (layers/chords/beats/tempo only) still work", () => {
   assert(Array.isArray(L.exercises(old)));
   assertEquals(L.ostinato(old), []);
   assertNotEquals(L.units({}).length, 0);
+});
+
+Deno.test("a song over a drone still gets its chords in the lesson", () => {
+  const r = { ...styled("indian-classical"), texture: "drone" };
+  const h = L.units(r).find((x) => x.id === "harmony");
+  assert(h, "Indian songs have a harmony unit");
+  assert(h.html.includes("The chords found here") && h.html.includes("drone"));
+  assert(!h.html.includes("Wright's trick"), "there may be no bass line to follow");
+  const one = L.units({ ...r, chords: [{ t: 0, d: 60, name: "F#m", conf: 0.9 }] }).find((x) => x.id === "harmony").html;
+  assert(one.includes("stays on one chord") && !one.includes("change above"), "Nagumomu: nothing changes above the drone");
 });

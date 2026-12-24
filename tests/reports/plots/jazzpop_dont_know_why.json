@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/norah_jones_dont_know_why.m4a",
+  "duration": 186.22,
+  "window": [
+    10.0,
+    55.0
+  ],
+  "rms": 0.19638,
+  "estimated_tempo_librosa": 89.1,
+  "onset_rate": 3.422,
+  "spectral_flatness": 0.01226,
+  "low_band_ratio": 0.301,
+  "band_ratios": {
+    "low_lt_250hz": 0.301,
+    "mid_250_2k": 0.6554,
+    "high_gt_2k": 0.0437
+  },
+  "chroma_peaks": [
+    {
+      "note": "Bb",
+      "strength": 1.0
+    },
+    {
+      "note": "F",
+      "strength": 0.888
+    },
+    {
+      "note": "D",
+      "strength": 0.808
+    },
+    {
+      "note": "Eb",
+      "strength": 0.53
+    }
+  ],
+  "image_out": "tests/reports/plots/jazzpop_dont_know_why.jpg",
+  "image_bytes": 94168
+}

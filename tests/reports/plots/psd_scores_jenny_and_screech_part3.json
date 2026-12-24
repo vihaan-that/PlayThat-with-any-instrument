@@ -1,0 +1,44 @@
+[
+ {
+  "from": 0,
+  "to": 120,
+  "bass_psd_cos": 0.778,
+  "bass_cover": 0.911,
+  "vocal_psd_cos": 0.829,
+  "vocal_cover": 0.97,
+  "chord_psd_cos": 0.76,
+  "chord_cover": 0.996,
+  "silence_fp": 0.018,
+  "bass_psd_cos_tritone_off": 0.434,
+  "vocal_psd_cos_tritone_off": 0.148,
+  "chord_psd_cos_tritone_off": 0.372
+ },
+ {
+  "from": 120,
+  "to": 240,
+  "bass_psd_cos": 0.728,
+  "bass_cover": 0.738,
+  "vocal_psd_cos": 0.759,
+  "vocal_cover": 0.969,
+  "chord_psd_cos": 0.745,
+  "chord_cover": 0.726,
+  "silence_fp": 0.016,
+  "bass_psd_cos_tritone_off": 0.396,
+  "vocal_psd_cos_tritone_off": 0.221,
+  "chord_psd_cos_tritone_off": 0.437
+ },
+ {
+  "from": 240,
+  "to": 360,
+  "bass_psd_cos": 0.689,
+  "bass_cover": 0.662,
+  "vocal_psd_cos": 0.776,
+  "vocal_cover": 0.97,
+  "chord_psd_cos": 0.724,
+  "chord_cover": 0.751,
+  "silence_fp": 0.006,
+  "bass_psd_cos_tritone_off": 0.42,
+  "vocal_psd_cos_tritone_off": 0.272,
+  "chord_psd_cos_tritone_off": 0.46
+ }
+]

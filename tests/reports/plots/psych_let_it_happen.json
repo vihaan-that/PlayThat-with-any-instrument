@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/YqlLjeM0l_4.m4a",
+  "duration": 467.72,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.38279,
+  "estimated_tempo_librosa": 123.05,
+  "onset_rate": 4.6,
+  "spectral_flatness": 0.02187,
+  "low_band_ratio": 0.6137,
+  "band_ratios": {
+    "low_lt_250hz": 0.6137,
+    "mid_250_2k": 0.3452,
+    "high_gt_2k": 0.0411
+  },
+  "chroma_peaks": [
+    {
+      "note": "Ab",
+      "strength": 1.0
+    },
+    {
+      "note": "F#",
+      "strength": 0.793
+    },
+    {
+      "note": "A",
+      "strength": 0.786
+    },
+    {
+      "note": "Eb",
+      "strength": 0.627
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 125.0,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 974,
+    "n_sections": 9
+  },
+  "image_out": "tests/reports/plots/psych_let_it_happen.jpg",
+  "image_bytes": 92645
+}

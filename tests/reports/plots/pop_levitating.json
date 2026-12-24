@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/dua_lipa_levitating.m4a",
+  "duration": 230.16,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.44513,
+  "estimated_tempo_librosa": 103.36,
+  "onset_rate": 4.244,
+  "spectral_flatness": 0.03335,
+  "low_band_ratio": 0.7009,
+  "band_ratios": {
+    "low_lt_250hz": 0.7009,
+    "mid_250_2k": 0.2329,
+    "high_gt_2k": 0.0662
+  },
+  "chroma_peaks": [
+    {
+      "note": "E",
+      "strength": 1.0
+    },
+    {
+      "note": "F#",
+      "strength": 0.916
+    },
+    {
+      "note": "B",
+      "strength": 0.885
+    },
+    {
+      "note": "C#",
+      "strength": 0.798
+    }
+  ],
+  "image_out": "tests/reports/plots/pop_levitating.jpg",
+  "image_bytes": 93139
+}

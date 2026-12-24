@@ -7,6 +7,11 @@
 
   // ------------------------------------------------------------ pure helpers
   const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // the three voices of the flowing harmony at song time t: home, its fifth, and the voice that slides
+  const flowNotes = (flow, t, shift) => {
+    const i = Math.min(flow.pitch.length - 1, Math.max(0, Math.round((t - flow.t) * flow.fps)));
+    return [flow.home, flow.home + 7, flow.pitch[i]].map((p) => p + shift);
+  };
   const hzToMidi = (hz) => 69 + 12 * Math.log2(hz / 440);
 
   // Index of the word being sung at time t: the last word that started at or before t, kept
@@ -153,7 +158,11 @@
     const synthChk = el("input", { type: "checkbox", checked: s.synth });
     const micBtn = el("button", { type: "button", textContent: "Mic on" });
     if (hasVocals) mix.append(lbl("Guide vocals", guideVol));
-    mix.append(lbl("Synth guide", synthChk), micBtn);
+    const flow = res.flow && (res.flow.pitch || []).length ? res.flow : null;
+    const flowChk = el("input", { type: "checkbox", id: "flowPad" });
+    mix.append(lbl("Synth guide", synthChk));
+    if (flow) mix.append(lbl("Flowing harmony", flowChk));
+    mix.append(micBtn);
     const fitSel = el("select");
     [["", "Fit to my voice..."], ["low", "Lower voice"], ["high", "Higher voice"]].forEach(([v, t]) => fitSel.appendChild(el("option", { value: v, textContent: t })));
     if (globalThis.Instruments && baseModel.notes.length) mix.append(fitSel);
@@ -240,6 +249,26 @@
         o.start(when); o.stop(when + dur + 0.05);
       }
       s.schedFrom = Math.max(s.schedFrom, limit);
+    }
+
+    // flowing harmony: home and its fifth held, and one voice sliding along res.flow. Follows the recording's tuning.
+    function playFlow() {
+      if (!s.ctx || !flow) return;
+      const now = s.ctx.currentTime, on = s.playing && flowChk.checked;
+      if (!s.pad) {
+        if (!on) return;
+        const g = s.ctx.createGain(); g.gain.value = 0; g.connect(s.master);
+        const osc = [0.5, 0.35, 0.6].map((v) => {
+          const o = s.ctx.createOscillator(), og = s.ctx.createGain();
+          o.type = "triangle"; og.gain.value = v; o.connect(og); og.connect(g); o.start();
+          return o;
+        });
+        s.pad = { g, osc, on: false };
+      }
+      const p = flowNotes(flow, s.t, s.tr + (res.tuning_cents || 0) / 100);
+      if (on) s.pad.osc.forEach((o, i) => o.frequency.setTargetAtTime(midiToHz(p[i]), now, s.pad.on ? 0.04 : 0.001));
+      if (on !== s.pad.on) s.pad.g.gain.setTargetAtTime(on ? 0.12 : 0, now, 0.08);
+      s.pad.on = on;
     }
 
     // ---- mic (visual guide only, started by the user's click)
@@ -369,6 +398,7 @@
         else if (s.end > 0 && s.t >= s.end + 0.5) { stop(); seekTo(0); }
         scheduleSynth(); pollMic();
       }
+      playFlow();
       seek.value = s.t; timeTxt.textContent = fmt(s.t);
       draw(); drawLyrics(currentWordIndex(s.words, s.t));
       s.raf = requestAnimationFrame(tick);
@@ -411,6 +441,6 @@
 
   globalThis.SingAlong = {
     mount, destroy,
-    _pure: { currentWordIndex, laneY, laneX, yin, rms, hzToMidi, midiToHz },
+    _pure: { currentWordIndex, flowNotes, laneY, laneX, yin, rms, hzToMidi, midiToHz },
   };
 })();

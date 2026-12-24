@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/chNf61dQ_bE.m4a",
+  "duration": 209.77,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.25134,
+  "estimated_tempo_librosa": 152.0,
+  "onset_rate": 3.178,
+  "spectral_flatness": 0.00681,
+  "low_band_ratio": 0.8088,
+  "band_ratios": {
+    "low_lt_250hz": 0.8088,
+    "mid_250_2k": 0.1863,
+    "high_gt_2k": 0.0049
+  },
+  "chroma_peaks": [
+    {
+      "note": "G",
+      "strength": 1.0
+    },
+    {
+      "note": "D",
+      "strength": 0.862
+    },
+    {
+      "note": "C#",
+      "strength": 0.648
+    },
+    {
+      "note": "F#",
+      "strength": 0.411
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 77.4,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 261,
+    "n_sections": 6
+  },
+  "image_out": "tests/reports/plots/folk_the_fruits.jpg",
+  "image_bytes": 90473
+}

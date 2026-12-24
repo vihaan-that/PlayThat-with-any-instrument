@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/avicii_wake_me_up.m4a",
+  "duration": 251.45,
+  "window": [
+    30.0,
+    75.0
+  ],
+  "rms": 0.37981,
+  "estimated_tempo_librosa": 123.05,
+  "onset_rate": 5.067,
+  "spectral_flatness": 0.03361,
+  "low_band_ratio": 0.6377,
+  "band_ratios": {
+    "low_lt_250hz": 0.6377,
+    "mid_250_2k": 0.2489,
+    "high_gt_2k": 0.1134
+  },
+  "chroma_peaks": [
+    {
+      "note": "D",
+      "strength": 1.0
+    },
+    {
+      "note": "A",
+      "strength": 0.827
+    },
+    {
+      "note": "F#",
+      "strength": 0.82
+    },
+    {
+      "note": "B",
+      "strength": 0.7
+    }
+  ],
+  "image_out": "tests/reports/plots/electronic_wake_me_up.jpg",
+  "image_bytes": 93758
+}

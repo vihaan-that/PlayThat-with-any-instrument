@@ -368,8 +368,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(501, {"error": f"High-quality models not installed ({HQ_ERROR})"})
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         mode = q.get("mode", "piano")
-        if mode not in ("piano", "song", "guitar"):
-            return self.send_json(400, {"error": "mode must be piano, song or guitar"})
+        if mode not in ("piano", "song", "guitar", "listen"):
+            return self.send_json(400, {"error": "mode must be piano, song, guitar or listen"})
         try:
             start = max(0.0, float(q.get("start") or 0))
             end = float(q["end"]) if q.get("end") else None

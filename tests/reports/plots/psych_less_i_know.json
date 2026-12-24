@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/2SUwOgmvzK4.m4a",
+  "duration": 217.41,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.44857,
+  "estimated_tempo_librosa": 117.45,
+  "onset_rate": 3.089,
+  "spectral_flatness": 0.02211,
+  "low_band_ratio": 0.5682,
+  "band_ratios": {
+    "low_lt_250hz": 0.5682,
+    "mid_250_2k": 0.3765,
+    "high_gt_2k": 0.0552
+  },
+  "chroma_peaks": [
+    {
+      "note": "C#",
+      "strength": 1.0
+    },
+    {
+      "note": "E",
+      "strength": 0.991
+    },
+    {
+      "note": "Eb",
+      "strength": 0.773
+    },
+    {
+      "note": "B",
+      "strength": 0.736
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 117.0,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 422,
+    "n_sections": 6
+  },
+  "image_out": "tests/reports/plots/psych_less_i_know.jpg",
+  "image_bytes": 87607
+}

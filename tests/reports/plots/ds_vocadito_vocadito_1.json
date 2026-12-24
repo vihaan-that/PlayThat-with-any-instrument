@@ -1,0 +1,38 @@
+{
+  "audio": "/Users/prathiba/Documents/music-analysis/tests/data/ds/vocadito/Audio/vocadito_1.wav",
+  "duration": 33.212,
+  "window": [
+    0.0,
+    33.212
+  ],
+  "rms": 0.01579,
+  "estimated_tempo_librosa": 112.35,
+  "onset_rate": 2.439,
+  "spectral_flatness": 0.01993,
+  "low_band_ratio": 0.3529,
+  "band_ratios": {
+    "low_lt_250hz": 0.3529,
+    "mid_250_2k": 0.619,
+    "high_gt_2k": 0.0281
+  },
+  "chroma_peaks": [
+    {
+      "note": "D",
+      "strength": 1.0
+    },
+    {
+      "note": "C",
+      "strength": 0.757
+    },
+    {
+      "note": "Eb",
+      "strength": 0.752
+    },
+    {
+      "note": "C#",
+      "strength": 0.709
+    }
+  ],
+  "image_out": "tests/reports/plots/ds_vocadito_vocadito_1.jpg",
+  "image_bytes": 92690
+}

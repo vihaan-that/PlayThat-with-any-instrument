@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/nfak_tumhe_dillagi.m4a",
+  "duration": 971.13,
+  "window": [
+    60.0,
+    105.0
+  ],
+  "rms": 0.27654,
+  "estimated_tempo_librosa": 143.55,
+  "onset_rate": 4.289,
+  "spectral_flatness": 0.01993,
+  "low_band_ratio": 0.2283,
+  "band_ratios": {
+    "low_lt_250hz": 0.2283,
+    "mid_250_2k": 0.6526,
+    "high_gt_2k": 0.1191
+  },
+  "chroma_peaks": [
+    {
+      "note": "Ab",
+      "strength": 1.0
+    },
+    {
+      "note": "G",
+      "strength": 0.945
+    },
+    {
+      "note": "F#",
+      "strength": 0.865
+    },
+    {
+      "note": "A",
+      "strength": 0.812
+    }
+  ],
+  "image_out": "tests/reports/plots/qawwali_tumhe_dillagi.jpg",
+  "image_bytes": 92455
+}

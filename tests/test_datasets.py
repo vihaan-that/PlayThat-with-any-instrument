@@ -173,7 +173,8 @@ def _norm_words(s: str) -> str:
 def _est_layer_notes(result: dict, name: str) -> list[dict]:
     layers = result.get("layers", {})
     if name in layers:
-        return layers[name].get("notes", [])
+        up = 12 * layers[name].get("octave", 0)       # the melody is moved up for the keyboard; score what was sung
+        return [{**n, "p": n["p"] - up} for n in layers[name].get("notes", [])]
     for k, l in layers.items():
         if l.get("instrument") == name:
             return l.get("notes", [])
@@ -219,8 +220,9 @@ def score_item(truth: dict, result: dict) -> dict[str, tuple[float, bool]]:
         f = mir_eval.beat.f_measure(np.asarray(truth["sama"], float), np.asarray(est, float), f_measure_threshold=0.15) if est else 0.0
         m["sama_f"] = (float(f), False)
     if truth.get("raga"):
-        names = [_norm_words(r["name"]) for r in result.get("raga_suggestions", [])[:3]]
-        m["raga_top3"] = (float(_norm_words(truth["raga"]) in names), False)
+        plain = lambda n: _norm_words(n).replace("h", "")     # Saraga writes Candrakauns, Saurastram
+        names = [plain(r["name"]) for r in result.get("raga_suggestions", [])[:3]]
+        m["raga_top3"] = (float(plain(truth["raga"]) in names), False)
     if truth.get("tala"):
         top = (result.get("tala_candidates") or [{}])[0].get("name", "")
         m["tala_top1"] = (float(_norm_words(top) == _norm_words(truth["tala"])), False)

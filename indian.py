@@ -205,21 +205,25 @@ def quantise(cents_track, allowed: list[str] | None = None, hop: float = 0.01) -
     return out
 
 
-def suggest_ragas(pitch_class_hist, ragas: list[dict], k: int = 3) -> list[dict]:
-    """Top-k ragas by cosine similarity of the 12-bin pitch-class histogram (relative to the
-    tonic) with the raga's pitch-class set, scaled down by the share of energy outside it."""
-    h = np.asarray(pitch_class_hist, float)
-    if h.sum() <= 0:
+def suggest_ragas(pitch_class_hist, ragas: list[dict], k: int = 3, up=None, down=None) -> list[dict]:
+    """Top-k ragas for a 12-bin histogram of time spent per note over Sa. `up` and `down` count the notes
+    reached from below and from above: a raga may use a note in one direction only. Each raga is a guess at
+    how the time is spent (Sa and Pa held longest, a little spill outside the scale); score = exp(-distance)
+    from what was heard, 1 = exactly that. The spill and the weight of Sa and Pa were set on 7 recordings."""
+    if np.sum(pitch_class_hist) <= 0:
         return []
-    h = h / h.max()
+    pcs = lambda svaras: {SVARAS[s] // 100 % 12 for s in svaras}
+
+    def apart(heard, scale):
+        h = np.asarray(heard, float) / np.sum(heard)
+        guess = np.array([(1.05 if i in scale else 0.05) + (2 if i in (0, 7) and i in scale else 0) for i in range(12)])
+        return float(np.sum(h[h > 0] * np.log(h[h > 0] / (guess / guess.sum())[h > 0])))
     scored = []
     for r in ragas:
-        pcs = {SVARAS[s] // 100 % 12 for s in r["arohana"] + r["avarohana"]}
-        v = np.zeros(12)
-        v[list(pcs)] = 1.0
-        cos = float(h @ v / (np.linalg.norm(h) * np.linalg.norm(v)))
-        outside = float(h[[i for i in range(12) if i not in pcs]].sum() / h.sum())
-        scored.append({"name": r["name"], "score": round(cos * (1.0 - outside), 4)})
+        rise, fall = pcs(r["arohana"]), pcs(r["avarohana"])
+        far = apart(pitch_class_hist, rise | fall)
+        far += sum(0.5 * apart(way, scale) for way, scale in ((up, rise), (down, fall)) if way is not None and np.sum(way))
+        scored.append({"name": r["name"], "score": round(float(np.exp(-far)), 4)})
     scored.sort(key=lambda s: -s["score"])
     return scored[:k]
 
@@ -265,7 +269,7 @@ def _fallback_tonic(mix) -> float:
     return round(hz, 2)
 
 
-def _fallback_pitch(vocals) -> tuple[float, np.ndarray]:
+def _fallback_pitch(vocals, low=60) -> tuple[float, np.ndarray]:
     """torchfcpe f0 (Hz, 0 = unvoiced) at 10 ms hop."""
     import librosa
     import torch
@@ -275,7 +279,7 @@ def _fallback_pitch(vocals) -> tuple[float, np.ndarray]:
     model = spawn_bundled_infer_model(device="cpu")
     with torch.no_grad():
         f0 = model.infer(torch.from_numpy(y).float()[None, :, None], sr=16000,
-                         decoder_mode="local_argmax", threshold=0.006, f0_min=60, f0_max=1200,
+                         decoder_mode="local_argmax", threshold=0.006, f0_min=low, f0_max=1200,
                          interp_uv=False)
     return 0.01, f0[0, :, 0].numpy()
 
@@ -288,39 +292,54 @@ def _cents(f0, tonic_hz: float) -> np.ndarray:
     return out
 
 
-def _pc_hist(cents: np.ndarray) -> np.ndarray:
-    v = cents[~np.isnan(cents)]
-    if len(v) == 0:
-        return np.zeros(12)
-    return np.bincount(np.round(v / 100.0).astype(int) % 12, minlength=12).astype(float)
+def _sa_of(cents, hop, mix, vocals) -> float | None:
+    """Sa in Hz (C3 to B3) by find_sa, from a pitch line in cents over 440 Hz; None with too little singing."""
+    import librosa
+    y, sr = librosa.load(str(mix), sr=22050, mono=True)
+    if Path(vocals) != Path(mix):
+        v = librosa.load(str(vocals), sr=sr, mono=True)[0]
+        y = y - librosa.util.fix_length(v, size=len(y))
+    step = max(1, round(0.01 / hop))
+    sa = find_sa(69 + np.asarray(cents)[::step] / 100, y, sr)
+    return float(440 * 2 ** ((sa["midi"] + 48 - 69) / 12)) if sa else None    # C3 to B3
 
 
-def analyse(mix, vocals, style: str) -> dict:
-    """Return the Indian-mode keys of result v2 (see docs/superpowers/contracts/result-v2.md)."""
+def heard_home(mix, vocals, tuned=0.0) -> float | None:
+    """The home note by ear, from where the singing rests and what never stops sounding, in midi less the recording's
+    own tuning (`tuned` semitones); None with too little singing."""
+    hop, f0 = _fallback_pitch(vocals)
+    sa = _sa_of(_cents(f0, 440.0), hop, mix, vocals)
+    return None if sa is None else 69 + 12 * float(np.log2(sa / 440)) - tuned
+
+
+def analyse(mix, vocals, style: str, tonic: float | None = None) -> dict:
+    """Return the Indian-mode keys of result v2 (see docs/superpowers/contracts/result-v2.md). `tonic` = Sa in Hz,
+    when the caller already knows it."""
     classical = style == "indian-classical"
     res: dict = {}
 
-    tonic = None
     pitch = None
     tala = None
     if classical:
-        t = _run_worker("tonic", mix)
-        tonic = t and t.get("tonic_hz")
+        t = None if tonic else _run_worker("tonic", mix)
+        tonic = tonic or (t and t.get("tonic_hz"))
         pitch = _run_worker("pitch", vocals)
         tala = _run_worker("tala", mix)
-    if not tonic:
-        tonic = _fallback_tonic(mix)
     if pitch and pitch.get("f0"):
         hop, f0 = pitch.get("hop", 0.01), np.asarray(pitch["f0"], float)
     else:
         hop, f0 = _fallback_pitch(vocals)
+    if not tonic and classical:     # by ear; the key of the mix takes the drone's Pa or Ma for Sa
+        tonic = _sa_of(_cents(f0, 440.0), hop, mix, vocals)
+    if not tonic:
+        tonic = _fallback_tonic(mix)
 
     cents = _cents(f0, tonic)
     res["tonic_hz"] = round(float(tonic), 2)
     if classical:
-        hist = _pc_hist(cents)
         ragas = load_ragas()
-        res["raga_suggestions"] = suggest_ragas(hist, ragas)
+        share, up, down = note_use(held_notes(cents, hop))
+        res["raga_suggestions"] = suggest_ragas(share, ragas, 3, up, down)
         top = next((r for r in ragas if res["raga_suggestions"]
                     and r["name"] == res["raga_suggestions"][0]["name"]), None)
         allowed = None
@@ -335,3 +354,110 @@ def analyse(mix, vocals, style: str) -> dict:
         res["raga_suggestions"] = []
         res["tala_candidates"] = []
     return res
+
+
+# --------------------------------------------------------------------------- listening the raga way
+SVARA_12 = ["S", "R1", "R2", "G2", "G3", "M1", "M2", "P", "D1", "D2", "N2", "N3"]
+
+
+def held_notes(cents, hop=0.01) -> list[tuple[float, float, float]]:
+    """Where the voice sits still (within 60 cents, 80 ms or more): [(start, seconds, cents)]."""
+    out, i, n = [], 0, len(cents)
+    while i < n:
+        if not np.isfinite(cents[i]):
+            i += 1
+            continue
+        j, lo, hi = i + 1, cents[i], cents[i]
+        while j < n and np.isfinite(cents[j]) and max(hi, cents[j]) - min(lo, cents[j]) <= 2 * STABLE_CENTS:
+            lo, hi, j = min(lo, cents[j]), max(hi, cents[j]), j + 1
+        if (j - i) * hop >= STABLE_MIN_S:
+            out.append((i * hop, (j - i) * hop, float(np.median(cents[i:j]))))
+        i = j
+    return out
+
+
+def note_use(held):
+    """Per svara (12 bins over Sa) of held notes in cents: (share of the time, times reached from below, from above)."""
+    if not held:
+        return np.zeros(12), np.zeros(12, int), np.zeros(12, int)
+    start, long, cents = np.array(held).T
+    note = np.round(cents / 100).astype(int)
+    step = np.r_[0, np.diff(note)]
+    joined = np.r_[False, start[1:] - (start + long)[:-1] < 0.4]
+    way = lambda ok: np.bincount(note[ok & joined] % 12, minlength=12)
+    return np.bincount(note % 12, long, 12) / long.sum(), way((step > 0) & (step < 8)), way((step < 0) & (step > -8))
+
+
+def find_sa(pitch, rest, sr) -> dict:
+    """Sa as a listener finds it: the note held most, the note phrases end on, the note the drone never
+    leaves, with Pa above it. `pitch` = the sung line in midi, 100 a second; `rest` = the music without
+    voice or drums. {midi 0..12 (not rounded to a piano key), sure 0..1}, or {} with too little singing."""
+    import librosa
+    import listen
+    held = held_notes(np.asarray(pitch, float) * 100)
+    if not held:
+        return {}
+    start, long, cents = np.array(held).T
+    tuning = np.angle(np.sum(long * np.exp(2j * np.pi * cents / 100))) / (2 * np.pi)
+    note = np.round(cents / 100 - tuning).astype(int) % 12
+    ends = np.r_[start[1:] - (start + long)[:-1], 9] > 0.4                      # a breath comes after it
+    share = lambda w: np.bincount(note, w, 12) / max(w.sum(), 1e-9)
+    C, _ = listen.low_sound(librosa.resample(np.asarray(rest, np.float32), orig_sr=sr, target_sr=22050), 22050)
+    drone = np.zeros(36)                                                       # thirds of a semitone
+    for i, v in enumerate(np.quantile(C.reshape(-1, C.shape[-1]), 0.25, axis=1)):
+        drone[(listen.LOWEST * 3 + i - 1) % 36] += v
+    drone /= drone.max() + 1e-9
+    drone = np.array([drone[int(round((s + tuning) * 3)) % 36] for s in range(12)])
+    score = 0.3 * share(long * ends) + 0.7 * share(long) + 0.2 * drone + 0.2 * np.roll(share(long), -7)
+    first, second = np.sort(score)[::-1][:2]
+    return {"midi": float((score.argmax() + tuning) % 12), "sure": round(float((first - second) / first), 2)}
+
+
+def returning_lines(semitones, window=3.0, close=0.5) -> list[list[float]]:
+    """Sung lines that come back, most often first: [[start, start, ...]]. Lines are compared by shape,
+    and may be stretched in time, as a singer does. `semitones` is 100 a second. `close` was set so that
+    1 in 20 lines "returned" in a different song."""
+    p = np.asarray(semitones, float)
+    q = np.array([np.nanmedian(p[i:i + 10]) if np.isfinite(p[i:i + 10]).any() else 99 for i in range(0, len(p) - 9, 10)])
+    W, n, lines = int(window * 10), len(q), []
+    sung = q < 90
+    onsets = [i for i in range(n - W) if sung[i] and not sung[max(0, i - 3):i].any()]
+    for i in sorted(set(onsets) | set(range(0, n - W, W))):
+        line = q[i:i + W]
+        if sung[i:i + W].mean() < 0.8 or np.std(line[sung[i:i + W]]) < 1.2:    # silence, or one held note
+            continue
+        prev = None
+        for v in line:
+            d = np.minimum(np.abs(v - q), 4)
+            prev = d if prev is None else d + np.minimum(np.minimum(prev + 0.3, np.r_[9e9, prev[:-1]]),
+                                                         np.r_[9e9, 9e9, prev[:-2]])
+        cost, at = prev / W, [i]
+        for j in np.argsort(cost):
+            if cost[j] >= close:
+                break
+            s = max(0, int(j) - W + 1)
+            if all(abs(s - a) >= W for a in at):
+                at.append(s)
+        if len(at) > 1:
+            lines.append(at)
+    taken, out = np.zeros(n + W, bool), []
+    for at in sorted(lines, key=len, reverse=True):
+        free = [a for a in at if not taken[a:a + W].any()]
+        if len(free) > 1:
+            for a in free:
+                taken[a:a + W] = True
+            out.append(sorted(round(a / 10, 1) for a in free))
+    return sorted(out, key=len, reverse=True)
+
+
+def hear(pitch, rest, sr) -> dict:
+    """A song that moves over a drone, not through chords: where Sa is, which notes are used and how much,
+    which way each is reached, which ragas fit, and which lines come back."""
+    sa = find_sa(pitch, rest, sr)
+    if not sa:
+        return {}
+    over_sa = np.asarray(pitch, float) - sa["midi"]
+    share, up, down = note_use(held_notes(over_sa * 100))
+    return {"sa": sa, "notes": [{"name": SVARA_12[k], "share": round(float(share[k]), 3), "up": int(up[k]),
+                                 "down": int(down[k])} for k in range(12) if share[k] >= 0.04],
+            "raga_suggestions": suggest_ragas(share, load_ragas(), 3, up, down), "lines": returning_lines(over_sa)}

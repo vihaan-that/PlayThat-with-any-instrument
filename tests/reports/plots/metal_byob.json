@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/Gs0yvX301zI.m4a",
+  "duration": 255.74,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.40464,
+  "estimated_tempo_librosa": 99.38,
+  "onset_rate": 4.0,
+  "spectral_flatness": 0.07042,
+  "low_band_ratio": 0.5537,
+  "band_ratios": {
+    "low_lt_250hz": 0.5537,
+    "mid_250_2k": 0.2803,
+    "high_gt_2k": 0.1661
+  },
+  "chroma_peaks": [
+    {
+      "note": "C#",
+      "strength": 1.0
+    },
+    {
+      "note": "Ab",
+      "strength": 0.968
+    },
+    {
+      "note": "Eb",
+      "strength": 0.749
+    },
+    {
+      "note": "A",
+      "strength": 0.747
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 101.6,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 498,
+    "n_sections": 10
+  },
+  "image_out": "tests/reports/plots/metal_byob.jpg",
+  "image_bytes": 87165
+}

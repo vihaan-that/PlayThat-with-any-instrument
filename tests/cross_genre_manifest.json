@@ -1,0 +1,919 @@
+[
+  {
+    "id": "vasudeva",
+    "genre": "carnatic",
+    "style": "indian-classical",
+    "allowed_styles": ["indian-classical"],
+    "title": "Vasudeva",
+    "artist": "M.S. Subbulakshmi, Radha Viswanathan",
+    "audio": "downloads/library/U3DXf7YwYyo.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://www.youtube.com/watch?v=U3DXf7YwYyo",
+      "tests/reports/plots/carnatic_vasudeva.json"
+    ],
+    "inspection_note": "Steady CQT tanpura drone harmonics; librosaBPM=161.5, listen tempo=78.7 (Adi tala).",
+    "truth": {
+      "tempo": 78.7,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "F major",
+      "allowed_keys": ["F major", "F minor", "C major"],
+      "style": "indian-classical",
+      "tonic_hz": null,
+      "raga": ["Chenjurutti", "Senchurutti", "Jinjhoti", "Harikambhoji"],
+      "tala": "Adi"
+    }
+  },
+  {
+    "id": "raghuvamsa_sudha",
+    "genre": "carnatic",
+    "style": "indian-classical",
+    "allowed_styles": ["indian-classical"],
+    "title": "Raghuvamsa Sudha",
+    "artist": "M.S. Subbulakshmi, Radha Viswanathan",
+    "audio": "downloads/library/wqhByXPebNI.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://en.wikipedia.org/wiki/Raghuvamsa_Sudha",
+      "tests/reports/plots/carnatic_raghuvamsa.json"
+    ],
+    "inspection_note": "Unambiguous F#3 (185.0 Hz) tanpura drone bar in 12-bin & bass chromagram; C# fifth (Pa); Kadanakutuhalam in Adi tala.",
+    "truth": {
+      "tempo": 105.2,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "F# major",
+      "style": "indian-classical",
+      "tonic_hz": 185.0,
+      "raga": ["Kadanakutuhalam", "Kathanakutuhalam"],
+      "tala": "Adi"
+    }
+  },
+  {
+    "id": "endaro_mahanubhavulu",
+    "genre": "carnatic",
+    "style": "indian-classical",
+    "allowed_styles": ["indian-classical"],
+    "title": "Endaro Mahanubhavulu",
+    "artist": "Maharajapuram Santhanam",
+    "audio": "downloads/library/TdghsPmRURE.m4a",
+    "mode": "song",
+    "clip": [60.0, 120.0],
+    "references": [
+      "https://en.wikipedia.org/wiki/Pancharatna_Kriti",
+      "https://www.shivkumar.org/music/endaro.htm"
+    ],
+    "inspection_note": "639s concert recording; 60-120s skips opening alapana into Adi tala kriti body; C#3 (~138.6 Hz) tonic + F#4/G#4 median chroma.",
+    "truth": {
+      "tempo": 90.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "C# minor",
+      "allowed_keys": ["C# minor", "C# major"],
+      "style": "indian-classical",
+      "tonic_hz": 138.59,
+      "raga": ["Sri", "Shri"],
+      "tala": "Adi"
+    }
+  },
+  {
+    "id": "victory_lap",
+    "genre": "electronic",
+    "style": "synthpop",
+    "allowed_styles": ["synthpop", "hiphop", "western"],
+    "title": "Victory Lap",
+    "artist": "Fred again.., Skepta, PlaqueBoyMax",
+    "audio": "downloads/library/08C987fQEKU.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/Info/Victory-Lap-Fred-again-Skepta-PlaqueBoyMax/08C987fQEKU",
+      "tests/reports/plots/electronic_victory_lap.json"
+    ],
+    "inspection_note": "Heavy sub-bass (lowRatio=0.816); librosaBPM=143.6 while listen logged 70.0 (half-time trap/grime beat); Eb/E/Bb/B chroma.",
+    "truth": {
+      "tempo": 140.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "B major",
+      "allowed_keys": ["B major", "G# minor", "Eb minor"],
+      "style": "synthpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "get_lucky",
+    "genre": "electronic",
+    "style": "synthpop",
+    "allowed_styles": ["synthpop", "western"],
+    "title": "Get Lucky",
+    "artist": "Daft Punk feat. Pharrell Williams",
+    "audio": "downloads/cross_genre/daft_punk_get_lucky.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/tab/daft-punk/get-lucky-chords-1244559",
+      "tests/reports/plots/electronic_get_lucky.json"
+    ],
+    "inspection_note": "Clean 4-bar loop Bm7 -> D -> F#m7 -> E visible in chromagram at ~116-117.5 BPM (lowRatio=0.762).",
+    "truth": {
+      "tempo": 116.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "F# minor",
+      "allowed_keys": ["F# minor", "B minor", "A major", "D major"],
+      "style": "synthpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "wake_me_up",
+    "genre": "electronic",
+    "style": "synthpop",
+    "allowed_styles": ["synthpop", "western"],
+    "title": "Wake Me Up",
+    "artist": "Avicii",
+    "audio": "downloads/cross_genre/avicii_wake_me_up.m4a",
+    "mode": "song",
+    "clip": [30.0, 90.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/tab/avicii/wake-me-up-chords-1391759",
+      "tests/reports/plots/electronic_wake_me_up.json"
+    ],
+    "inspection_note": "30-90s covers acoustic-to-EDM drop; Bm-G-D-A progression, D(1.00)/A(0.83)/F#(0.82)/B(0.70) chroma at ~124 BPM.",
+    "truth": {
+      "tempo": 124.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "B minor",
+      "allowed_keys": ["B minor", "D major"],
+      "style": "synthpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "rocky_road_to_dublin",
+    "genre": "folk",
+    "style": "folk",
+    "allowed_styles": ["folk"],
+    "title": "Rocky Road To Dublin",
+    "artist": "Sinners / Jack O'Connell, Brian Dunphy",
+    "audio": "downloads/library/Iapw_hbyBjE.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://acousticguitar.com/",
+      "tests/reports/plots/folk_rocky_road.json"
+    ],
+    "inspection_note": "Irish 9/8 slip jig at ~132 BPM; C(1.00)/G(0.60)/Bb(0.56) pedal in plot; full band/bodhran enters at 46s.",
+    "truth": {
+      "tempo": 133.0,
+      "meter": {"beats_per_bar": 3, "compound": true, "label": "9/8"},
+      "key": "C minor",
+      "allowed_keys": ["C minor", "C major", "G minor"],
+      "style": "folk",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "the_fruits",
+    "genre": "folk",
+    "style": "folk",
+    "allowed_styles": ["folk", "western"],
+    "title": "The Fruits",
+    "artist": "Paris Paloma",
+    "audio": "downloads/library/chNf61dQ_bE.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://www.cifraclub.com.br/paris-paloma/the-fruits/",
+      "tests/reports/plots/folk_the_fruits.json"
+    ],
+    "inspection_note": "G(1.00)/D(0.86) chroma; tempo 77.4 BPM (librosa double-time 152.0); lowRatio=0.81.",
+    "truth": {
+      "tempo": 78.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "G minor",
+      "style": "folk",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "reincarnated",
+    "genre": "hiphop",
+    "style": "hiphop",
+    "allowed_styles": ["hiphop"],
+    "title": "reincarnated",
+    "artist": "Kendrick Lamar",
+    "audio": "downloads/library/Ek7UvQPCQnE.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/Info/reincarnated-Kendrick-Lamar/Ek7UvQPCQnE",
+      "tests/reports/plots/hiphop_reincarnated.json"
+    ],
+    "inspection_note": "Steady 91.1 BPM boom-bap rap loop (lowRatio=0.768); dense chromatic/minor piano sample.",
+    "truth": {
+      "tempo": 91.1,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "A minor",
+      "allowed_keys": ["A minor", "D minor"],
+      "style": "hiphop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "amsham",
+    "genre": "hiphop",
+    "style": "hiphop",
+    "allowed_styles": ["hiphop"],
+    "title": "Amsham",
+    "artist": "Aksomaniac feat. M.H.R, Bhumi, Circle Tone",
+    "audio": "downloads/library/sB0shYIOms0.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://www.shazam.com/",
+      "tests/reports/plots/hiphop_amsham.json"
+    ],
+    "inspection_note": "E(1.00)/F#(0.78) chroma (E minor); tempo 149.9 BPM (librosa=152.0); lowRatio=0.739.",
+    "truth": {
+      "tempo": 149.9,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "E minor",
+      "style": "hiphop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "janice_stfu",
+    "genre": "hiphop",
+    "style": "hiphop",
+    "allowed_styles": ["hiphop"],
+    "title": "Janice STFU",
+    "artist": "Drake",
+    "audio": "downloads/library/SD4yRDY9mek.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/",
+      "https://songbpm.com/"
+    ],
+    "inspection_note": "237s hip-hop track at 126 BPM in Db major.",
+    "truth": {
+      "tempo": 126.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "Db major",
+      "style": "hiphop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "vennante",
+    "genre": "indian film",
+    "style": "indian-film",
+    "allowed_styles": ["indian-film"],
+    "title": "Vennante",
+    "artist": "Ranjith Govind (music: Radhan)",
+    "audio": "downloads/library/OOEPU-4hOTs.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://chordu.com/",
+      "tests/reports/plots/indian_film_vennante.json"
+    ],
+    "inspection_note": "C(1.00)/F(0.85)/G(0.76)/D(0.73) chroma; tempo 107.0 BPM (librosa 107.7).",
+    "truth": {
+      "tempo": 107.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "C minor",
+      "style": "indian-film",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "deewaana_deewaana",
+    "genre": "indian film",
+    "style": "indian-film",
+    "allowed_styles": ["indian-film"],
+    "title": "Deewaana Deewaana",
+    "artist": "A.R. Rahman, Irshad Kamil",
+    "audio": "downloads/library/o-yimYzIJqI.m4a",
+    "mode": "song",
+    "clip": [30.0, 90.0],
+    "references": [
+      "https://www.acousterr.com/",
+      "tests/reports/plots/indian_film_deewaana.json"
+    ],
+    "inspection_note": "Plot chromagram & bass prove E minor / E harmonic minor (E=1.00, F#=0.88, G=0.80, Eb/D#=0.73, bass E-B-C-A-B-E) at 136 BPM.",
+    "truth": {
+      "tempo": 136.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "E minor",
+      "style": "indian-film",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "nee_choopule",
+    "genre": "indian film",
+    "style": "indian-film",
+    "allowed_styles": ["indian-film"],
+    "title": "Nee Choopule",
+    "artist": "G.V. Prakash Kumar, Haricharan, K.S. Chithra",
+    "audio": "downloads/library/gB_dBDdKRBc.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://bollypiano.com/",
+      "https://chordu.com/"
+    ],
+    "inspection_note": "255s Telugu film ballad in D minor at ~92 BPM (Dm-F-Gm-A).",
+    "truth": {
+      "tempo": 92.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "D minor",
+      "style": "indian-film",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "let_down",
+    "genre": "indie",
+    "style": "western",
+    "allowed_styles": ["western"],
+    "title": "Let Down",
+    "artist": "Radiohead",
+    "audio": "downloads/library/ZVgHPSyEIqk.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/tab/radiohead/let-down-chords-19388",
+      "tests/reports/plots/indie_let_down.json"
+    ],
+    "inspection_note": "A(1.00)/E(0.80)/Ab(0.58)/F#(0.53) chroma confirms A major; tempo 103.0 BPM.",
+    "truth": {
+      "tempo": 103.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "A major",
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "do_i_wanna_know",
+    "genre": "indie",
+    "style": "western",
+    "allowed_styles": ["western", "metal"],
+    "title": "Do I Wanna Know?",
+    "artist": "Arctic Monkeys",
+    "audio": "downloads/library/rB6mXBWrPXY.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://songbpm.com/",
+      "tests/reports/plots/indie_do_i_wanna_know.json"
+    ],
+    "inspection_note": "G(1.00)/C(0.88)/D(0.82)/Eb(0.60) chroma confirms G minor; tempo 85.0 BPM; heavy low-end riff (lowRatio=0.782).",
+    "truth": {
+      "tempo": 85.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "G minor",
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "washing_machine_heart",
+    "genre": "indie",
+    "style": "western",
+    "allowed_styles": ["western", "synthpop"],
+    "title": "Washing Machine Heart",
+    "artist": "Mitski",
+    "audio": "downloads/library/-047ko4v05s.m4a",
+    "mode": "song",
+    "clip": [10.0, 70.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "https://tunebat.com/"
+    ],
+    "inspection_note": "128s synth-indie track in A major / F# minor at ~105.5 BPM.",
+    "truth": {
+      "tempo": 105.5,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "A major",
+      "allowed_keys": ["A major", "F# minor"],
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "from_the_start",
+    "genre": "jazz-pop",
+    "style": "jazzpop",
+    "allowed_styles": ["jazzpop"],
+    "title": "From The Start",
+    "artist": "Laufey",
+    "audio": "downloads/library/VArOUfVOjqI.m4a",
+    "mode": "song",
+    "clip": [10.0, 70.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "tests/reports/plots/jazzpop_from_the_start.json"
+    ],
+    "inspection_note": "Eb(1.00)/F(0.96)/C#(0.94)/Ab(0.83) chroma confirms Db major jazz-bossa 7ths (Gbmaj7-Ab7-Dbmaj7-Ebm7); listen logged 163.3 (2x 82 BPM).",
+    "truth": {
+      "tempo": 82.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "Db major",
+      "style": "jazzpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "dont_know_why",
+    "genre": "jazz-pop",
+    "style": "jazzpop",
+    "allowed_styles": ["jazzpop"],
+    "title": "Don't Know Why",
+    "artist": "Norah Jones",
+    "audio": "downloads/cross_genre/norah_jones_dont_know_why.m4a",
+    "mode": "song",
+    "clip": [10.0, 70.0],
+    "references": [
+      "https://www.ethanhein.com/wp/2021/dont-know-why-chords/",
+      "tests/reports/plots/jazzpop_dont_know_why.json"
+    ],
+    "inspection_note": "Bb(1.00)/F(0.89)/D(0.81)/Eb(0.53) chroma + bass walk Bb->Eb->D->G->C->F->Bb at 89 BPM; rich jazz 7ths.",
+    "truth": {
+      "tempo": 88.5,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "Bb major",
+      "style": "jazzpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "fly_me_to_the_moon",
+    "genre": "jazz-pop",
+    "style": "jazzpop",
+    "allowed_styles": ["jazzpop"],
+    "title": "Fly Me To The Moon",
+    "artist": "Frank Sinatra",
+    "audio": "downloads/cross_genre/sinatra_fly_me_to_the_moon.m4a",
+    "mode": "song",
+    "clip": [10.0, 70.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "tests/reports/plots/jazzpop_fly_me_to_the_moon.json"
+    ],
+    "inspection_note": "C(1.00)/A(0.95)/F(0.92)/E(0.91) chroma confirms Am7-Dm7-G7-Cmaj7 circle-of-fifths jazz swing at ~119-123 BPM.",
+    "truth": {
+      "tempo": 119.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "A minor",
+      "allowed_keys": ["A minor", "C major"],
+      "style": "jazzpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "la_llorona",
+    "genre": "latin",
+    "style": "folk",
+    "allowed_styles": ["folk", "western"],
+    "title": "La Llorona",
+    "artist": "Alanna Ubach, Antonio Sol (Coco)",
+    "audio": "downloads/library/lUyQYNcE6_E.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "tests/reports/plots/latin_la_llorona.json"
+    ],
+    "inspection_note": "3/4 acoustic waltz in E minor (B=1.00, E=0.78, C=0.65, A=0.65); sparse acoustic 15-37s then full mariachi drop at 37.5s; tempo ~133 BPM (quarter) / ~66.5 (bar/half).",
+    "truth": {
+      "tempo": 133.0,
+      "meter": {"beats_per_bar": 3, "compound": false, "label": "3/4"},
+      "key": "E minor",
+      "style": "folk",
+      "sections": [
+        {"t": 15.0, "d": 22.5, "label": "A"},
+        {"t": 37.5, "d": 37.5, "label": "B"}
+      ],
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "chan_chan",
+    "genre": "latin",
+    "style": "folk",
+    "allowed_styles": ["folk", "western"],
+    "title": "Chan Chan",
+    "artist": "Buena Vista Social Club",
+    "audio": "downloads/cross_genre/bvsc_chan_chan.m4a",
+    "mode": "song",
+    "clip": [21.0, 81.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "tests/reports/plots/latin_chan_chan.json"
+    ],
+    "inspection_note": "0-20.2s is silent in this file! Music starts at 20.2s; crisp Dm-F-Gm-A7 loop in chromagram/bass at ~81-83 BPM (librosa=161.5).",
+    "truth": {
+      "tempo": 82.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "D minor",
+      "style": "folk",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "smooth",
+    "genre": "latin",
+    "style": "western",
+    "allowed_styles": ["western", "folk", "jazzpop"],
+    "title": "Smooth",
+    "artist": "Santana feat. Rob Thomas",
+    "audio": "downloads/cross_genre/santana_smooth.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "tests/reports/plots/latin_smooth.json"
+    ],
+    "inspection_note": "E(1.00)/A(0.68)/F(0.50) chroma (Am-F-E7 harmonic minor vamp) at 116-117.5 BPM.",
+    "truth": {
+      "tempo": 116.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "A minor",
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "chop_suey",
+    "genre": "metal",
+    "style": "metal",
+    "allowed_styles": ["metal"],
+    "title": "Chop Suey!",
+    "artist": "System Of A Down",
+    "audio": "downloads/library/GK-DkHHAMIU.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://songbpm.com/",
+      "https://tabs.ultimate-guitar.com/"
+    ],
+    "inspection_note": "211s nu-metal track in G minor (Drop C) at 127 BPM.",
+    "truth": {
+      "tempo": 127.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "G minor",
+      "style": "metal",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "iron_man",
+    "genre": "metal",
+    "style": "metal",
+    "allowed_styles": ["metal"],
+    "title": "Iron Man 2009 Remaster",
+    "artist": "Black Sabbath",
+    "audio": "downloads/library/b3-QqGVt-tM.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://planetary.music/",
+      "tests/reports/plots/metal_iron_man.json"
+    ],
+    "inspection_note": "E(1.00)/D(0.64)/B(0.63) chroma confirms E minor power-chord riff; librosaBPM=152.0, listen tempo=157.0.",
+    "truth": {
+      "tempo": 155.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "E minor",
+      "style": "metal",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "given_up",
+    "genre": "metal",
+    "style": "metal",
+    "allowed_styles": ["metal"],
+    "title": "Given Up",
+    "artist": "Linkin Park",
+    "audio": "downloads/library/y-WUej0sSpU.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://songbpm.com/",
+      "https://www.musicnotes.com/"
+    ],
+    "inspection_note": "189s metal track with power chords and screams in E minor at 100 BPM.",
+    "truth": {
+      "tempo": 100.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "E minor",
+      "style": "metal",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "the_cure",
+    "genre": "pop",
+    "style": "western",
+    "allowed_styles": ["western", "synthpop"],
+    "title": "the cure",
+    "artist": "Olivia Rodrigo",
+    "audio": "downloads/library/UbbrZTfjkdk.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/",
+      "tests/reports/plots/pop_the_cure.json"
+    ],
+    "inspection_note": "F(1.00)/C#(0.66)/F#(0.40)/Bb(0.38) chroma confirms Db major; librosaBPM=143.6 while listen half-timed to 72.0.",
+    "truth": {
+      "tempo": 144.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "Db major",
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "someone_like_you",
+    "genre": "pop",
+    "style": "western",
+    "allowed_styles": ["western"],
+    "title": "Someone Like You",
+    "artist": "Adele",
+    "audio": "downloads/cross_genre/adele_someone_like_you.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tabs.ultimate-guitar.com/",
+      "tests/reports/plots/pop_someone_like_you.json"
+    ],
+    "inspection_note": "C#(1.00)/E(0.80)/F#(0.71)/A(0.67) chroma + bass A->G#->F#->D steps every ~3.5s at ~67.5 BPM (librosa double-time 136.0).",
+    "truth": {
+      "tempo": 67.5,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "A major",
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "levitating",
+    "genre": "pop",
+    "style": "western",
+    "allowed_styles": ["western", "synthpop"],
+    "title": "Levitating",
+    "artist": "Dua Lipa",
+    "audio": "downloads/cross_genre/dua_lipa_levitating.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/",
+      "tests/reports/plots/pop_levitating.json"
+    ],
+    "inspection_note": "E(1.00)/F#(0.92)/B(0.89)/C#(0.80) chroma confirms F#m7-Bm7-C#m7 disco-pop at 103 BPM.",
+    "truth": {
+      "tempo": 103.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "F# minor",
+      "style": "western",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "the_less_i_know_the_better",
+    "genre": "psych",
+    "style": "synthpop",
+    "allowed_styles": ["synthpop", "western"],
+    "title": "The Less I Know The Better",
+    "artist": "Tame Impala",
+    "audio": "downloads/library/2SUwOgmvzK4.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/",
+      "tests/reports/plots/psych_less_i_know.json"
+    ],
+    "inspection_note": "C#(1.00)/E(0.99)/Eb(0.77)/B(0.74) chroma confirms C# minor / E major bass ostinato at 117.0 BPM.",
+    "truth": {
+      "tempo": 117.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "C# minor",
+      "allowed_keys": ["C# minor", "E major"],
+      "style": "synthpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "let_it_happen",
+    "genre": "psych",
+    "style": "synthpop",
+    "allowed_styles": ["synthpop", "western"],
+    "title": "Let It Happen",
+    "artist": "Tame Impala",
+    "audio": "downloads/library/YqlLjeM0l_4.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/",
+      "tests/reports/plots/psych_let_it_happen.json"
+    ],
+    "inspection_note": "Ab/G#(1.00)/F#(0.79)/A(0.79)/Eb(0.63) chroma (A-F#m-G#m in C# minor) at 125.0 BPM.",
+    "truth": {
+      "tempo": 125.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "C# minor",
+      "allowed_keys": ["C# minor", "A major"],
+      "style": "synthpop",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "na_de_dil_pardesi_nu",
+    "genre": "punjabi folk",
+    "style": "indian-film",
+    "allowed_styles": ["indian-film", "folk"],
+    "title": "Na De Dil Pardesi Nu Jogi",
+    "artist": "Muhammad Sadiq, Ranjit Kaur",
+    "audio": "downloads/library/wfsYjGjjQOE.m4a",
+    "mode": "song",
+    "clip": [15.0, 75.0],
+    "references": [
+      "https://tunebat.com/",
+      "tests/reports/plots/punjabi_jogi.json"
+    ],
+    "inspection_note": "Bright sustained F# tumbi/vocal drone in chromagram (F#=1.00, Ab=0.81, A=0.63), very low bass (lowRatio=0.049) at 99 BPM.",
+    "truth": {
+      "tempo": 99.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "F# minor",
+      "allowed_keys": ["F# minor", "E major"],
+      "style": "indian-film",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "challa",
+    "genre": "punjabi folk",
+    "style": "indian-film",
+    "allowed_styles": ["indian-film", "folk"],
+    "title": "Challa",
+    "artist": "Gurdas Maan",
+    "audio": "downloads/cross_genre/gurdas_maan_challa.m4a",
+    "mode": "song",
+    "clip": [30.0, 90.0],
+    "references": [
+      "https://songbpm.com/",
+      "tests/reports/plots/punjabi_challa.json"
+    ],
+    "inspection_note": "Sustained F# drone (F#=1.00, G=0.65, A=0.55, C#=0.54) with lowRatio=0.058, flat=0.071; ~81-82 BPM (librosa double-time 161.5).",
+    "truth": {
+      "tempo": 82.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "F# minor",
+      "style": "indian-film",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "jugni",
+    "genre": "punjabi folk",
+    "style": "indian-film",
+    "allowed_styles": ["indian-film", "folk"],
+    "title": "Jugni",
+    "artist": "Alam Lohar",
+    "audio": "downloads/cross_genre/alam_lohar_jugni.m4a",
+    "mode": "song",
+    "clip": [30.0, 90.0],
+    "references": [
+      "https://chordu.com/",
+      "tests/reports/plots/punjabi_jugni.json"
+    ],
+    "inspection_note": "Plot chromagram proves E-tonic modal drone (E=1.00, Ab/G#=0.985, F=0.83, G=0.655) with chimta transients (flat=0.111) at ~108 BPM.",
+    "truth": {
+      "tempo": 108.0,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "E major",
+      "allowed_keys": ["E major", "E minor"],
+      "style": "indian-film",
+      "tonic_hz": null,
+      "raga": null,
+      "tala": null
+    }
+  },
+  {
+    "id": "sanson_ki_mala",
+    "genre": "qawwali",
+    "style": "indian-classical",
+    "allowed_styles": ["indian-classical", "indian-film"],
+    "title": "Sanson Ki Mala Peh Simroon",
+    "artist": "Nusrat Fateh Ali Khan",
+    "audio": "downloads/library/ha8IT9xiKLo.m4a",
+    "mode": "song",
+    "clip": [60.0, 120.0],
+    "references": [
+      "https://songbpm.com/",
+      "tests/reports/plots/qawwali_sanson_ki_mala.json"
+    ],
+    "inspection_note": "Sustained F# harmonium drone (F#=1.00, G=0.68, F=0.54) & bass F0 flat near 92.5 Hz (F#2); ~144-150 BPM Dadra/accelerating qawwali.",
+    "truth": {
+      "tempo": 144.0,
+      "meter": {"beats_per_bar": 3, "compound": false, "label": "3/4"},
+      "key": "F# minor",
+      "style": "indian-classical",
+      "tonic_hz": 185.0,
+      "raga": ["Bhairavi"],
+      "tala": "Dadra"
+    }
+  },
+  {
+    "id": "tumhe_dillagi",
+    "genre": "qawwali",
+    "style": "indian-classical",
+    "allowed_styles": ["indian-classical", "indian-film"],
+    "title": "Tumhe Dillagi Bhool Jani Padegi",
+    "artist": "Nusrat Fateh Ali Khan",
+    "audio": "downloads/cross_genre/nfak_tumhe_dillagi.m4a",
+    "mode": "song",
+    "clip": [60.0, 120.0],
+    "references": [
+      "https://www.ultimate-guitar.com/",
+      "tests/reports/plots/qawwali_tumhe_dillagi.json"
+    ],
+    "inspection_note": "971s live qawwali; 60-120s captures steady Ab/G# harmonium drone (Ab=1.00, G=0.95, F#=0.86, A=0.81) + tabla/claps at ~143.6 BPM (or 72 half-time).",
+    "truth": {
+      "tempo": 143.6,
+      "meter": {"beats_per_bar": 4, "compound": false, "label": "4/4"},
+      "key": "Ab minor",
+      "style": "indian-classical",
+      "tonic_hz": 207.65,
+      "raga": ["Bhairavi"],
+      "tala": "Keherwa"
+    }
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "audio": "downloads/library/OOEPU-4hOTs.m4a",
+  "duration": 205.78,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.27225,
+  "estimated_tempo_librosa": 107.67,
+  "onset_rate": 5.133,
+  "spectral_flatness": 0.02446,
+  "low_band_ratio": 0.7043,
+  "band_ratios": {
+    "low_lt_250hz": 0.7043,
+    "mid_250_2k": 0.2464,
+    "high_gt_2k": 0.0492
+  },
+  "chroma_peaks": [
+    {
+      "note": "C",
+      "strength": 1.0
+    },
+    {
+      "note": "F",
+      "strength": 0.854
+    },
+    {
+      "note": "G",
+      "strength": 0.758
+    },
+    {
+      "note": "D",
+      "strength": 0.728
+    }
+  ],
+  "result_summary": {
+    "style": null,
+    "style_scores": null,
+    "tempo": 107.0,
+    "meter": null,
+    "key": null,
+    "tonic_hz": null,
+    "raga": null,
+    "tala": null,
+    "n_chords": 0,
+    "n_beats": 366,
+    "n_sections": 11
+  },
+  "image_out": "tests/reports/plots/indian_film_vennante.jpg",
+  "image_bytes": 86391
+}

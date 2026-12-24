@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/bvsc_chan_chan.m4a",
+  "duration": 280.71,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.15238,
+  "estimated_tempo_librosa": 161.5,
+  "onset_rate": 3.044,
+  "spectral_flatness": 0.11994,
+  "low_band_ratio": 0.6144,
+  "band_ratios": {
+    "low_lt_250hz": 0.6144,
+    "mid_250_2k": 0.3744,
+    "high_gt_2k": 0.0112
+  },
+  "chroma_peaks": [
+    {
+      "note": "D",
+      "strength": 1.0
+    },
+    {
+      "note": "A",
+      "strength": 0.894
+    },
+    {
+      "note": "F",
+      "strength": 0.819
+    },
+    {
+      "note": "G",
+      "strength": 0.695
+    }
+  ],
+  "image_out": "tests/reports/plots/latin_chan_chan.jpg",
+  "image_bytes": 94627
+}

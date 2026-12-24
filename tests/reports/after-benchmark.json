@@ -1,0 +1,452 @@
+[
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "downbeat_f",
+    "value": 0.36
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "section_boundary_hit",
+    "value": 0.5
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "tonic_cents_err",
+    "value": 12.678516917344338
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "sama_f",
+    "value": 0.4
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Pavamana Suthudu Pattu]",
+    "metric": "tala_top1",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "downbeat_f",
+    "value": 0.4615384615384615
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "tonic_cents_err",
+    "value": 5.8497371144712815
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "sama_f",
+    "value": 0.8205128205128205
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Nera Nammiti]",
+    "metric": "tala_top1",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "downbeat_f",
+    "value": 0.37142857142857144
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "section_boundary_hit",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "tonic_cents_err",
+    "value": 2.7742430907467366
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "sama_f",
+    "value": 0.37142857142857144
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "raga_top3",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Raag Chandrakauns]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "downbeat_f",
+    "value": 0.15
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "sama_f",
+    "value": 0.17500000000000002
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_carnatic|Krishna Nee Begane Baaro]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "downbeat_f",
+    "value": 0.1904761904761905
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "section_boundary_hit",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "tonic_cents_err",
+    "value": 600.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "sama_f",
+    "value": 0.1904761904761905
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "raga_top3",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[indian-classical|saraga_hindustani|Malkauns]",
+    "metric": "tala_top1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "all_note_f1",
+    "value": 0.366369710467706
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "bass_note_f1",
+    "value": 0.7857142857142857
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|babyslakh|Track00001]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "all_note_f1",
+    "value": 0.13677130044843047
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "bass_note_f1",
+    "value": 0.9195402298850576
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "chord_majmin",
+    "value": 0.9655677777777775
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "chord_sevenths",
+    "value": 0.8648577777777774
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "beat_f",
+    "value": 0.996389891696751
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|tinyaam|0001]",
+    "metric": "section_boundary_hit",
+    "value": 0.2
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "all_note_f1",
+    "value": 0.6178010471204188
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "chord_majmin",
+    "value": 0.9347366710013008
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "chord_sevenths",
+    "value": 0.4042316861725187
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "beat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "downbeat_f",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[jazzpop|guitarset|00_Jazz1-130-D_comp]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "all_note_f1",
+    "value": 0.6728110599078341
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "instrument_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "chord_majmin",
+    "value": 0.9977785002167318
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "chord_sevenths",
+    "value": 0.6652488802196216
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "beat_f",
+    "value": 0.9896907216494846
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "downbeat_f",
+    "value": 0.9600000000000001
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|guitarset|00_Rock1-130-A_comp]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "all_note_f1",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "melody_note_f1",
+    "value": 0.3454545454545454
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_1]",
+    "metric": "lyrics_wer",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "truth_offset_s",
+    "value": -0.06
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "all_note_f1",
+    "value": 0.046153846153846156
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "melody_note_f1",
+    "value": 0.5373134328358209
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[western|vocadito|vocadito_8]",
+    "metric": "lyrics_wer",
+    "value": 0.1111111111111111
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "truth_offset_s",
+    "value": 0.0
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "all_note_f1",
+    "value": 0.4694296265900697
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "instrument_note_f1",
+    "value": 0.26035141329258976
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "beat_f",
+    "value": 0.7808219178082192
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "downbeat_f",
+    "value": 0.8082191780821918
+  },
+  {
+    "test": "tests/test_datasets.py::test_dataset_item[classical|musicnet|2106]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[metal|metal|iron_man]",
+    "metric": "style_accuracy",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[metal|metal|iron_man]",
+    "metric": "key_accuracy",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[metal|metal|iron_man]",
+    "metric": "tempo_err_pct",
+    "value": 7.8064516129032215
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[metal|metal|iron_man]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[metal|metal|iron_man]",
+    "metric": "seconds",
+    "value": 148.19928765296936
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "style_accuracy",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "key_accuracy",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "tempo_err_pct",
+    "value": 5.608365019011399
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "meter_correct",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "tonic_cents_err",
+    "value": 23.515365130735695
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "raga_top3",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "tala_top1",
+    "value": 1.0
+  },
+  {
+    "test": "tests/test_cross_genre.py::test_cross_genre_item[indian-classical|carnatic|raghuvamsa_sudha]",
+    "metric": "seconds",
+    "value": 182.64425492286682
+  }
+]

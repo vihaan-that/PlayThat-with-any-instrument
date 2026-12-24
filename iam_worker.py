@@ -16,7 +16,7 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 TALAS = {
     8: [("Adi", 8)],
     4: [("Adi", 8)],  # Adi counted per two beats by some trackers
-    3: [("Tisra Triputa", 3), ("Rupaka", 3)],
+    3: [("Rupaka", 3), ("Tisra Triputa", 3)],
     5: [("Khanda Chapu", 5)],
     7: [("Misra Chapu", 7)],
 }

@@ -17,6 +17,7 @@ HOP_S = 0.010
 NONE_REL = 0.1      # vocals RMS < 0.1 x mix -> none
 SUNG_VOICED = 0.5
 SUNG_CENTS = 60.0
+SUNG_HELD = 0.35       # or this share of the voice on held notes: 100 of 101 sung 15 s windows, 6 of 12 rap ones
 SCREAM_FLATNESS = 0.3
 SCREAM_SUSTAIN = 0.7   # fraction of frames that must be active for a scream (noise bursts with gaps = rap)
 
@@ -118,8 +119,13 @@ def vocal_type_from_audio(y, sr, mix_rms: float | None = None, f0_fn=None) -> st
     m = min(len(f0), len(active))
     voiced = (f0[:m] > 0) & active[:m]
     ratio = float(voiced.sum() / max(1, active[:m].sum()))
-    if ratio >= SUNG_VOICED and _within_note_cents(np.where(voiced, f0[:m], 0.0)) <= SUNG_CENTS:
-        return "sung"
+    if ratio >= SUNG_VOICED:
+        if _within_note_cents(np.where(voiced, f0[:m], 0.0)) <= SUNG_CENTS:
+            return "sung"
+        import indian                  # real singers slide and shake, but keep landing on notes
+        cents = np.where(voiced, 1200 * np.log2(np.maximum(f0[:m], 1) / 440), np.nan)
+        if sum(h[1] for h in indian.held_notes(cents)) * 100 >= SUNG_HELD * voiced.sum():
+            return "sung"
     if ratio < SUNG_VOICED and _flatness(y, sr, active) > SCREAM_FLATNESS and active.mean() >= SCREAM_SUSTAIN:
         return "scream"
     return "rap"
@@ -160,23 +166,65 @@ def vocal_types(vocals: Path, sections) -> list[str]:
 # ---------------------------------------------------------------- rap split
 
 def split_rap_melody(res: dict) -> dict:
-    """Move melody notes inside rap/scream sections to layers.vocal_rhythm (onsets kept)."""
+    """Copy the notes of rap/scream sections to layers.vocal_rhythm (onsets only). They stay in the melody too:
+    how a section is sung is a label, not a reason to lose its pitch."""
     out = copy.deepcopy(res)
     spans = [(s["t"], s["t"] + s["d"]) for s in out.get("sections", []) if s.get("vocal") in ("rap", "scream")]
     mel = out.get("layers", {}).get("melody")
     if not spans or not mel:
         return out
-    keep, moved = [], []
-    for n in mel.get("notes", []):
-        if any(a <= n["t"] < b for a, b in spans):
-            moved.append({**n, "d": min(n.get("d", 0.1), 0.1)})
-        else:
-            keep.append(n)
-    mel["notes"] = keep
+    moved = [{**n, "d": min(n.get("d", 0.1), 0.1)} for n in mel.get("notes", []) if any(a <= n["t"] < b for a, b in spans)]
     if moved:
         vr = out["layers"].setdefault("vocal_rhythm", {"label": "Rapped words (rhythm only)", "notes": []})
         vr["notes"] = sorted(vr.get("notes", []) + moved, key=lambda n: n["t"])
     return out
+
+
+# ---------------------------------------------------------------- texture
+VOICE_LED, PEDAL = 0.45, 0.5   # tuned on 60 s of 36 songs + 5 Saraga recordings, checked on other parts of them
+
+
+def stays(y, sr) -> float:
+    """0..1: how loud the most faithful pitch class still is in the quietest fifth of the seconds.
+    A drone (tanpura, harmonium, pedal) never leaves; the notes of a chord come and go."""
+    import librosa
+    C = librosa.feature.chroma_cqt(y=np.asarray(y, np.float32), sr=sr, hop_length=2048, norm=None)
+    k = max(1, sr // 2048 + 1)
+    if C.shape[1] < k:
+        return 0.0
+    C = C[:, :C.shape[1] // k * k].reshape(12, -1, k).mean(axis=2)
+    loud = C.sum(axis=0)
+    C = C[:, loud > 0.1 * np.median(loud)]
+    return float(np.percentile(C / (C.max(axis=0) + 1e-9), 20, axis=1).max()) if C.shape[1] else 0.0
+
+
+def texture_of(bass, vocals, rest, pedal, distorted=0.0, rapped=0.0) -> str:
+    """drone | riff | rhythm | harmonic. Loudness as a share of the mix; `distorted` = share of the notes
+    played by distorted guitars; `rapped` = share of the voice that is rap or scream."""
+    if rest > 0.02 and vocals > VOICE_LED and pedal >= PEDAL and (bass < 0.25 or (vocals > 0.65 and pedal >= 0.7)):
+        return "drone"
+    if distorted >= 0.4:
+        return "riff"
+    return "rhythm" if rapped > 0.5 else "harmonic"
+
+
+def hear_texture(stems, parts=None) -> dict:
+    """{texture, has_bass} from the separated stems and, when there, the transcribed parts. Both are hints:
+    `has_bass` says whether the bass stem is loud enough to write the bass from; without it the bass is the lowest
+    voice of whatever plays."""
+    import librosa
+    y = {k: librosa.load(str(p), sr=22050, mono=True)[0] for k, p in stems.items()}
+    n = min(len(v) for v in y.values())              # separated stems can differ by a few samples
+    y = {k: v[:n] for k, v in y.items()}
+    mix = sum(y.values())
+    rest = sum(v for k, v in y.items() if k not in ("vocals", "drums"))
+    level = lambda v: _rms(v) / (_rms(mix) + 1e-9)
+    counts = {k: len(v) for k, v in (parts or {}).items() if k not in ("drums", "voice")}
+    bass = level(y["bass"])
+    kind = texture_of(bass, level(y["vocals"]), level(rest), max(stays(rest, 22050), stays(mix, 22050)),
+                      counts.get("distorted_electric_guitar", 0) / max(1, sum(counts.values())))
+    # under a strong voice, a faint "bass" was a tabla's low skin or a guitar's low strings; real ones were 0.22 up
+    return {"texture": kind, "has_bass": bass > (0.2 if level(y["vocals"]) > 0.6 else 0.1)}
 
 
 # -------------------------------------------------------------- style guess
@@ -243,6 +291,16 @@ def _stem_features(stems) -> dict:
     return feats
 
 
+# Whisper's codes for the languages of India (and Urdu, Nepali, Sinhala)
+INDIAN = {"hi", "ur", "pa", "te", "ta", "kn", "ml", "mr", "gu", "bn", "sa", "as", "ne", "sd", "si"}
+
+
+def vocal_share(res: dict, *kinds) -> float:
+    """Share of the voiced sections that are sung in one of `kinds` (rap, scream, sung)."""
+    long = lambda ks: sum(s.get("d", 0) for s in res.get("sections", []) if s.get("vocal") in ks)
+    return long(kinds) / (long(("sung", "rap", "scream")) or 1.0)
+
+
 def _x(value, thr) -> float:
     """Score in [0, 1]; > 0.5 means the heuristic fired (value above its threshold)."""
     return float(min(1.0, 0.5 * value / thr)) if thr > 0 else 0.0
@@ -260,18 +318,18 @@ def guess_style(res: dict, stems=None, features: dict | None = None) -> dict:
         for k, v in _stem_features(stems).items():
             feats.setdefault(k, v)
     cs = chord_stats(res)
-    secs = res.get("sections", [])
-    tot = sum(s.get("d", 0) for s in secs if s.get("vocal") in ("sung", "rap", "scream"))
-    rap = sum(s.get("d", 0) for s in secs if s.get("vocal") in ("rap", "scream"))
-    rap_share = rap / tot if tot > 0 else 0.0
+    rap, rap_share = vocal_share(res, "rap"), vocal_share(res, "rap", "scream")
     meter = res.get("meter") or {}
     compound = bool(meter.get("compound")) if isinstance(meter, dict) else False
     layers = res.get("layers", {})
     synth = any(k.startswith(("synth_pad", "synth_lead")) for k in layers)
+    texture, lang = res.get("texture"), res.get("lyrics_language")
+    if lang and len(res.get("words", [])) < sum(x.get("d", 0) for x in res.get("sections", [])):
+        lang = lang if lang in INDIAN else None        # under a word a second: Whisper hears "Thank you." in an alapana
 
     scores = {s: 0.0 for s in STYLES}
     scores["western"] = 0.5
-    scores["hiphop"] = _x(rap_share, 0.5)
+    scores["hiphop"] = _x(rap if texture == "riff" else rap_share, 0.5)
     scores["jazzpop"] = _x(cs["ext_share"], 0.3)
     if "flatness" in feats:
         scores["metal"] = min(_x(cs["power_share"], 0.5), _x(feats["flatness"], 0.05))
@@ -282,6 +340,15 @@ def guess_style(res: dict, stems=None, features: dict | None = None) -> dict:
         low = _x(0.1 / max(cs["change_rate"], 1e-3), 1.0)
         scores["indian-classical"] = min(d, low)
         scores["indian-film"] = round(0.45 * d, 3) if scores["indian-classical"] <= 0.5 else 0.0
+    heard = None                       # what the ear is sure of outranks the hints above
+    if texture == "drone":
+        heard = "folk" if compound or (lang and lang not in INDIAN) else "indian-film" if lang == "pa" else "indian-classical"
+    elif texture == "riff":
+        heard = "metal"
+    elif lang in INDIAN and scores["hiphop"] <= 0.5:
+        heard = "indian-film"
+    if heard:
+        scores = {k: min(v, 0.5) for k, v in scores.items()} | {heard: 1.0}
     scores = {k: round(v, 3) for k, v in scores.items()}
     best = max(scores.values())
     winners = [k for k, v in scores.items() if v == best]

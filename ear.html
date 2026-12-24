@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlayThat: feel the beat, map the song</title>
+<style>
+:root{--bg:#f6f4ef;--panel:#fff;--ink:#1d1d1f;--muted:#5f5f66;--line:#d9d5ca;--accent:#3b5bdb;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#16171b;--panel:#212228;--ink:#ececf1;--muted:#a5a5b0;--line:#3b3c45;--accent:#91a7ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:20px 16px 60px}h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 6px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+p{margin:4px 0 10px}.muted{color:var(--muted)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+button{cursor:pointer}button.main{background:var(--accent);color:#fff;border-color:var(--accent)}button[aria-pressed=true]{outline:3px solid var(--accent)}
+@media (prefers-color-scheme:dark){button.main{color:#111}}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#count{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.25em;min-height:1.3em}
+#count span{opacity:.25}#count .on{opacity:1}
+#map{display:flex;gap:3px;width:100%;overflow-x:auto;padding:4px}
+.part{position:relative;border:0;border-radius:8px;padding:8px 6px;text-align:left;color:#111;min-width:44px;overflow:hidden;white-space:nowrap}
+.part small{display:block;font-size:.75rem}.part[aria-pressed=true]{outline:3px solid var(--ink)}
+.part i{position:absolute;top:0;bottom:0;border-left:1px dashed #0007}.part .now{border-left:3px solid #000}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Feel the beat, map the song</h1>
+<p class="muted">First you count it. Then you find the parts, so you only learn each one once.</p>
+<section><h2>Pick a song</h2><div class="row"><input type="file" id="file" accept="audio/*,video/*" aria-label="Song file"><select id="old" aria-label="Songs you already opened" hidden></select></div><p id="status" class="muted" role="status"></p></section>
+<div id="work" hidden>
+<section><h2>1. The beat</h2><p id="say"></p><div id="count" aria-hidden="true"></div>
+<div class="row"><button class="main" id="play">Play</button><button id="click" aria-pressed="true">Clicks</button><button id="mute">Mute the music for 2 bars</button></div>
+<p class="muted">Clap along. When the music goes quiet, keep clapping. If you still match when it comes back, you've got it.</p>
+<div class="row"><button id="one">This is "1"</button><button id="half">Count half as fast</button><button id="dbl">Count twice as fast</button><button id="tap">Tap the beat (T)</button><span id="taps" class="muted" role="status"></span></div></section>
+<section><h2>2. The parts</h2><p id="learn"></p><div id="map"></div>
+<div id="edit" hidden><p id="about"></p><div class="row"><button id="loop" aria-pressed="false">Loop one round</button>
+<label>Same as <select id="same"></select></label><label>Call it <input id="name" size="12" placeholder="chorus"></label>
+<button id="split">Split here</button><button id="join">Join to the one before</button></div></div>
+<div class="row" style="margin-top:10px"><button id="reset">Undo all my changes</button></div></section>
+</div></main><script>
+const $=id=>document.getElementById(id), COL=['#ffd43b','#74c0fc','#8ce99a','#ffa8a8','#d0bfff','#ffc078','#66d9e8','#eebefa'];
+let ctx,buf,src,music,res,ed,id,t0=0,at=0,on=false,timer=0,next=0,sel=-1,looping=false,taps=[],quiet=null;
+const key=()=>'playthatEar:'+id, save=()=>{localStorage.setItem(key(),JSON.stringify(ed));draw()};
+// shortcut: your corrections live in this browser only, move them to the server when module 2 needs them
+const fresh=()=>({beats:res.beats,downbeats:res.downbeats,parts:res.sections.map(s=>({t:s.t,d:s.d,label:s.label,times:s.times,varied:s.varied,conf:s.conf})),names:{},bar:res.pulse.bar_beats});
+const now=()=>on?Math.min(at+ctx.currentTime-t0,buf.duration):at;
+const abs=()=>now()+res.start;
+const letters=()=>[...new Set(ed.parts.map(p=>p.label))];
+const barsIn=(a,b)=>ed.downbeats.filter(x=>x>=a-.1&&x<b-.1).length;
+const title=l=>ed.names[l]||'Part '+l;
+
+async function open(j){id=j.id;res=j.result;$('status').textContent='Loading the sound…';stop();
+  ctx=ctx||new AudioContext();const r=await fetch(res.audio);if(!r.ok)throw Error('The sound file is gone. Drop the song in again.');
+  buf=await ctx.decodeAudioData(await r.arrayBuffer());
+  try{ed=JSON.parse(localStorage.getItem(key()))||fresh()}catch(e){ed=fresh()}
+  at=0;sel=-1;looping=false;$('work').hidden=false;$('status').textContent=j.name||'';draw()}
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{
+  $('status').textContent='Listening…';
+  let r=await fetch('/api/transcribe?'+new URLSearchParams({mode:'listen',name:f.name}),{method:'POST',body:f}),j=await r.json();if(!r.ok)throw Error(j.error);
+  const jid=j.job;for(;;){await new Promise(s=>setTimeout(s,700));r=await fetch('/api/job?id='+jid);j=await r.json();
+    if(!r.ok||j.state==='error'||j.state==='cancelled')throw Error(j.error||'It stopped before finishing.');
+    $('status').textContent=j.stage+'…';if(j.state==='done')break}
+  await open(j)}catch(err){$('status').textContent='That didn’t work: '+err.message}};
+$('old').onchange=async e=>{if(!e.target.value)return;try{await open(await(await fetch('/api/job?id='+e.target.value)).json())}catch(err){$('status').textContent=err.message}};
+fetch('/api/jobs').then(r=>r.json()).then(({jobs})=>{const l=jobs.filter(j=>j.mode==='listen'&&j.state==='done');if(!l.length)return;
+  $('old').hidden=false;$('old').add(new Option('or one you opened before',''));l.forEach(j=>$('old').add(new Option(j.name,j.id)))}).catch(()=>$('status').textContent='Start the PlayThat server first: .venv/bin/python serve.py');
+
+function start(from=at){stop();ctx.resume();at=Math.max(0,Math.min(from,buf.duration-.05));src=ctx.createBufferSource();src.buffer=buf;music=ctx.createGain();src.connect(music).connect(ctx.destination);
+  t0=ctx.currentTime+.05;src.start(t0,at);on=true;next=ed.beats.findIndex(b=>b-res.start>=at-.01);if(next<0)next=1e9;timer=setInterval(tick,25);$('play').textContent='Stop'}
+function stop(){if(on){at=now();on=false;try{src.stop()}catch(e){}}clearInterval(timer);quiet=null;$('play').textContent='Play'}
+function beep(when,one){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=one?1600:1000;g.gain.setValueAtTime(.35,when);g.gain.exponentialRampToValueAtTime(.001,when+.05);o.connect(g).connect(ctx.destination);o.start(when);o.stop(when+.06)}
+const isOne=b=>ed.downbeats.some(d=>Math.abs(d-b)<.06);
+function tick(){const t=now();if(t>=buf.duration-.05){stop();at=0;return}
+  if(looping&&sel>=0){const[a,b]=round1();if(t>=b-res.start)return start(a-res.start)}
+  while(next<ed.beats.length&&ed.beats[next]-res.start<t+.1){const b=ed.beats[next++],when=t0+b-res.start-at;
+    if($('click').getAttribute('aria-pressed')==='true'&&!(quiet&&b>=quiet[0]-.02&&b<quiet[1]-.02)&&when>=ctx.currentTime-.02)beep(Math.max(when,ctx.currentTime),isOne(b))}
+  if(quiet&&t>quiet[1]-res.start){quiet=null;$('mute').textContent='Mute the music for 2 bars'}
+  let k=ed.beats.findLastIndex(b=>b<=t+res.start+.02),n=0;for(let i=k;i>=0;i--){n++;if(isOne(ed.beats[i]))break}
+  $('count').innerHTML=Array.from({length:ed.bar},(_,i)=>`<span class="${k>=0&&i===(n-1)%ed.bar?'on':''}">${i+1}</span>`).join(' ');marker()}
+function round1(){const p=ed.parts[sel];return[p.t,p.t+p.d/p.times]}
+function marker(){document.querySelectorAll('.now').forEach(x=>x.remove());const t=abs(),i=ed.parts.findIndex(p=>t>=p.t&&t<p.t+p.d);if(i<0)return;
+  const m=document.createElement('i');m.className='now';m.style.left=100*(t-ed.parts[i].t)/ed.parts[i].d+'%';$('map').children[i].append(m)}
+
+function draw(){const g=ed.beats.slice(1).map((b,i)=>b-ed.beats[i]).sort((a,b)=>a-b),mid=g[g.length>>1],near=g.filter(x=>Math.abs(x-mid)<.15*mid),bpm=Math.round(60*near.length/near.reduce((a,b)=>a+b,0)),d=res.pulse.doubtful.length;
+  $('say').textContent=`${bpm} beats a minute, counted in ${ed.bar}. `+(d?`I'm not sure of the count in ${d} place${d>1?'s':''}, first around ${clock(res.pulse.doubtful[0])}.`:'It stays steady all the way through.')+(res.pulse.unsure?' But I could have this beat wrong. Clap along, and if it feels off, try the half, twice or "1" buttons.':'');
+  const ls=letters();const total=ed.parts.reduce((s,p)=>s+p.d,0);
+  const need=ls.reduce((s,l)=>{const ps=ed.parts.filter(p=>p.label===l);return s+Math.max(...ps.map(p=>p.d/p.times))},0);
+  $('learn').textContent=`${ls.length} different part${ls.length>1?'s':''}. Learn about ${Math.round(need)} seconds of music and you can play all ${clock(total)}.`;
+  $('map').replaceChildren(...ed.parts.map((p,i)=>{const b=document.createElement('button');b.className='part';b.style.flex=`${p.d} 0 44px`;b.style.background=COL[(p.label.charCodeAt(0)-65)%COL.length];
+    const bars=Math.max(1,Math.round(barsIn(p.t,p.t+p.d)/p.times));b.append(title(p.label)+(p.varied?' (a bit different)':''));const s=document.createElement('small');s.textContent=p.times>1?`${bars} bars × ${p.times}`:`${bars} bars`;b.append(s);
+    for(let k=1;k<p.times;k++){const l=document.createElement('i');l.style.left=100*k/p.times+'%';b.append(l)}
+    b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{sel=i;draw();start(p.t-res.start)};return b}));
+  $('edit').hidden=sel<0;if(sel>=0){const p=ed.parts[sel],spare=String.fromCharCode(65+[...Array(26).keys()].find(k=>!ls.includes(String.fromCharCode(65+k))));
+    $('about').textContent=`${title(p.label)}, from ${clock(p.t)}.`+(p.conf<.5?' I’m not sure about this one, so trust your ears.':'');
+    $('same').replaceChildren(...ls.map(l=>new Option(title(l),l,0,l===p.label)),new Option('something new',spare));if(document.activeElement!==$('name'))$('name').value=ed.names[p.label]||'';$('join').disabled=sel===0}
+  $('loop').setAttribute('aria-pressed',looping);marker()}
+const clock=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+
+$('play').onclick=()=>on?stop():start();
+$('click').onclick=e=>e.target.setAttribute('aria-pressed',e.target.getAttribute('aria-pressed')!=='true');
+$('mute').onclick=()=>{if(!on)start();const t=abs(),d=ed.downbeats.filter(x=>x>t+.15);if(d.length<3)return;quiet=[d[0],d[2]];
+  music.gain.setValueAtTime(0,t0+d[0]-res.start-at);music.gain.setValueAtTime(1,t0+d[2]-res.start-at);$('mute').textContent='Keep clapping…'};
+const near=(l,t)=>l.reduce((b,x,i)=>Math.abs(x-t)<Math.abs(l[b]-t)?i:b,0);
+const rebar=k=>{ed.downbeats=ed.beats.filter((_,i)=>((i-k)%ed.bar+ed.bar)%ed.bar===0)};
+$('one').onclick=()=>{rebar(near(ed.beats,abs()));save()};
+$('half').onclick=()=>{const k=near(ed.beats,ed.downbeats[0]??ed.beats[0])%2;ed.beats=ed.beats.filter((_,i)=>i%2===k);rebar(0);save();if(on)start(now())};
+$('dbl').onclick=()=>{const f=ed.downbeats[0]??ed.beats[0];ed.beats=ed.beats.flatMap((b,i,a)=>i+1<a.length?[b,(b+a[i+1])/2]:[b]);rebar(near(ed.beats,f));save();if(on)start(now())};
+function tap(){if(!on)return $('taps').textContent='Press Play first.';const t=abs();if(taps.length&&t-taps.at(-1)>3||t<taps.at(-1))taps=[];taps.push(t);if(taps.length<5)return $('taps').textContent='Keep going…';
+  const l=taps.slice(-8),mine=60*(l.length-1)/(l.at(-1)-l[0]),ok=l.filter(x=>Math.abs(ed.beats[near(ed.beats,x)]-x)<.1).length;
+  $('taps').textContent=`You: ${Math.round(mine)} a minute. ${ok} of your last ${l.length} taps matched mine.`}
+$('tap').onclick=tap;addEventListener('keydown',e=>{if(e.key.toLowerCase()==='t'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!['INPUT','SELECT'].includes(e.target.tagName)&&ed)tap()});
+$('loop').onclick=()=>{looping=!looping;draw();if(looping)start(round1()[0]-res.start)};
+$('same').onchange=e=>{ed.parts[sel].label=e.target.value;ed.parts[sel].varied=false;ed.parts[sel].conf=1;save()};
+$('name').onchange=e=>{const l=ed.parts[sel].label,v=e.target.value.trim();if(v)ed.names[l]=v;else delete ed.names[l];save()};
+$('split').onclick=()=>{const p=ed.parts[sel],c=ed.downbeats[near(ed.downbeats,abs())];if(!(c>p.t+.5&&c<p.t+p.d-.5))return $('about').textContent='Play to the spot inside this part where it changes, then press Split.';
+  ed.parts.splice(sel,1,{...p,d:c-p.t,times:1},{...p,t:c,d:p.t+p.d-c,times:1});save()};
+$('join').onclick=()=>{const p=ed.parts[sel],q=ed.parts[sel-1];q.d=p.t+p.d-q.t;q.times=1;ed.parts.splice(sel,1);sel--;save()};
+$('reset').onclick=()=>{localStorage.removeItem(key());ed=fresh();sel=-1;looping=false;draw()};
+</script></body></html>

@@ -1,0 +1,38 @@
+{
+  "audio": "/Users/prathiba/Documents/music-analysis/tests/data/ds/tinyaam/audio-mixes-mp3/0001_mix.mp3",
+  "duration": 122.721,
+  "window": [
+    0.0,
+    45.0
+  ],
+  "rms": 0.24569,
+  "estimated_tempo_librosa": 92.29,
+  "onset_rate": 3.356,
+  "spectral_flatness": 0.00031,
+  "low_band_ratio": 0.4797,
+  "band_ratios": {
+    "low_lt_250hz": 0.4797,
+    "mid_250_2k": 0.5102,
+    "high_gt_2k": 0.0101
+  },
+  "chroma_peaks": [
+    {
+      "note": "F",
+      "strength": 1.0
+    },
+    {
+      "note": "D",
+      "strength": 0.715
+    },
+    {
+      "note": "C",
+      "strength": 0.626
+    },
+    {
+      "note": "Bb",
+      "strength": 0.417
+    }
+  ],
+  "image_out": "tests/reports/plots/ds_tinyaam_0001.jpg",
+  "image_bytes": 94950
+}

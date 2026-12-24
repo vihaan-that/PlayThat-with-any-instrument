@@ -520,7 +520,7 @@
 
   // ------------------------------------------------------------------ units
   const WESTERN_ORDER = ["instruments", "rhythm", "melody", "harmony", "bass", "form", "texture", "review"];
-  const INDIAN_ORDER = ["instruments", "sruti", "tala", "raga", "melody", "form", "review"];
+  const INDIAN_ORDER = ["instruments", "sruti", "tala", "raga", "melody", "harmony", "form", "review"];
 
   const LECT = {
     instruments: lecture(2), rhythm: lecture(3), melody: lecture(5), harmony: lecture(7), bass: lecture(8),
@@ -629,7 +629,11 @@
       for (const c of good) { const x = SC.roman(c.name, r.key); if (rom[rom.length - 1] !== x) rom.push(x); }
       const loop = rom.slice(0, 4).join("–");
       const parts = [
-        "Wright's trick: hear the harmony through the bass line. Play the bass on its own first and hear it move, then name the chord that sits on top.",
+        r.texture === "drone"
+          ? names.length > 1
+            ? "The drone keeps sounding the home note while the chords change above it. Hum the home note, then play each chord: the ones that contain it feel settled, the others pull back to it."
+            : "This song stays on one chord over its drone. Hold that chord and sing: the tune does the moving, away from home and back."
+          : "Wright's trick: hear the harmony through the bass line. Play the bass on its own first and hear it move, then name the chord that sits on top.",
         names.length ? `The chords found here: ${esc(names.slice(0, 8).join(", "))}.` : "",
         rom.length >= 3 && keyFactOk(r) ? `As chord numbers (roman numerals) the first part goes ${loop}.` : "",
       ];
@@ -650,7 +654,7 @@
       const chordBars = b.bars.slice(0, 8).filter((bar) => { const c = SC.chordAt(r.chords, bar.t); return c && okc(c.conf); });
       return {
         html: paragraph(...parts),
-        listen: [{ stem: stemFor(r, "bass") || (bassLayer ? undefined : stemFor(r, "melody")), ...first, prompt: "Listen to the bass alone, then name when the chord changes." }],
+        listen: [{ stem: stemFor(r, "bass") || (bassLayer ? undefined : stemFor(r, "melody")), ...first, prompt: r.texture === "drone" ? "Hum the home note. Does the chord above it ever change?" : "Listen to the bass alone, then name when the chord changes." }],
         play: { kind: "chords", notes: SC.leftHand(chordBars, "block", r.meter) },
       };
     };

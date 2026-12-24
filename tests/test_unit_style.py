@@ -77,13 +77,64 @@ def test_hiphop_synthpop_folk():
     assert style.guess_style(_res(["C", "G"], bpb=6, compound=True), None)["style"] == "folk"
 
 
-def test_split_rap_melody():
+def test_rap_gets_a_rhythm_layer_and_keeps_its_melody():
     def n(t):
         return {"t": t, "d": 0.4, "p": 60, "a": 0.7}
 
     res = {"sections": [{"t": 0, "d": 10, "vocal": "sung"}, {"t": 10, "d": 10, "vocal": "rap"}],
            "layers": {"melody": {"label": "Vocal melody", "notes": [n(1), n(11), n(12)]}}}
     out = style.split_rap_melody(res)
-    assert [x["t"] for x in out["layers"]["melody"]["notes"]] == [1]
+    assert [x["t"] for x in out["layers"]["melody"]["notes"]] == [1, 11, 12]     # a rapped line keeps its pitch
     assert [x["t"] for x in out["layers"]["vocal_rhythm"]["notes"]] == [11, 12]
     assert len(res["layers"]["melody"]["notes"]) == 3  # input untouched
+
+
+# ---------------------------------------------------------------- texture
+def _tone(midi, sec=20, sr=22050):
+    return np.sin(2 * np.pi * 440 * 2 ** ((midi - 69) / 12) * np.arange(int(sec * sr)) / sr)
+
+
+def test_a_drone_stays_and_chords_do_not():
+    sr = 22050
+    tanpura = sum(_tone(p) for p in (45, 52, 57))
+    tune = np.concatenate([_tone(p, 1) for p in (57, 59, 61, 64, 66) * 4])
+    loop = np.concatenate([sum(_tone(r + k, 2) for k in (0, 4, 7)) for r in (48, 53, 55, 50, 52) * 2])
+    assert style.stays(tanpura + tune, sr) > style.PEDAL > style.stays(loop, sr)
+
+
+def test_textures():
+    t = style.texture_of
+    assert t(bass=0.0, vocals=0.9, rest=0.04, pedal=0.7) == "drone"       # voice and tanpura
+    assert t(bass=0.5, vocals=0.7, rest=0.5, pedal=0.84) == "drone"        # harmonium in the bass stem
+    assert t(bass=0.0, vocals=0.9, rest=0.3, pedal=0.4) == "harmonic"      # piano ballad
+    assert t(bass=0.0, vocals=1.0, rest=0.001, pedal=1.0) == "harmonic"    # a lone singer: nothing to drone
+    assert t(bass=0.7, vocals=0.5, rest=0.7, pedal=1.0) == "harmonic"      # band on a pedal note
+    assert t(bass=0.5, vocals=0.4, rest=0.6, pedal=0.5, distorted=0.7) == "riff"
+    assert t(bass=0.5, vocals=0.5, rest=0.5, pedal=0.3, rapped=0.9) == "rhythm"
+
+
+def _heard(texture, lang=None, vocal="rap", compound=False):
+    return {"texture": texture, "lyrics_language": lang, "chords": [], "layers": {}, "meter": {"beats_per_bar": 4, "compound": compound},
+            "sections": [{"t": 0, "d": 30, "vocal": vocal}]}
+
+
+def test_style_follows_what_is_heard():
+    g = lambda *a, **k: style.guess_style(_heard(*a, **k))["style"]
+    assert g("drone", "te") == g("drone") == "indian-classical"
+    assert g("drone", "pa") == "indian-film"
+    assert g("drone", compound=True) == "folk"
+    english = _heard("drone", "en")
+    assert style.guess_style(english)["style"] == "indian-classical"        # hardly a word: not really English
+    assert style.guess_style({**english, "words": [{}] * 60})["style"] == "folk"
+    assert g("riff", vocal="scream") == "metal"
+    assert g("harmonic", "ta", vocal="sung") == "indian-film"
+    assert g("rhythm", "te") == g("rhythm", "en") == "hiphop"
+
+
+def test_a_sliding_singer_is_sung_and_speech_is_not():
+    y = _tone(57, 6)
+    glide = lambda a, b, n: np.linspace(a, b, n)
+    line = np.concatenate([np.r_[np.full(18, a), glide(a, b, 14)] for a, b in zip((57, 64, 59, 66) * 5, (64, 59, 66, 57) * 5)])
+    talk = np.concatenate([glide(a, b, 32) for a, b in zip((57, 64, 59, 66) * 5, (64, 59, 66, 57) * 5)])
+    kind = lambda p: style.vocal_type_from_audio(y, 22050, f0_fn=lambda *_: 440 * 2 ** ((np.resize(p, 600) - 69) / 12))
+    assert (kind(line), kind(talk)) == ("sung", "rap")

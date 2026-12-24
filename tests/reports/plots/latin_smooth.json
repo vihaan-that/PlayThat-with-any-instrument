@@ -1,0 +1,38 @@
+{
+  "audio": "downloads/cross_genre/santana_smooth.m4a",
+  "duration": 256.14,
+  "window": [
+    15.0,
+    60.0
+  ],
+  "rms": 0.17816,
+  "estimated_tempo_librosa": 117.45,
+  "onset_rate": 4.156,
+  "spectral_flatness": 0.02716,
+  "low_band_ratio": 0.4823,
+  "band_ratios": {
+    "low_lt_250hz": 0.4823,
+    "mid_250_2k": 0.4371,
+    "high_gt_2k": 0.0806
+  },
+  "chroma_peaks": [
+    {
+      "note": "E",
+      "strength": 1.0
+    },
+    {
+      "note": "A",
+      "strength": 0.68
+    },
+    {
+      "note": "F",
+      "strength": 0.495
+    },
+    {
+      "note": "Ab",
+      "strength": 0.483
+    }
+  ],
+  "image_out": "tests/reports/plots/latin_smooth.jpg",
+  "image_bytes": 90962
+}
