@@ -1,40 +1,44 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PlayThat: feel the beat, map the song</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ear drill – PlayThat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 11V8M5 13V4M8 14V2M11 12V5M14 10V7' stroke='%233fae78' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
 <style>
-:root{--bg:#f6f4ef;--panel:#fff;--ink:#1d1d1f;--muted:#5f5f66;--line:#d9d5ca;--accent:#3b5bdb;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#16171b;--panel:#212228;--ink:#ececf1;--muted:#a5a5b0;--line:#3b3c45;--accent:#91a7ff}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:960px;margin:auto;padding:20px 16px 60px}h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 6px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
-p{margin:4px 0 10px}.muted{color:var(--muted)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button,select,input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
-button{cursor:pointer}button.main{background:var(--accent);color:#fff;border-color:var(--accent)}button[aria-pressed=true]{outline:3px solid var(--accent)}
-@media (prefers-color-scheme:dark){button.main{color:#111}}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#count{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.25em;min-height:1.3em}
-#count span{opacity:.25}#count .on{opacity:1}
-#map{display:flex;gap:3px;width:100%;overflow-x:auto;padding:4px}
-.part{position:relative;border:0;border-radius:8px;padding:8px 6px;text-align:left;color:#111;min-width:44px;overflow:hidden;white-space:nowrap}
-.part small{display:block;font-size:.75rem}.part[aria-pressed=true]{outline:3px solid var(--ink)}
-.part i{position:absolute;top:0;bottom:0;border-left:1px dashed #0007}.part .now{border-left:3px solid #000}
-[hidden]{display:none!important}
-</style></head><body><main>
-<h1>Feel the beat, map the song</h1>
-<p class="muted">First you count it. Then you find the parts, so you only learn each one once.</p>
-<section><h2>Pick a song</h2><div class="row"><input type="file" id="file" accept="audio/*,video/*" aria-label="Song file"><select id="old" aria-label="Songs you already opened" hidden></select></div><p id="status" class="muted" role="status"></p></section>
+#count{font-size:44px;font-weight:680;font-variant-numeric:tabular-nums;letter-spacing:.2em;min-height:1.3em}
+#count span{opacity:.25}#count .on{opacity:1;color:var(--now)}
+#map{display:flex;gap:2px;overflow-x:auto;margin:12px 0;padding:3px}
+.tool main .slab{position:relative;display:block;padding:6px 10px;text-align:left;border:0;border-top:4px solid var(--part);border-radius:0;background:var(--surface);color:var(--ink);font-weight:650;overflow:hidden}
+.tool main .slab[aria-pressed=true]{background:color-mix(in srgb,var(--part) 30%,var(--bg));box-shadow:0 0 0 1.5px var(--ink)}
+.slab small{display:block;font-weight:400;color:var(--muted)}
+.slab i{position:absolute;inset:0 auto 0 0;border-left:1px dashed var(--muted)}.slab .now{border-left:2px solid var(--now)}
+</style>
+</head>
+<body class="tool">
+<header class="top">
+  <a class="brand" href="piano-coach.html" title="Back to your songs"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="name">PlayThat</span></a>
+  <div class="playing"><h1>Ear drill</h1><div class="chips"><span>Feel the beat, then map the parts. No notes and no chords yet</span></div></div>
+  <div class="side"><a href="ear.html" aria-current="page">Ear drill</a><a href="student.html">Guided listen</a><button class="btn quiet" type="button" id="themeBtn"></button></div>
+</header>
+<main class="page narrow">
+<section class="block"><h2>Pick a song</h2><div class="row"><input type="file" id="file" accept="audio/*,video/*" aria-label="Song file"><select id="old" aria-label="Songs you already opened" hidden></select></div><p id="status" class="muted" role="status"></p></section>
 <div id="work" hidden>
-<section><h2>1. The beat</h2><p id="say"></p><div id="count" aria-hidden="true"></div>
+<section class="block"><h2>1. The beat</h2><p id="say"></p><div id="count" aria-hidden="true"></div>
 <div class="row"><button class="main" id="play">Play</button><button id="click" aria-pressed="true">Clicks</button><button id="mute">Mute the music for 2 bars</button></div>
 <p class="muted">Clap along. When the music goes quiet, keep clapping. If you still match when it comes back, you've got it.</p>
 <div class="row"><button id="one">This is "1"</button><button id="half">Count half as fast</button><button id="dbl">Count twice as fast</button><button id="tap">Tap the beat (T)</button><span id="taps" class="muted" role="status"></span></div></section>
-<section><h2>2. The parts</h2><p id="learn"></p><div id="map"></div>
+<section class="block"><h2>2. The parts</h2><p id="learn"></p><div id="map" role="group" aria-label="Parts of the song"></div>
 <div id="edit" hidden><p id="about"></p><div class="row"><button id="loop" aria-pressed="false">Loop one round</button>
 <label>Same as <select id="same"></select></label><label>Call it <input id="name" size="12" placeholder="chorus"></label>
 <button id="split">Split here</button><button id="join">Join to the one before</button></div></div>
-<div class="row" style="margin-top:10px"><button id="reset">Undo all my changes</button></div></section>
-</div></main><script>
-const $=id=>document.getElementById(id), COL=['#ffd43b','#74c0fc','#8ce99a','#ffa8a8','#d0bfff','#ffc078','#66d9e8','#eebefa'];
+<div class="row"><button id="reset">Undo all my changes</button></div></section>
+</div></main>
+<script src="spectral.js"></script>
+<script>
+const $=id=>document.getElementById(id);
 let ctx,buf,src,music,res,ed,id,t0=0,at=0,on=false,timer=0,next=0,sel=-1,looping=false,taps=[],quiet=null;
 const key=()=>'playthatEar:'+id, save=()=>{localStorage.setItem(key(),JSON.stringify(ed));draw()};
 // shortcut: your corrections live in this browser only, move them to the server when module 2 needs them
@@ -51,13 +55,15 @@ async function open(j){id=j.id;res=j.result;$('status').textContent='Loading the
   try{ed=JSON.parse(localStorage.getItem(key()))||fresh()}catch(e){ed=fresh()}
   at=0;sel=-1;looping=false;$('work').hidden=false;$('status').textContent=j.name||'';draw()}
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{
-  $('status').textContent='Listening…';
+  $('status').textContent='Listening.';
   let r=await fetch('/api/transcribe?'+new URLSearchParams({mode:'listen',name:f.name}),{method:'POST',body:f}),j=await r.json();if(!r.ok)throw Error(j.error);
   const jid=j.job;for(;;){await new Promise(s=>setTimeout(s,700));r=await fetch('/api/job?id='+jid);j=await r.json();
     if(!r.ok||j.state==='error'||j.state==='cancelled')throw Error(j.error||'It stopped before finishing.');
-    $('status').textContent=j.stage+'…';if(j.state==='done')break}
+    $('status').textContent=j.stage;if(j.state==='done')break}
   await open(j)}catch(err){$('status').textContent='That didn’t work: '+err.message}};
 $('old').onchange=async e=>{if(!e.target.value)return;try{await open(await(await fetch('/api/job?id='+e.target.value)).json())}catch(err){$('status').textContent=err.message}};
+// ear.html#<job id>: how the library opens a song here
+if(location.hash.length>1)fetch('/api/job?id='+encodeURIComponent(location.hash.slice(1))).then(r=>r.json()).then(j=>{if(!j.result)throw Error('That song is no longer saved.');return open(j)}).catch(err=>$('status').textContent=err.message);
 fetch('/api/jobs').then(r=>r.json()).then(({jobs})=>{const l=jobs.filter(j=>j.mode==='listen'&&j.state==='done');if(!l.length)return;
   $('old').hidden=false;$('old').add(new Option('or one you opened before',''));l.forEach(j=>$('old').add(new Option(j.name,j.id)))}).catch(()=>$('status').textContent='Start the PlayThat server first: .venv/bin/python serve.py');
 
@@ -82,7 +88,7 @@ function draw(){const g=ed.beats.slice(1).map((b,i)=>b-ed.beats[i]).sort((a,b)=>
   const ls=letters();const total=ed.parts.reduce((s,p)=>s+p.d,0);
   const need=ls.reduce((s,l)=>{const ps=ed.parts.filter(p=>p.label===l);return s+Math.max(...ps.map(p=>p.d/p.times))},0);
   $('learn').textContent=`${ls.length} different part${ls.length>1?'s':''}. Learn about ${Math.round(need)} seconds of music and you can play all ${clock(total)}.`;
-  $('map').replaceChildren(...ed.parts.map((p,i)=>{const b=document.createElement('button');b.className='part';b.style.flex=`${p.d} 0 44px`;b.style.background=COL[(p.label.charCodeAt(0)-65)%COL.length];
+  $('map').replaceChildren(...ed.parts.map((p,i)=>{const b=document.createElement('button');b.className='slab';b.style.flex=`${p.d} 0 64px`;b.style.setProperty('--part',SpectralView._pure.partColor(p.label));
     const bars=Math.max(1,Math.round(barsIn(p.t,p.t+p.d)/p.times));b.append(title(p.label)+(p.varied?' (a bit different)':''));const s=document.createElement('small');s.textContent=p.times>1?`${bars} bars × ${p.times}`:`${bars} bars`;b.append(s);
     for(let k=1;k<p.times;k++){const l=document.createElement('i');l.style.left=100*k/p.times+'%';b.append(l)}
     b.setAttribute('aria-pressed',i===sel);b.onclick=()=>{sel=i;draw();start(p.t-res.start)};return b}));
@@ -112,4 +118,6 @@ $('split').onclick=()=>{const p=ed.parts[sel],c=ed.downbeats[near(ed.downbeats,a
   ed.parts.splice(sel,1,{...p,d:c-p.t,times:1},{...p,t:c,d:p.t+p.d-c,times:1});save()};
 $('join').onclick=()=>{const p=ed.parts[sel],q=ed.parts[sel-1];q.d=p.t+p.d-q.t;q.times=1;ed.parts.splice(sel,1);sel--;save()};
 $('reset').onclick=()=>{localStorage.removeItem(key());ed=fresh();sel=-1;looping=false;draw()};
-</script></body></html>
+</script>
+</body>
+</html>

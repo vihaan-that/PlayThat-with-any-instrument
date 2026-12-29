@@ -1,5 +1,5 @@
 // timeline.js: interactive multitrack timeline (canvas). Plain script; sets globalThis.Timeline.
-// Load after song-core.js (and arrange.js, for the section-style list).
+// Load after theme.js and song-core.js (and arrange.js, for the section-style list).
 //   mount(canvas, res, cover, handlers) / update(res, cover) / setView("pitch"|"degree") / setPlayhead(t)
 //   handlers = {onSeek(t), onToggleMute(layer), onToggleSolo(layer), onToggleSource(layer),
 //               onSelectBars([i, j]), onChordEdit(i, name), onSectionStyle(label, style)}
@@ -122,7 +122,9 @@
     degreePos, pickerContents, barAt, sectionAt, pitchToY, lyricLayout };
 
   // ------------------------------------------------------------------ UI
-  const LABEL_W = 176, H_SEC = 18, H_BAR = 16, H_CHORD = 32, H_LYR = 18, ROW_H = 58, PAD = 4;
+  const LABEL_W = 184, H_SEC = 22, H_BAR = 18, H_CHORD = 36, H_LYR = 22, ROW_H = 62, PAD = 6;
+  const FONT = "system-ui, -apple-system, sans-serif";
+  const PARTS = ["#f5c542", "#6db7f2", "#83d68c", "#f29a9a", "#c9a2f0", "#7fd6d0", "#f0a868", "#b7c96b"];   // as on the Listen picture
   const TOP_H = H_SEC + H_BAR + H_CHORD + H_LYR;
   let st = null;   // the single mounted instance
 
@@ -157,7 +159,6 @@
       canvas, ctx: canvas.getContext("2d"), h: handlers || {}, view: "pitch", playhead: 0,
       v: { t0: 0, pps: 40, x0: LABEL_W }, w: 0, dpr: 1, raf: 0, sel: null, pop: null,
       muted: new Set(), solo: new Set(), sources: new Set(["bass"]), hits: [], drag: null, off: [],
-      dark: !!(globalThis.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches),
     };
     const parent = canvas.parentElement;
     if (parent && getComputedStyle(parent).position === "static") parent.style.position = "relative";
@@ -220,14 +221,13 @@
 
   function draw() {
     const { ctx, w, v } = st;
-    const dark = st.dark;
-    const fg = dark ? "#eaeaea" : "#222", bg = dark ? "#1b1c1f" : "#fbfbfa";
-    const line = dark ? "#34363b" : "#dcdcd8", sub = dark ? "#9a9da3" : "#6a6a66";
+    const dark = PlayTheme.dark(), col = PlayTheme.palette();
+    const fg = col.ink, bg = col.canvas, line = col.line, sub = col.muted;
     ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, w, st.height);
     st.hits = [];
     const t0 = xToTime(v.x0, v), t1 = xToTime(w, v);
-    ctx.font = "11px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    ctx.font = "12px " + FONT; ctx.textBaseline = "middle"; ctx.textAlign = "left";
     const cy = H_SEC + H_BAR, ly = cy + H_CHORD, key = st.res.key;
 
     // ---- time area (clipped)
@@ -239,8 +239,9 @@
       if (b.t + b.d < t0 || b.t > t1) continue;
       const x = timeToX(b.t, v);
       if (st.sel && i >= st.sel[0] && i <= st.sel[1]) {
-        ctx.fillStyle = dark ? "rgba(120,160,255,.2)" : "rgba(60,100,255,.12)";
+        ctx.fillStyle = fg; ctx.globalAlpha = 0.09;
         ctx.fillRect(x, 0, b.d * v.pps, st.height);
+        ctx.globalAlpha = 1;
       }
       ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, H_SEC); ctx.lineTo(Math.round(x) + .5, st.height); ctx.stroke();
       if (b.d * v.pps > 22) { ctx.fillStyle = sub; ctx.fillText(String(i + 1), x + 3, H_SEC + H_BAR / 2); }
@@ -248,19 +249,33 @@
     for (const s of st.res.sections) {
       if (s.t + s.d < t0 || s.t > t1) continue;
       const x = timeToX(s.t, v), wd = s.d * v.pps;
-      ctx.fillStyle = dark ? "#2d3550" : "#dfe6fb"; ctx.fillRect(x + 1, 1, wd - 2, H_SEC - 2);
-      ctx.fillStyle = fg;
+      ctx.fillStyle = PARTS[Math.max(0, String(s.label).charCodeAt(0) - 65) % PARTS.length]; ctx.fillRect(x, 0, wd - 1, H_SEC - 2);
+      ctx.fillStyle = "#111";
       const sty = st.cover.sectionStyles && st.cover.sectionStyles[s.label];
-      ctx.fillText(s.label + (sty && wd > 120 ? "  · " + sty : ""), Math.max(x, v.x0) + 5, H_SEC / 2);
+      if (wd > 14) ctx.fillText(s.label + (sty && wd > 120 ? ", cover: " + sty : ""), Math.max(x, v.x0) + 6, H_SEC / 2);
     }
     for (const c of visibleItems(st.res.chords, t0, t1, st.chordsMaxD)) {
       const x = timeToX(c.t, v), wd = c.d * v.pps;
-      ctx.fillStyle = dark ? "#262a31" : "#f0f0ec"; ctx.fillRect(x + 1, cy + 1, wd - 2, H_CHORD - 2);
-      if (wd > 16) {
-        const tx = Math.max(x, v.x0) + 4;
-        ctx.fillStyle = fg; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(c.name, tx, cy + 10);
-        ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = sub; ctx.fillText(S.roman(c.name, key), tx, cy + 23);
-        ctx.font = "11px system-ui, sans-serif";
+      const isSug = c.source === "suggested", isHome = c.source === "home";
+      ctx.save();
+      ctx.strokeStyle = isSug ? col.sug : fg;
+      if (isSug) ctx.setLineDash([3, 3]);
+      if (isSug || isHome) {
+        ctx.globalAlpha = isSug ? 1 : 0.5;
+        ctx.strokeRect(x + 1.5, cy + 1.5, Math.max(1, wd - 3), H_CHORD - 3);
+      } else {
+        ctx.fillStyle = fg; ctx.globalAlpha = 0.12;
+        ctx.fillRect(x + 1, cy + 1, wd - 2, H_CHORD - 2);
+      }
+      ctx.restore();
+      const tx = Math.max(x, v.x0) + 4;
+      ctx.font = "600 13px " + FONT;
+      if (c.name !== "N" && tx + ctx.measureText(c.name).width < x + wd - 1) {   // no room: zoom in to read it
+        ctx.fillStyle = isSug ? col.sug : fg;
+        ctx.fillText(c.name, tx, cy + 12);
+        ctx.font = "11px " + FONT; ctx.fillStyle = isSug ? col.sug : sub;
+        ctx.fillText(c.roman || S.roman(c.name, key), tx, cy + 26);
+        ctx.font = "12px " + FONT;
       }
     }
     ctx.fillStyle = fg;
@@ -283,44 +298,45 @@
         const x = timeToX(n.t, v), wd = Math.max(2, n.d * v.pps - 1), y = yOf(n.p) - nh / 2;
         const sd = S.scaleDegree(n.p, key);
         ctx.fillStyle = degreeColor(sd.deg, dark); ctx.fillRect(x, y, wd, nh);
-        if (!sd.inKey) { ctx.strokeStyle = "#e5232a"; ctx.lineWidth = 1.5; ctx.strokeRect(x + .5, y + .5, wd - 1, nh - 1); ctx.lineWidth = 1; }
+        if (!sd.inKey) { ctx.strokeStyle = col.now; ctx.lineWidth = 1.5; ctx.strokeRect(x + .5, y + .5, wd - 1, nh - 1); ctx.lineWidth = 1; }
       }
       ctx.globalAlpha = 1;
     });
     const px = timeToX(st.playhead, v);
-    if (px >= v.x0 && px <= w) { ctx.strokeStyle = dark ? "#fff" : "#000"; ctx.beginPath(); ctx.moveTo(px + .5, 0); ctx.lineTo(px + .5, st.height); ctx.stroke(); }
+    if (px >= v.x0 && px <= w) { ctx.strokeStyle = col.now; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, st.height); ctx.stroke(); ctx.lineWidth = 1; }
     ctx.restore();
 
     // ---- label column
     ctx.fillStyle = bg; ctx.fillRect(0, 0, v.x0, st.height);
     ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(v.x0 - .5, 0); ctx.lineTo(v.x0 - .5, st.height); ctx.stroke();
-    ctx.fillStyle = sub; ctx.font = "10px system-ui, sans-serif";
-    ctx.fillText("sections", 6, H_SEC / 2); ctx.fillText("bars", 6, H_SEC + H_BAR / 2);
-    ctx.fillText("chords", 6, cy + H_CHORD / 2); ctx.fillText("lyrics", 6, ly + H_LYR / 2);
-    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillStyle = sub; ctx.font = "11px " + FONT;
+    ctx.fillText("Parts", 12, H_SEC / 2); ctx.fillText("Bars", 12, H_SEC + H_BAR / 2);
+    ctx.fillText("Chords", 12, cy + H_CHORD / 2); ctx.fillText("Lyrics", 12, ly + H_LYR / 2);
+    ctx.font = "12px " + FONT;
     st.rows.forEach((r, ri) => {
       const top = TOP_H + ri * ROW_H;
       ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(0, top + .5); ctx.lineTo(v.x0, top + .5); ctx.stroke();
       ctx.fillStyle = fg;
-      let lab = r.label; while (lab.length > 3 && ctx.measureText(lab).width > LABEL_W - 10) lab = lab.slice(0, -2) + "…";
-      ctx.fillText(lab, 6, top + 14);
+      let lab = r.label; while (lab.length > 3 && ctx.measureText(lab).width > LABEL_W - 20) lab = lab.slice(0, -2) + "…";
+      ctx.fillText(lab, 12, top + 17);
       if (r.cover) {
         ctx.fillStyle = sub;
-        ctx.fillText(st.cover.style ? st.cover.style + " · level " + (st.cover.level || "") : "", 6, top + 32);
+        ctx.fillText(st.cover.style ? st.cover.style + ", level " + (st.cover.level || "") : "", 12, top + 37);
         return;
       }
-      const by = top + 26;
+      const by = top + 31;
       const btn = (x, txt, on, kind) => {
-        ctx.fillStyle = on ? (dark ? "#4a6fe0" : "#3b5bdb") : (dark ? "#2c2e33" : "#e9e9e5");
-        ctx.fillRect(x, by, 24, 20);
-        ctx.fillStyle = on ? "#fff" : fg; ctx.textAlign = "center"; ctx.fillText(txt, x + 12, by + 10); ctx.textAlign = "left";
+        ctx.beginPath(); ctx.roundRect(x + .5, by + .5, 23, 19, 4);
+        ctx.fillStyle = fg; if (on) ctx.fill();
+        ctx.strokeStyle = on ? fg : line; ctx.stroke();
+        ctx.fillStyle = on ? bg : fg; ctx.textAlign = "center"; ctx.fillText(txt, x + 12, by + 10); ctx.textAlign = "left";
         st.hits.push({ x, y: by, w: 24, h: 20, kind, layer: r.id });
       };
-      btn(6, "M", st.muted.has(r.id), "mute"); btn(34, "S", st.solo.has(r.id), "solo");
-      const cx = 66;
-      ctx.strokeStyle = fg; ctx.strokeRect(cx + .5, by + 3.5, 13, 13);
-      if (st.sources.has(r.id)) { ctx.fillStyle = dark ? "#7b97ff" : "#3b5bdb"; ctx.fillRect(cx + 3, by + 6, 8, 8); }
-      ctx.fillStyle = sub; ctx.font = "10px system-ui, sans-serif"; ctx.fillText("use in cover", cx + 18, by + 10); ctx.font = "11px system-ui, sans-serif";
+      btn(12, "M", st.muted.has(r.id), "mute"); btn(40, "S", st.solo.has(r.id), "solo");
+      const cx = 74;
+      ctx.strokeStyle = sub; ctx.strokeRect(cx + .5, by + 3.5, 13, 13);
+      if (st.sources.has(r.id)) { ctx.fillStyle = fg; ctx.fillRect(cx + 3, by + 6, 8, 8); }
+      ctx.fillStyle = sub; ctx.font = "11px " + FONT; ctx.fillText("in the cover", cx + 19, by + 10); ctx.font = "12px " + FONT;
       st.hits.push({ x: cx, y: by, w: 100, h: 20, kind: "source", layer: r.id });
     });
   }
@@ -366,11 +382,7 @@
       const ro = new ResizeObserver(() => { if (st && c.clientWidth && c.clientWidth !== st.w) resize(); });
       ro.observe(c); off.push(() => ro.disconnect());
     }
-    if (globalThis.matchMedia) {
-      const mq = matchMedia("(prefers-color-scheme: dark)");
-      const f = () => { st.dark = mq.matches; redraw(); };
-      if (mq.addEventListener) { mq.addEventListener("change", f); off.push(() => mq.removeEventListener("change", f)); }
-    }
+    off.push(PlayTheme.onChange(redraw));
   }
 
   function click(p, shift) {
@@ -404,8 +416,7 @@
   function openPopup(p) {
     closePopup();
     const pop = document.createElement("div");
-    pop.style.cssText = "position:absolute;z-index:10;padding:8px 10px;border-radius:8px;font:12px system-ui,sans-serif;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:360px;" +
-      (st.dark ? "background:#2a2c31;color:#eee;border:1px solid #444;" : "background:#fff;color:#222;border:1px solid #ccc;");
+    pop.className = "tl-pop";
     const cr = st.canvas.getBoundingClientRect(), pr = st.canvas.parentElement.getBoundingClientRect();
     pop.style.left = Math.max(4, Math.min(p.x + cr.left - pr.left, pr.width - 370)) + "px";
     pop.style.top = (cr.top - pr.top + TOP_H + 6) + "px";
@@ -422,7 +433,7 @@
     const cur = st.bars[a] ? st.bars[a].chord : "";
     const { diatonic, others } = pickerContents(key);
     const grp = (label, list) => mk("optgroup", { label }, list.map((c) => mk("option", { value: c, textContent: c + "  (" + S.roman(c, key) + ")" })));
-    const chordSel = mk("select", { title: "Chord" }, [mk("option", { value: "", textContent: "chord: " + cur }), grp("In " + key, diatonic), grp("Other chords", others)]);
+    const chordSel = mk("select", { ariaLabel: "Chord" }, [mk("option", { value: "", textContent: "chord: " + cur }), grp("In " + key, diatonic), grp("Other chords", others)]);
     chordSel.onchange = () => {
       if (!chordSel.value) return;
       for (let i = a; i <= b; i++) if (st.h.onChordEdit) st.h.onChordEdit(i, chordSel.value);
@@ -432,11 +443,11 @@
     if (sec) {
       const cur2 = (st.cover.sectionStyles && st.cover.sectionStyles[sec.label]) || "";
       const styles = (globalThis.Arrange && globalThis.Arrange.textures) || [];
-      const styleSel = mk("select", { title: "Section style" }, [mk("option", { value: "", textContent: "section " + sec.label + " style: " + cur2 }), ...styles.map((s) => mk("option", { value: s, textContent: s }))]);
+      const styleSel = mk("select", { ariaLabel: "Texture of this part" }, [mk("option", { value: "", textContent: "part " + sec.label + " texture: " + cur2 }), ...styles.map((s) => mk("option", { value: s, textContent: s }))]);
       styleSel.onchange = () => { if (styleSel.value && st.h.onSectionStyle) st.h.onSectionStyle(sec.label, styleSel.value); };
       kids.push(styleSel);
     }
-    kids.push(mk("button", { textContent: "x", title: "Close", onclick: () => { st.sel = null; closePopup(); redraw(); } }));
+    kids.push(mk("button", { textContent: "Close", type: "button", className: "btn", onclick: () => { st.sel = null; closePopup(); redraw(); } }));
     kids.forEach((k) => pop.appendChild(k));
   }
 
