@@ -10,6 +10,7 @@
 * /api/meter?id=&label=9/8   override the meter of a finished job (new bars, chord re-strikes, cover)
 * /api/lyrics?id=[&lang=]  POST pasted lyrics (text body): aligned to that job's vocals stem
 * /api/export?id=  zip of stems + README (POST the MIDI bytes as the body to add song.mid)
+* /api/glow?id=&layer=vocals|rest  cached CQT spectral glow PNG for the Five Layers viewer
 * /api/fetch?url=  downloads a YouTube video with yt-dlp (pip install yt-dlp) into ./downloads/.
                    Only download videos you have the right to use for personal practice.
 """
@@ -146,6 +147,112 @@ def lyrics_job(job_id: str, text: str, lang: str | None = None) -> tuple[int, di
     return edit_result(job_id, lambda r: pipeline.align_lyrics(r, vocals, text, start, lang), heavy=True)
 
 
+def load_lines_full_jobs():
+    """Expose prebuilt Five Layers songs from lines-full (read-only, zero disk duplication)."""
+    base = next((p for p in (ROOT / "jobs" / "lines-full", ROOT / ".claude" / "worktrees" / "cross-genre" / "jobs" / "lines-full")
+                 if (p / "work").is_dir()), None)
+    if base is None:
+        return None
+    for f in sorted((base / "work").glob("*.five.json"), key=lambda p: int(p.stem.split(".")[0]) if p.stem.split(".")[0].isdigit() else 999):
+        stem = f.stem.split(".")[0]
+        if not stem.isdigit():
+            continue
+        i = int(stem)
+        try:
+            d = json.loads(f.read_text())[0]
+        except (OSError, ValueError, IndexError, KeyError):
+            continue
+        jid = f"f{i:011d}"
+        if jid in JOBS:
+            continue
+        facts_str = d.get("facts") or ""
+        key = facts_str.split(" · ")[0] if " · " in facts_str else (d.get("home") or "C") + " major"
+        tu = float(d.get("tu") or 0.0)
+        cents = round(tu * 100.0, 1)
+        meter_lbl = next((x.strip() for x in facts_str.split(" · ") if "/" in x and len(x.strip()) <= 5), "4/4")
+        try:
+            bpb = int(meter_lbl.split("/")[0])
+            compound = meter_lbl.endswith("/8") and bpb % 3 == 0 and bpb > 3
+            if compound:
+                bpb //= 3
+        except ValueError:
+            bpb, compound, meter_lbl = 4, False, "4/4"
+        home_hz = 0.0
+        for part in facts_str.split(" · "):
+            if " Hz" in part and "=" in part:
+                try:
+                    home_hz = float(part.split("=")[1].split("Hz")[0].strip())
+                except ValueError:
+                    pass
+        to_chords = lambda arr: [{"t": float(c[0]), "d": float(c[1]), "name": c[2], "conf": float(c[3]), "roman": c[4], "source": c[5]}
+                                 for c in (arr or []) if len(c) >= 6]
+        mel_notes = [{"t": float(x[0]), "d": float(x[1]), "p": int(x[2]), "a": 0.75, "h": "r", "deg": x[3]}
+                     for x in (d.get("nt") or []) if len(x) >= 5 and not x[4]]
+        lead_notes = [{"t": float(x[0]), "d": float(x[1]), "p": int(x[2]), "a": 0.65, "h": "r", "deg": x[3]}
+                      for x in (d.get("nt") or []) if len(x) >= 5 and x[4]]
+        # Convert bass pitch curve to sparse notes for timeline / play / MIDI
+        bfps = float(d.get("f") or 25.0)
+        bp = d.get("p") or []
+        bl = d.get("l") or []
+        bass_notes, cur_p, cur_a = [], None, 0
+        for k, v in enumerate(bp + [None]):
+            q = None if v is None else int(round(v - tu))
+            if q != cur_p:
+                if cur_p is not None and (k - cur_a) / bfps >= 0.08:
+                    amp = max(0.25, min(1.0, (bl[cur_a] / 9.0) if cur_a < len(bl) else 0.65))
+                    bass_notes.append({"t": round(cur_a / bfps, 3), "d": round((k - cur_a) / bfps, 3), "p": cur_p, "a": round(amp, 2), "h": "l"})
+                cur_p, cur_a = q, k
+        drum = "is a drum" in facts_str
+        has_bass = "bass player heard" in facts_str
+        tag = d.get("i") or f"n{i}"
+        sections = [{"t": float(p["t"]), "d": float(p["d"]), "label": p["l"], "vocal": p.get("v") or "sung", "conf": 0.8}
+                    for p in (d.get("parts") or [])]
+        res = {
+            "version": 2,
+            "mode": "song",
+            "title": d.get("t"),
+            "tempo": float(d.get("bpm") or 0),
+            "beats": d.get("bt") or [],
+            "downbeats": d.get("db") or [],
+            "meter": {"beats_per_bar": bpb, "compound": compound, "label": meter_lbl, "conf": 0.8},
+            "key": key,
+            "key_confidence": 0.85,
+            "tuning_cents": cents,
+            "tonic_hz": home_hz,
+            "has_bass": has_bass,
+            "chords": to_chords(d.get("ch")),
+            "suggested_chords": to_chords(d.get("sg")),
+            "combined_chords": to_chords(d.get("cb")),
+            "phrases": [{"t": float(t), "d": 0.5} for t in (d.get("ph") or [])],
+            "vocal_line": {"fps": 25, "t": 0.0, "pitch": d.get("m") or [], "loud": [x / 9.0 for x in (d.get("ml") or [])]},
+            "lead_line": {"fps": 25, "t": 0.0, "pitch": d.get("ld") or []},
+            "bass_line": {"fps": bfps, "t": 0.0, "pitch": bp, "loud": [x / 9.0 for x in bl]},
+            "flow": {"fps": 25, "t": 0.0, "home": 48 + int(d.get("d") or 0), "pitch": d.get("fl") or []},
+            "sections": sections,
+            "layers": {
+                "melody": {"label": "Vocal melody", "notes": mel_notes},
+                **({"lead": {"label": "Lead line where nobody sings", "notes": lead_notes}} if lead_notes else {}),
+                "bass": {"label": "Bass line" if has_bass else "Lowest voice (no bass player)", "drum": drum, "notes": bass_notes},
+            },
+            "stems": {},
+            "media": f"/lines-full/{tag}_s.m4a",
+            "glow_voc": f"/lines-full/{tag}v.png",
+            "glow_rest": f"/lines-full/{tag}.png",
+            "audition": {k: f"/lines-full/{tag}_{k}.m4a" for k in ("s", "m", "b", "c", "x", "g", "f", "mf", "vc", "vx", "vg")
+                         if (base / f"{tag}_{k}.m4a").is_file()},
+        }
+        JOBS[jid] = {
+            "id": jid, "name": d.get("t") or f"Song {i}", "mode": "song", "range": [0.0, None],
+            "state": "done", "stage": "Done", "pct": 1.0, "done": True, "error": None,
+            "created": 1800000000.0 - i, "started": 1800000000.0 - i, "finished": 1800000000.0 - i,
+            "result": res,
+        }
+    return base
+
+
+LINES_FULL_DIR = None
+
+
 def load_saved_jobs():
     if JOBS_DIR.exists():
         for f in JOBS_DIR.glob("*/job.json"):
@@ -224,6 +331,69 @@ def export_readme(result):
         "",
     ]
     return "\n".join(lines)
+
+
+def build_glow_png(job_id, layer):
+    """Cached CQT spectrogram glow PNG (green vocals, blue instruments) for jobs/<id> or prebuilt lines-full songs.
+    Returns (status_code, png_bytes | error_str)."""
+    if layer not in ("vocals", "rest"):
+        return 400, "layer must be vocals or rest"
+    job = JOBS.get(job_id)
+    if job and LINES_FULL_DIR is not None:
+        rel = (job.get("result") or {}).get("glow_voc" if layer == "vocals" else "glow_rest")
+        if rel and rel.startswith("/lines-full/"):
+            p = (LINES_FULL_DIR / rel.removeprefix("/lines-full/")).resolve()
+            if p.is_file() and LINES_FULL_DIR.resolve() in p.parents:
+                return 200, p.read_bytes()
+    d = export_job_dir(job_id)
+    if d is None:
+        return 404, "unknown job"
+    cache = d / ("glow_voc.png" if layer == "vocals" else "glow_rest.png")
+    if cache.is_file():
+        return 200, cache.read_bytes()
+    stems = {p.stem: p for p in (d / "sep").rglob("*.wav") if not p.is_symlink()} if (d / "sep").is_dir() else {}
+    if layer == "vocals":
+        src = stems.get("vocals")
+        if not src:
+            return 404, "vocals stem not found"
+        sources = [src]
+        rgb = (30, 170, 95)
+    else:
+        sources = [stems[k] for k in ("bass", "guitar", "piano", "other") if k in stems]
+        if not sources:
+            mix = d / "mix.wav"
+            if not mix.is_file():
+                return 404, "instrument audio not found"
+            sources = [mix]
+        rgb = (60, 130, 230)
+    try:
+        import librosa
+        import numpy as np
+        from PIL import Image
+        sr, lo, hi = 22050, 24, 84
+        ys = [librosa.load(str(p), sr=sr, mono=True)[0] for p in sources]
+        n = min(len(y) for y in ys)
+        y = sum(v[:n] for v in ys)
+        if not len(y):
+            return 404, "empty audio"
+        nbins = (hi - lo + 1) * 3
+        C = np.abs(librosa.cqt(y, sr=sr, hop_length=512, fmin=librosa.midi_to_hz(lo - 1 / 3),
+                               n_bins=nbins, bins_per_octave=36))
+        ref = float(np.percentile(C, 99.7)) + 1e-6
+        A = np.clip(1 + librosa.amplitude_to_db(C, ref=ref) / 38, 0, 1) ** 1.4
+        im = np.zeros((*A.shape, 4), np.uint8)
+        im[..., :3] = rgb
+        im[..., 3] = (A[::-1] * 200).astype(np.uint8)
+        buf = io.BytesIO()
+        Image.fromarray(im).save(buf, format="PNG", optimize=True)
+        data = buf.getvalue()
+        try:
+            cache.write_bytes(data)
+        except OSError:
+            pass
+        return 200, data
+    except Exception as e:
+        return 500, f"{type(e).__name__}: {e}"
 
 
 def build_export_zip(job_dir, midi_bytes, result):
@@ -311,7 +481,7 @@ class Handler(SimpleHTTPRequestHandler):
         return _Limited(f, end - start + 1)
 
     def log_message(self, fmt, *args):  # keep the console quiet about polling
-        if "/api/job" not in (args[0] if args else ""):
+        if "/api/job" not in (str(args[0]) if args else ""):
             super().log_message(fmt, *args)
 
     def send_json(self, code, obj):
@@ -419,8 +589,31 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, job) if job else self.send_json(404, {"error": "unknown job"})
         if u.path == "/api/export":  # stems + README only; POST adds the MIDI
             return self.send_export(q, b"")
+        if u.path == "/api/glow":
+            code, payload = build_glow_png(q.get("id", ""), q.get("layer", "rest"))
+            if code != 200:
+                return self.send_json(code, {"error": payload})
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         if u.path == "/api/fetch":
             return self.fetch_youtube(q.get("url", "").strip())
+        for prefix in ("/lines-full/", "/jobs/lines-full/"):
+            if u.path.startswith(prefix) and LINES_FULL_DIR is not None:
+                rel = u.path[len(prefix):]
+                target = (LINES_FULL_DIR / rel).resolve()
+                if not target.is_file() or LINES_FULL_DIR.resolve() not in target.parents:
+                    return self.send_error(404, "Not found")
+                orig = self.translate_path
+                self.translate_path = lambda _p, _t=str(target): _t
+                try:
+                    return super().do_GET()
+                finally:
+                    self.translate_path = orig
         return super().do_GET()
 
     def fetch_youtube(self, url):
@@ -460,10 +653,14 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    clean_old_jobs()
+    if os.environ.get("PLAYTHAT_NO_CLEAN") != "1":
+        clean_old_jobs()
     load_saved_jobs()
+    LINES_FULL_DIR = load_lines_full_jobs()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print(f"Piano Coach running at http://localhost:{PORT}  (Ctrl+C to stop)", flush=True)
+    print(f"PlayThat running at http://localhost:{PORT}  (Ctrl+C to stop)", flush=True)
+    if LINES_FULL_DIR:
+        print(f"Loaded Five Layers library from {LINES_FULL_DIR}", flush=True)
     print("High-quality transcription:", "ready" if pipeline else f"unavailable ({HQ_ERROR})", flush=True)
     try:
         srv.serve_forever()

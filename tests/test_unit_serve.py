@@ -76,6 +76,18 @@ def test_parse_range(serve):
     assert pr("bytes=5-2", 100) == "unsatisfiable"
 
 
+def test_glow_endpoint_errors_and_cache(serve, tmp_path):
+    assert serve.build_glow_png("bad!", "vocals")[0] == 404
+    assert serve.build_glow_png("a1", "invalid")[0] == 400
+    assert serve.build_glow_png("a1", "vocals")[0] == 404
+    d = tmp_path / "a1"
+    d.mkdir()
+    fake_png = b"\x89PNG\r\n\x1a\nfake"
+    (d / "glow_voc.png").write_bytes(fake_png)
+    code, data = serve.build_glow_png("a1", "vocals")
+    assert code == 200 and data == fake_png
+
+
 def test_static_files_answer_range_requests(serve, tmp_path):
     import threading
     import urllib.error

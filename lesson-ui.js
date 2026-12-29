@@ -1,4 +1,4 @@
-// lesson-ui.js: the song lesson interface for Piano Coach (Craig Wright style).
+// lesson-ui.js: the song lesson interface for PlayThat (Craig Wright style).
 // Plain script: sets globalThis.LessonUI. Load after song-core.js and lesson.js.
 //   LessonUI.mount(container, res, {player, playNotes, library, glossary})
 //     player    = {currentTime(), seek(t), play(from, to?), soloStem(name|null)}
@@ -100,61 +100,53 @@
   const _pure = { esc, mmss, wrapTerms, rowAt, pathGeometry, pathPoint, beatPosition, stemOf };
 
   // ------------------------------------------------------------------ styles
+  // colours come from app.css: every page that shows a lesson loads it
   const CSS = `
-.lu{--lu-bg:#fbfaf7;--lu-card:#fff;--lu-ink:#1f2328;--lu-mute:#5b636e;--lu-line:#dcd8cf;--lu-accent:#1f5fbf;--lu-accent-ink:#fff;--lu-hi:#fff3c4;--lu-ok:#1d7a3a;--lu-bad:#a8431d;--lu-soft:#eef3fb;
- font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--lu-ink);background:var(--lu-bg);padding:12px 16px;position:relative;max-width:60rem;margin:0 auto;box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lu{--lu-bg:#16181c;--lu-card:#1f2228;--lu-ink:#e8e6e1;--lu-mute:#a3a9b3;--lu-line:#363b44;--lu-accent:#7fb0ff;--lu-accent-ink:#0d1b33;--lu-hi:#4a4120;--lu-ok:#6fcf8c;--lu-bad:#f09a76;--lu-soft:#222b3a}}
-:root[data-theme="dark"] .lu{--lu-bg:#16181c;--lu-card:#1f2228;--lu-ink:#e8e6e1;--lu-mute:#a3a9b3;--lu-line:#363b44;--lu-accent:#7fb0ff;--lu-accent-ink:#0d1b33;--lu-hi:#4a4120;--lu-ok:#6fcf8c;--lu-bad:#f09a76;--lu-soft:#222b3a}
-.lu *{box-sizing:border-box}
-.lu h2{font-size:1.3rem;margin:1.6rem 0 .3rem}.lu h3{font-size:1.1rem;margin:0 0 .4rem}
-.lu .lu-intro{color:var(--lu-mute);margin:0 0 .8rem}
-.lu button{font:inherit;cursor:pointer}
-.lu .lu-btn{background:var(--lu-accent);color:var(--lu-accent-ink);border:0;border-radius:8px;padding:.45rem .9rem;min-height:2.4rem}
-.lu .lu-btn.alt{background:transparent;color:var(--lu-accent);border:1px solid var(--lu-accent)}
-.lu .lu-btn:focus-visible,.lu a:focus-visible,.lu .lu-term:focus-visible,.lu .lu-choice:focus-visible,.lu tr:focus-visible{outline:3px solid var(--lu-accent);outline-offset:2px}
-.lu .lu-guide{max-height:22rem;overflow:auto;border:1px solid var(--lu-line);border-radius:10px;background:var(--lu-card)}
+.lu{--lu-hi:color-mix(in srgb,var(--now) 13%,transparent);--lu-soft:color-mix(in srgb,var(--ink) 6%,transparent);position:relative;font-size:15px;line-height:1.55}
+.lu h2{font-size:17px;margin:0 0 4px}.lu section+section h2{margin-top:36px}.lu h3{font-size:16px;margin:0 0 6px}
+.lu p{max-width:68ch}.lu .lu-intro{color:var(--muted);margin:0 0 12px}
+.lu .lu-btn{font:inherit;cursor:pointer;background:var(--ink);color:var(--bg);border:1px solid var(--ink);border-radius:8px;padding:7px 14px}
+.lu .lu-btn.alt{background:none;color:var(--ink);border-color:var(--line-strong)}.lu .lu-btn.alt:hover{border-color:var(--ink)}
+.lu .lu-btn:disabled{opacity:.4;cursor:default}
+.lu .lu-guide{max-height:min(34rem,68vh);overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .lu table{border-collapse:collapse;width:100%}
-.lu th{position:sticky;top:0;background:var(--lu-soft);text-align:left;font-size:.85rem;padding:.4rem .6rem;z-index:1}
-.lu td{vertical-align:top;padding:.5rem .6rem;border-top:1px solid var(--lu-line)}
-.lu tr.row{cursor:pointer}.lu tr.row.now td{background:var(--lu-hi)}
-.lu tr.row.now td:first-child{box-shadow:inset 4px 0 0 var(--lu-accent)}
+.lu th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:13px;font-weight:500;color:var(--muted);padding:7px 10px;z-index:1;box-shadow:0 1px var(--line)}
+.lu td{vertical-align:top;padding:9px 10px;border-top:1px solid var(--line)}
+.lu tbody tr:first-child td{border-top:0}
+.lu tr.row{display:table-row;cursor:pointer}.lu tr.row:hover td{background:var(--lu-soft)}.lu tr.row.now td{background:var(--lu-hi)}
+.lu tr.row.now td:first-child{box-shadow:inset 3px 0 var(--now)}
 .lu .lu-time{white-space:nowrap;font-variant-numeric:tabular-nums}
-.lu .lu-time button{background:none;border:0;color:var(--lu-accent);text-decoration:underline;padding:0}
-.lu .lu-sect{font-weight:700;white-space:nowrap}
-.lu ul.ev{margin:0;padding-left:1.1rem}
-.lu .lu-solo{background:transparent;color:var(--lu-accent);border:1px solid var(--lu-accent);border-radius:999px;padding:.15rem .6rem;font-size:.85rem;margin:0 .3rem .3rem 0;min-height:1.9rem}
-.lu .lu-solo[aria-pressed="true"]{background:var(--lu-accent);color:var(--lu-accent-ink)}
-.lu .lu-card{background:var(--lu-card);border:1px solid var(--lu-line);border-radius:12px;padding:.9rem 1rem;margin:.8rem 0}
-.lu .lu-card .no{color:var(--lu-mute);font-size:.85rem}
-.lu .lu-listen{background:var(--lu-soft);border-radius:8px;padding:.5rem .7rem;margin:.5rem 0}
-.lu .lu-listen p{margin:.1rem 0 .4rem}
-.lu .lu-ex{border-top:1px dashed var(--lu-line);margin-top:.7rem;padding-top:.6rem}
-.lu .lu-choices{display:flex;flex-wrap:wrap;gap:.4rem;margin:.4rem 0}
-.lu .lu-choice{background:var(--lu-card);color:var(--lu-ink);border:1px solid var(--lu-line);border-radius:8px;padding:.4rem .8rem;min-height:2.4rem}
-.lu .lu-choice.right{border-color:var(--lu-ok);box-shadow:inset 0 0 0 2px var(--lu-ok)}
-.lu .lu-choice.wrong{border-color:var(--lu-bad);box-shadow:inset 0 0 0 2px var(--lu-bad)}
-.lu .lu-fb{margin:.3rem 0 0}.lu .lu-fb .good{color:var(--lu-ok);font-weight:700}.lu .lu-fb .miss{color:var(--lu-bad);font-weight:700}
-.lu .lu-term{background:none;border:0;padding:0;color:inherit;font:inherit;border-bottom:1px dotted var(--lu-accent);cursor:help}
-.lu .lu-pop{position:absolute;z-index:20;max-width:20rem;background:var(--lu-card);color:var(--lu-ink);border:1px solid var(--lu-accent);border-radius:8px;padding:.5rem .7rem;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:.95rem}
-.lu .lu-pop b{display:block;text-transform:capitalize}
-.lu .lu-lec{display:inline-block;margin-top:.6rem}
-.lu a{color:var(--lu-accent)}
-.lu .lu-conduct{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}
-.lu .lu-conduct svg{width:min(100%,16rem);height:auto;background:var(--lu-card);border:1px solid var(--lu-line);border-radius:12px}
-.lu .lu-conduct .path{fill:none;stroke:var(--lu-line);stroke-width:3;stroke-linejoin:round}
-.lu .lu-conduct .stop{fill:var(--lu-soft);stroke:var(--lu-mute);stroke-width:1.5}.lu .lu-conduct .stop.strong{fill:var(--lu-accent);stroke:var(--lu-accent)}
-.lu .lu-conduct text{fill:var(--lu-ink);font-size:13px;text-anchor:middle;pointer-events:none}.lu .lu-conduct .stop.strong+text{fill:var(--lu-accent-ink)}
-.lu .lu-conduct .hand{fill:#e0793a;stroke:var(--lu-bg);stroke-width:2}
+.lu .lu-time button{font:inherit;cursor:pointer;background:none;border:0;color:inherit;text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:3px;padding:0}
+.lu .lu-sect{font-weight:650;white-space:nowrap}
+.lu ul.ev{margin:0;padding-left:1.1em}
+.lu .lu-solo{font:inherit;font-size:13px;cursor:pointer;background:none;color:inherit;border:1px solid var(--line-strong);border-radius:999px;padding:3px 10px;margin:0 4px 4px 0}
+.lu .lu-solo:hover{border-color:var(--ink)}.lu .lu-solo[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lu .lu-card{border-top:1px solid var(--line);padding:18px 0 6px;margin:0 0 14px}
+.lu .no{color:var(--muted);font-size:13px}
+.lu .lu-listen{border-left:2px solid var(--voc);padding:2px 0 2px 14px;margin:14px 0}
+.lu .lu-listen p{margin:0 0 8px}
+.lu .lu-ex{margin-top:16px;padding:14px 16px;background:var(--surface);border-radius:8px}.lu .lu-ex p{margin:0 0 10px}
+.lu .lu-choices{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.lu .lu-choice{font:inherit;cursor:pointer;background:var(--bg);color:inherit;border:1px solid var(--line-strong);border-radius:8px;padding:6px 14px}
+.lu .lu-choice.right{border-color:var(--voc);box-shadow:inset 0 0 0 1px var(--voc)}.lu .lu-choice.wrong{border-color:var(--now);box-shadow:inset 0 0 0 1px var(--now)}
+.lu .lu-fb .good{color:var(--voc);font-weight:650}.lu .lu-fb .miss{color:var(--now);font-weight:650}
+.lu .lu-term{background:none;border:0;padding:0;color:inherit;font:inherit;border-bottom:1px dotted var(--muted);cursor:help}
+.lu .lu-pop{position:absolute;z-index:20;max-width:20rem;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:10px 14px;box-shadow:0 8px 24px rgb(0 0 0/.28)}
+.lu .lu-pop b{display:block}.lu .lu-pop b::first-letter{text-transform:uppercase}
+.lu .lu-lec{display:inline-block;margin-top:10px}
+.lu .lu-conduct{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.lu .lu-conduct svg{width:min(100%,15rem);height:auto}
+.lu .lu-conduct .path{fill:none;stroke:var(--line-strong);stroke-width:3;stroke-linejoin:round}
+.lu .lu-conduct .stop{fill:var(--bg);stroke:var(--muted);stroke-width:1.5}.lu .lu-conduct .stop.strong{fill:var(--ink);stroke:var(--ink)}
+.lu .lu-conduct text{fill:var(--ink);font-size:13px;text-anchor:middle;pointer-events:none}.lu .lu-conduct .stop.strong+text{fill:var(--bg)}
+.lu .lu-conduct .hand{fill:var(--now);stroke:var(--bg);stroke-width:2}
 .lu .lu-side{flex:1;min-width:14rem}
-.lu .lu-tap{font-size:1.2rem;padding:.8rem 2rem;min-width:9rem}
-.lu .lu-kriya{display:flex;flex-wrap:wrap;gap:.3rem;margin:.5rem 0;padding:0;list-style:none}
-.lu .lu-kriya li{border:1px solid var(--lu-line);border-radius:8px;padding:.3rem .5rem;min-width:3.6rem;text-align:center;background:var(--lu-card)}
-.lu .lu-kriya li.now{background:var(--lu-hi);border-color:var(--lu-accent)}
-.lu .lu-kriya li b{display:block}
-.lu .lu-result{min-height:1.5rem;font-weight:600;margin:.5rem 0}
-.lu .lu-cmp{border-left:4px solid var(--lu-accent)}
+.lu .lu-tap{font-size:18px;padding:12px 32px;min-width:9rem}
+.lu .lu-kriya{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;padding:0;list-style:none}
+.lu .lu-kriya li{border:1px solid var(--line-strong);border-radius:8px;padding:5px 9px;min-width:3.6rem;text-align:center}
+.lu .lu-kriya li.now{background:var(--lu-hi);border-color:var(--now)}.lu .lu-kriya li b{display:block}
+.lu .lu-result{min-height:1.5em;font-weight:600}
 .lu .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.lu *{scroll-behavior:auto!important}}
 `;
   function injectCss(doc) {
     if (doc.getElementById("lesson-ui-css")) return;
@@ -208,12 +200,13 @@
           if (f.type !== "layer") continue;
           const stem = stemOf(f.key, stems);
           if (!stem || seen[stem]) continue; seen[stem] = 1;
-          solos.push(`<button type="button" class="lu-solo" data-solo="${esc(stem)}" data-i="${i}" aria-pressed="false">Hear ${esc(stem === "vocals" ? "the voice" : "the " + stem)} alone</button>`);
+          const name = stem === "vocals" ? "voice" : stem === "other" ? "other instruments" : stem;
+          solos.push(`<button type="button" class="lu-solo" data-solo="${esc(stem)}" data-i="${i}" aria-pressed="false" aria-label="Hear ${esc(name)} alone">${esc(name[0].toUpperCase() + name.slice(1))}</button>`);
         }
         return `<tr class="row" data-i="${i}"><td class="lu-time"><button type="button" data-jump="${i}" aria-label="Play from ${mmss(r.t)}">${mmss(r.t)}</button></td>
 <td class="lu-sect">${esc(r.section || "")}</td><td><ul class="ev">${r.events.map((e) => `<li>${rich(e)}</li>`).join("")}</ul></td><td>${solos.join("")}</td></tr>`;
       }).join("");
-      return `<section aria-labelledby="lu-h-hear"><h2 id="lu-h-hear">1. Hear it</h2>
+      return `<section aria-labelledby="lu-h-hear"><h2 id="lu-h-hear">Listening guide</h2>
 <p class="lu-intro">Press play and follow the guide. The highlighted row is where the song is now. Click a time to jump there.</p>
 <div class="lu-guide" tabindex="0" role="region" aria-label="Listening Guide"><table><thead><tr><th>Time</th><th>Part</th><th>Listen for</th><th>Hear alone</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
     }
@@ -233,11 +226,11 @@
         const ex = (u.exercises || []).filter((e) => e.kind !== "conduct").map((e) => exerciseHtml(e, ui)).join("");
         const tryIt = u.play && u.play.notes && u.play.notes.length
           ? `<p><button type="button" class="lu-btn" data-try="${ui}">Try it: play these notes</button> <span class="no">Now you play or sing it.</span></p>` : "";
-        const lec = u.lecture ? `<a class="lu-lec" href="${esc(u.lecture.url)}" target="_blank" rel="noopener noreferrer">Watch Prof. Wright: Lecture ${esc(u.lecture.n)} — ${esc(u.lecture.title)} <span class="sr">(opens in a new tab)</span></a>` : "";
-        return `<article class="lu-card" aria-labelledby="lu-u-${esc(u.id)}"><div class="no">Step ${ui + 1} of ${units.length}</div><h3 id="lu-u-${esc(u.id)}">${esc(u.title)}</h3>
+        const lec = u.lecture ? `<a class="lu-lec" href="${esc(u.lecture.url)}" target="_blank" rel="noopener noreferrer">Watch Prof. Wright: Lecture ${esc(u.lecture.n)}, ${esc(u.lecture.title)} <span class="sr">(opens in a new tab)</span></a>` : "";
+        return `<article class="lu-card" aria-labelledby="lu-u-${esc(u.id)}"><h3 id="lu-u-${esc(u.id)}">${esc(u.title)}</h3>
 <div>${rich(u.html, true)}</div>${listen}${ex}${tryIt}${lec}</article>`;
       }).join("");
-      return `<section aria-labelledby="lu-h-und"><h2 id="lu-h-und">2. Understand it</h2>
+      return `<section aria-labelledby="lu-h-und"><h2 id="lu-h-und">Understand it</h2>
 <p class="lu-intro">One idea at a time, in the order Prof. Craig Wright teaches them. Dotted words are explained when you click them.</p>${cards}</section>`;
     }
 
@@ -259,8 +252,8 @@
         figure = `<ol class="lu-kriya" aria-label="${esc(a.tala)} tala hand actions">` + a.kriya.map((k) =>
           `<li data-b="${k.beat}"><b>${k.beat}</b>${esc(k.action === "finger" ? (k.finger + " finger") : k.action)}</li>`).join("") + "</ol>";
       }
-      const how = kr ? rich(conductEx.question) : rich(`Conduct ${n} beats to the bar${pat && pat.groups.length > 1 ? " (grouped " + pat.label + ")" : ""}: the first beat gets the biggest movement. Follow the orange dot with your hand.`);
-      return `<section aria-labelledby="lu-h-con"><h2 id="lu-h-con">3. Conduct it</h2>
+      const how = kr ? rich(conductEx.question) : rich(`Conduct ${n} beats to the bar${pat && pat.groups.length > 1 ? " (grouped " + pat.label + ")" : ""}: the first beat gets the biggest movement. Follow the red dot with your hand.`);
+      return `<section aria-labelledby="lu-h-con"><h2 id="lu-h-con">Conduct it</h2>
 <p class="lu-intro">Feel the beat in your body. Play along, then tap the beat. Try to land your first tap on beat 1.</p>
 <div class="lu-card"><div class="lu-conduct"><div>${figure}</div><div class="lu-side"><p>${how}</p>
 <p><button type="button" class="lu-btn alt" id="lu-cstart">Play along (about 16 beats)</button></p>

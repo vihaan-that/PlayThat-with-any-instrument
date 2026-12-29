@@ -10,7 +10,7 @@
   const has = (v) => v !== undefined && v !== null;
 
   const TARGETS = [
-    ["keyboard", "Keyboard (Casio)"], ["guitar", "Guitar"], ["bansuri", "Bansuri"],
+    ["keyboard", "Keyboard"], ["guitar", "Guitar"], ["bansuri", "Bansuri"],
     ["harmonica", "Harmonica"], ["voice", "Voice"],
   ];
   const STYLE_CHOICES = [
@@ -378,26 +378,32 @@
   }
 
   // ======================================================================= DOM
+  // colours come from app.css: every page that shows the studio loads it
   const css = `
-.studio{font:14px/1.45 system-ui,sans-serif;color:inherit}
-.studio h3{margin:1rem 0 .4rem;font-size:1rem}.studio h4{margin:.8rem 0 .3rem;font-size:.9rem}
-.studio .row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.4rem 0}
-.studio .row>label{min-width:9rem;font-weight:600}
-.studio select,.studio input[type=number],.studio button{font:inherit;padding:.25rem .5rem}
-.studio button{cursor:pointer}.studio .reset{font-size:.8rem;opacity:.85}
-.studio .fit{display:block;width:100%;text-align:left;margin:.2rem 0;padding:.4rem .6rem;border:1px solid #8888;border-radius:6px;background:none;color:inherit}
-.studio .fit.on{border-color:currentColor;background:#8882;font-weight:600}
-.studio .hint{opacity:.7;font-size:.85rem;margin:.3rem 0}
-.studio pre.notation{overflow:auto;padding:.6rem;border:1px solid #8885;border-radius:6px;font:13px/1.6 ui-monospace,monospace;white-space:pre}
-.studio .diagrams{display:flex;flex-wrap:wrap;gap:.6rem;margin:.4rem 0}
-.studio .vbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-end;margin:.4rem 0}
-.studio .bn{min-width:3.5rem;opacity:.7;font-size:.8rem}
+.studio{display:grid;grid-template-columns:minmax(17rem,24rem) minmax(0,1fr);gap:0 48px;align-items:start}
+.studio .target{grid-column:1/-1;justify-self:start;margin-bottom:24px}
+.studio h3{margin:28px 0 8px;font-size:15px}.studio .col>h3:first-child{margin-top:0}
+.studio h4{margin:16px 0 6px;font-size:14px;font-weight:600}
+.studio .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.studio .row>label{flex:0 0 9rem}
+.studio .reset{font:inherit;font-size:13px;cursor:pointer;color:var(--muted);background:none;border:0;padding:2px 4px;text-decoration:underline;text-underline-offset:3px}
+.studio .reset:hover{color:var(--ink)}
+.studio .fit{font:inherit;cursor:pointer;display:block;width:100%;text-align:left;margin:6px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit}
+.studio .fit:hover{border-color:var(--line-strong)}.studio .fit.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.studio .hint{color:var(--muted);font-size:13px;margin:8px 0;max-width:68ch}
+.studio .notation{max-height:min(38rem,70vh);overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 2px;margin:8px 0}
+.studio pre.notation{font:13px/1.75 ui-monospace,Menlo,monospace;white-space:pre}
+.studio .diagrams{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0}
+.studio .vbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:8px 0}.studio .vbar+.vbar{border-top:1px solid var(--line)}
+.studio .bn{min-width:3.6rem;color:var(--muted);font-size:13px}
 .studio .bn-note,.studio .vt{display:inline-flex;flex-direction:column;align-items:center;min-width:2rem}
-.studio .bn-note i,.studio .vt i{font-size:.75rem;opacity:.75;font-style:normal}
-.studio .chips label{margin-right:.8rem}
-.studio ul.reharm{margin:.3rem 0;padding-left:1.2rem}
-.studio .score{font-weight:700}
-.studio .warn{color:#b45309}`;
+.studio .bn-note i,.studio .vt i{font-size:12px;color:var(--muted);font-style:normal}
+.studio .chips{flex:1 1 12rem}.studio .chips label{display:block;padding:2px 0}
+.studio ul.reharm{margin:8px 0;padding-left:1.2em}
+.studio .score{font-weight:650;font-variant-numeric:tabular-nums}
+.studio .warn{color:var(--bass)}
+.studio .acts{margin:0 0 12px}
+@media (max-width:860px){.studio{grid-template-columns:minmax(0,1fr)}.studio .col+.col>h3:first-child{margin-top:28px}}`;
 
   function mount(container, res, handlers) {
     const H = handlers || {}, songName = H.songName || "song", store = "pianoCoachEdits:" + songName;
@@ -433,7 +439,11 @@
     };
     const resetBtn = (path, label) => isSet(overrides, path)
       ? el("button", { class: "reset", type: "button", title: "Back to automatic", onclick: () => doReset(path) }, "Reset" + (label ? " " + label : "")) : null;
-    const rowOf = (label, ctl, path) => el("div", { class: "row" }, el("label", {}, label), ctl, resetBtn(path));
+    const rowOf = (label, ctl, path) => {
+      const field = ctl.matches("select,input") ? ctl : ctl.querySelector("input[type=range]");
+      if (field) field.setAttribute("aria-label", label);
+      return el("div", { class: "row" }, el("label", {}, label), ctl, resetBtn(path));
+    };
     const select = (opts, val, onchange) => {
       const s = el("select", { onchange: (e) => onchange(e.target.value) }, opts.map(([v, t]) => el("option", { value: v }, t)));
       s.value = String(val);
@@ -442,17 +452,17 @@
 
     function render() {
       try { built = build(res, state); } catch (e) {
-        container.replaceChildren(el("p", { class: "warn" }, "Could not build this arrangement: " + e.message));
+        container.replaceChildren(el("p", { class: "warn" }, "This arrangement could not be made (" + e.message + "). Try another instrument or key shift."));
         return;
       }
-      const b = built, t = state.target, root = el("div", { class: "studio" }, el("style", {}, css));
-      root.append(el("h3", {}, "Play it on"));
-      root.append(rowOf("Instrument", select(TARGETS, t, (v) => commit({ ...state, target: v, fit: null, system: null, guitar: null })), "instrument.target"));
+      const b = built, t = state.target, root = el("div", { class: "col" }), sheet = el("div", { class: "col" });
+      const target = el("div", { class: "seg target", role: "group", "aria-label": "Play it on" }, TARGETS.map(([v, label]) =>
+        el("button", { type: "button", "aria-pressed": String(v === t), onclick: () => v !== t && commit({ ...state, target: v, fit: null, system: null, guitar: null }) }, label)));
 
       // fit list + manual
       root.append(el("h4", {}, t === "guitar" ? "Best capo and key shift" : "Best fits (key shift)"));
       b.fits.forEach((f, i) => root.append(el("button", { class: "fit" + (b.fit.index === i ? " on" : ""), type: "button",
-        onclick: () => commit({ ...state, fit: i === 0 ? null : fitToChoice(f) }) }, `${i + 1}. ${f.why}`)));
+        onclick: () => commit({ ...state, fit: i === 0 ? null : fitToChoice(f) }) }, f.why)));
       const cur = b.fit.choice;
       const num = (v, min, max, on) => el("input", { type: "number", value: v, min, max, style: "width:4.5rem", onchange: (e) => on(Math.max(min, Math.min(max, +e.target.value || 0))) });
       const manual = el("div", { class: "row" }, el("label", {}, "Manual"),
@@ -474,11 +484,11 @@
       const slider = el("input", { type: "range", min: 0, max: 100, value: shown, "aria-label": "Difficulty",
         oninput: (e) => { out.textContent = e.target.value; },
         onchange: (e) => commit({ ...state, difficulty: +e.target.value }) });
-      root.append(rowOf("Slider 0-100", el("span", {}, slider, " ", out), "instrument.difficulty"));
+      root.append(rowOf("From 0 to 100", el("span", {}, slider, " ", out), "instrument.difficulty"));
       root.append(el("div", { class: "row" }, el("label", {}, "Presets"), PRESETS.map(([n, v]) =>
-        el("button", { type: "button", onclick: () => commit({ ...state, difficulty: v }) }, `${n} (${v})`))));
-      root.append(el("p", { class: "hint" }, "Measured difficulty of this arrangement: ", el("span", { class: "score" }, String(Math.round(b.score))), " / 100",
-        state.difficulty == null ? " (automatic)" : ""));
+        el("button", { class: "btn", type: "button", onclick: () => commit({ ...state, difficulty: v }) }, n))));
+      root.append(el("p", { class: "hint" }, "This arrangement measures ", el("span", { class: "score" }, String(Math.round(b.score))), " out of 100",
+        state.difficulty == null ? ", picked automatically." : "."));
 
       // keyboard extras
       if (t === "keyboard") {
@@ -519,24 +529,21 @@
       }
 
       // notation
-      root.append(el("h3", {}, "Notation"));
-      if (t === "guitar") root.append(rowOf("Show as", select([["", "auto (by level)"], ["diagrams", "chord diagrams"], ["tab", "tab"]], state.guitar || "", (v) => commit({ ...state, guitar: v || null })), "notation.guitar"));
+      sheet.append(el("div", { class: "row acts" },
+        el("button", { class: "btn primary", type: "button", onclick: () => H.playNotes && H.playNotes(b.arr.notes || []) }, "Play my version"),
+        el("button", { class: "btn", type: "button", onclick: download }, "Download MIDI"),
+        Object.keys(overrides).length ? el("button", { class: "reset", type: "button", onclick: doResetAll }, "Reset everything to automatic") : null));
+      if (t === "guitar") sheet.append(rowOf("Show as", select([["", "auto (by level)"], ["diagrams", "chord diagrams"], ["tab", "tab"]], state.guitar || "", (v) => commit({ ...state, guitar: v || null })), "notation.guitar"));
       else if (t !== "harmonica") {
         const def = t === "bansuri" ? "both" : "western";
-        root.append(rowOf("Note names", select([["", "auto (" + def + ")"], ["western", "Western"], ["sargam", "Sargam"], ["both", "Both"]], state.system || "", (v) => commit({ ...state, system: v || null })), "notation.system"));
+        sheet.append(rowOf("Note names", select([["", "auto (" + def + ")"], ["western", "Western"], ["sargam", "Sargam"], ["both", "Both"]], state.system || "", (v) => commit({ ...state, system: v || null })), "notation.system"));
       }
-      if (t === "bansuri") root.append(rowOf("Flutebox beat line", el("input", { type: "checkbox", checked: state.flutebox || null, onchange: (e) => commit({ ...state, flutebox: e.target.checked }) }), "instrument.flutebox"));
+      if (t === "bansuri") sheet.append(rowOf("Flutebox beat line", el("input", { type: "checkbox", checked: state.flutebox || null, onchange: (e) => commit({ ...state, flutebox: e.target.checked }) }), "instrument.flutebox"));
       const nv = el("div", {});
       nv.innerHTML = notationHtml(b, state);
-      root.append(nv);
+      sheet.append(nv);
 
-      // actions
-      root.append(el("div", { class: "row" },
-        el("button", { type: "button", onclick: () => H.playNotes && H.playNotes(b.arr.notes || []) }, "Play my version"),
-        el("button", { type: "button", onclick: download }, "Download MIDI"),
-        Object.keys(overrides).length ? el("button", { type: "button", onclick: doResetAll }, "Reset to automatic (everything)") : null));
-
-      container.replaceChildren(root);
+      container.replaceChildren(el("style", {}, css), el("div", { class: "studio" }, target, root, sheet));
       if (H.onChange) H.onChange({ target: t, ...b.arr, overrides: JSON.parse(JSON.stringify(overrides)), fit: b.fit.choice, measured: b.score });
     }
 

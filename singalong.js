@@ -1,6 +1,9 @@
 // Sing-along panel (Module 2). Sets globalThis.SingAlong = {mount, destroy, _pure}.
-// mount(container, res, {stemOffset}): stemOffset = song time (s) at the stems' t=0 (the job's range start).
-// Needs globalThis.SongCore (singAlongModel, normalizeResult); uses globalThis.Instruments.fit if present.
+// mount(container, res, {stemOffset, bar, glow}) -> {play, stop, seek, time, playing, setSpeed, setLoop, destroy}
+//   stemOffset = song time (s) at the stems' t=0 (the job's range start)
+//   bar: false = no play/seek/section/speed controls here: the page drives the returned handle instead
+//   glow: [urls] of /api/glow pictures, scrolled behind the lane
+// Needs PlayTheme (theme.js) and SongCore (singAlongModel, normalizeResult); uses Instruments.fit if present.
 // No practice scoring (spec Revision 6): the live mic pitch is drawn as a visual guide only.
 (function () {
   "use strict";
@@ -102,6 +105,7 @@
     const s = inst; inst = null;
     s.dead = true;
     cancelAnimationFrame(s.raf);
+    s.offTheme();
     s.stems.forEach((m) => { try { m.el.pause(); m.el.removeAttribute("src"); m.el.load(); } catch (e) {} });
     if (s.micStream) s.micStream.getTracks().forEach((t) => t.stop());
     try { s.ctx && s.ctx.close(); } catch (e) {}
@@ -121,7 +125,7 @@
     const hasWords = baseModel.words.length > 0;
 
     const s = inst = {
-      dead: false, r, playing: false, t: 0, speed: 1, tr: 0, loop: -1, guide: 30, synth: !hasStems,
+      dead: false, r, playing: false, t: 0, speed: 1, tr: 0, loop: null, guide: 30, synth: !hasStems,
       stems: [], model: baseModel, words: baseModel.words, ctx: null, master: null, clockWall: 0, clockT: 0,
       schedFrom: 0, mic: null, micStream: null, micHist: [], raf: 0,
     };
@@ -129,56 +133,65 @@
       ...sections.map((x) => x.t + x.d));
 
     // ---- DOM
-    const root = s.root = el("div", { className: "sa-panel" });
-    root.style.cssText = "font:14px system-ui,sans-serif;display:grid;gap:8px;max-width:960px";
-    const row = () => { const d = el("div"); d.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;align-items:center"; return d; };
-    const lbl = (text, ctl) => { const l = el("label", {}, [text + " ", ctl]); l.style.cssText = "display:inline-flex;gap:4px;align-items:center"; return l; };
+    const root = s.root = el("div", { className: "sa" });
+    const row = () => el("div", { className: "sa-row" });
+    const lbl = (text, ctl) => el("label", {}, [text + " ", ctl]);
+    const check = (text, ctl) => el("label", {}, [ctl, " " + text]);
 
     const bar = row();
-    const playBtn = el("button", { type: "button", textContent: "Play" });
-    const seek = el("input", { type: "range", min: 0, max: Math.max(1, Math.ceil(s.end)), step: 0.1, value: 0 });
-    seek.style.flex = "1 1 160px";
-    const timeTxt = el("span", { textContent: "0:00" });
-    bar.append(playBtn, seek, timeTxt);
-
-    const ctl = row();
+    const playBtn = el("button", { type: "button", className: "btn", textContent: "Play" });
+    const seek = el("input", { type: "range", min: 0, max: Math.max(1, Math.ceil(s.end)), step: 0.1, value: 0, ariaLabel: "Position in the song" });
+    const timeTxt = el("span", { className: "num", textContent: "0:00" });
     const loopSel = el("select");
     loopSel.appendChild(el("option", { value: -1, textContent: "Whole song" }));
     sections.forEach((x, i) => loopSel.appendChild(el("option", { value: i, textContent: `Loop ${x.label || "section"} (${fmt(x.t)}-${fmt(x.t + x.d)})` })));
     const speedSel = el("select");
-    [0.75, 1].forEach((v) => speedSel.appendChild(el("option", { value: v, textContent: v + "x", selected: v === 1 })));
-    const trSel = el("select");
-    for (let i = -5; i <= 5; i++) trSel.appendChild(el("option", { value: i, textContent: (i > 0 ? "+" : "") + i, selected: i === 0 }));
-    const trNote = el("em", { textContent: "the recording keeps its key" });
-    trNote.style.display = "none";
-    ctl.append(lbl("Section", loopSel), lbl("Speed", speedSel), lbl("Transpose", trSel), trNote);
+    [0.5, 0.75, 1].forEach((v) => speedSel.appendChild(el("option", { value: v, textContent: v + "×", selected: v === 1 })));
+    bar.append(playBtn, seek, timeTxt, lbl("Section", loopSel), lbl("Speed", speedSel));
 
     const mix = row();
     const guideVol = el("input", { type: "range", min: 0, max: 100, value: 30, id: "guideVol" });
     const synthChk = el("input", { type: "checkbox", checked: s.synth });
-    const micBtn = el("button", { type: "button", textContent: "Mic on" });
-    if (hasVocals) mix.append(lbl("Guide vocals", guideVol));
+    const micBtn = el("button", { type: "button", className: "btn", textContent: "Show my voice" });
+    micBtn.title = "Draws your singing over the tune with the microphone. Just a picture: nothing is graded.";
+    micBtn.setAttribute("aria-pressed", "false");
     const flow = res.flow && (res.flow.pitch || []).length ? res.flow : null;
     const flowChk = el("input", { type: "checkbox", id: "flowPad" });
-    mix.append(lbl("Synth guide", synthChk));
-    if (flow) mix.append(lbl("Flowing harmony", flowChk));
     mix.append(micBtn);
-    const fitSel = el("select");
-    [["", "Fit to my voice..."], ["low", "Lower voice"], ["high", "Higher voice"]].forEach(([v, t]) => fitSel.appendChild(el("option", { value: v, textContent: t })));
+    if (hasVocals) mix.append(lbl("Singer’s volume", guideVol));
+    mix.append(check("Play the tune softly", synthChk));
+    if (flow) mix.append(check("Flowing harmony", flowChk));
+    const trSel = el("select");
+    for (let i = -5; i <= 5; i++) trSel.appendChild(el("option", { value: i, textContent: (i > 0 ? "+" : "") + i, selected: i === 0 }));
+    const trNote = el("span", { className: "muted", textContent: "The recording keeps its key." });
+    trNote.hidden = true;
+    const fitSel = el("select", { ariaLabel: "Fit to my voice" });
+    [["", "Fit to my voice"], ["low", "Lower voice"], ["high", "Higher voice"]].forEach(([v, t]) => fitSel.appendChild(el("option", { value: v, textContent: t })));
     if (globalThis.Instruments && baseModel.notes.length) mix.append(fitSel);
+    mix.append(lbl("Transpose", trSel), trNote);
 
-    const status = el("div"); status.style.cssText = "opacity:.75;min-height:1.2em";
-    const canvas = el("canvas"); canvas.style.cssText = "width:100%;height:200px;border-radius:6px;background:rgba(127,127,127,.12)";
-    const lyric = el("div"); lyric.style.cssText = "min-height:3em;font-size:18px;line-height:1.3;display:flex;flex-wrap:wrap;gap:4px 10px";
-    const noWords = el("div", { textContent: "No words found (instrumental?)" });
-    noWords.style.opacity = ".75";
-    root.append(bar, ctl, mix, status, canvas, hasWords ? lyric : noWords);
+    const status = el("p", { className: "sa-status muted" });
+    status.setAttribute("role", "status");
+    const canvas = el("canvas", { className: "sa-lane" });
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "The tune to sing, moving past the line that marks now");
+    const lyric = el("div", { className: "sa-words" });
+    const noWords = el("p", { className: "sa-words muted", textContent: "No words were found in this song. Hum along, or paste the lyrics in Studio." });
+    if (opts.bar !== false) root.append(bar);
+    root.append(canvas, hasWords ? lyric : noWords, mix, status);
     container.appendChild(root);
+
+    // the glow pictures cover MIDI 24-84 at 3 rows a semitone, one column per 512 samples at 22.05 kHz (serve.py)
+    const glows = (opts.glow || []).filter(Boolean).map((src) => el("img", { src }));
+    let col = null;
+    const readTheme = () => { col = PlayTheme.palette(); };
+    s.offTheme = PlayTheme.onChange(readTheme);
+    readTheme();
 
     const say = (m) => { status.textContent = m; };
     say(hasStems
-      ? "Backing track: " + stemUrls.filter(([k]) => k !== "vocals").map(([k]) => k).join(", ") + (hasVocals ? " (+ guide vocals)" : "")
-      : "No stems: the synth melody is the guide.");
+      ? (hasVocals ? "The singer is turned down so you can take over. " : "") + "You sing with the recording’s own " + stemUrls.filter(([k]) => k !== "vocals").map(([k]) => k).join(", ") + "."
+      : "This song has no separated backing track, so a soft synth plays the tune for you.");
 
     // ---- audio graph
     function ensureCtx() {
@@ -200,7 +213,7 @@
     // stems start at the transcribed range's start (opts.stemOffset, seconds); song times are absolute
     const off = Math.max(0, +opts.stemOffset || 0);
     const stemT = () => (s.stems.length ? s.stems[0].el.currentTime + off : null);
-    const loopRange = () => { const x = sections[s.loop]; return x ? [x.t, x.t + x.d] : null; };
+    const loopRange = () => s.loop;
 
     function seekTo(t) {
       s.t = Math.max(0, t);
@@ -224,7 +237,10 @@
       if (s.end > 0 && s.t >= s.end) s.t = 0;
       seekTo(s.t);
       s.stems.forEach((m) => { m.el.playbackRate = s.speed; });
-      await Promise.all(s.stems.map((m) => m.el.play().catch(() => say("Could not play stem: " + m.name))));
+      // a stem that is slow to load joins late (tick() locks it to the first) instead of holding everyone up
+      const all = Promise.all(s.stems.map((m) => m.el.play().catch(() => say("Could not play the " + m.name + "."))));
+      await Promise.race([all, new Promise((r) => setTimeout(r, 1500))]);
+      if (s.dead) return;
       s.clockWall = s.ctx.currentTime; s.clockT = s.t;
       s.playing = true; playBtn.textContent = "Pause";
     }
@@ -284,14 +300,14 @@
         const an = s.ctx.createAnalyser(); an.fftSize = 2048;
         src.connect(an);
         s.mic = { an, src, buf: new Float32Array(an.fftSize) };
-        micBtn.textContent = "Mic off";
-        say("Mic on. Headphones keep the backing track out of the mic.");
-      } catch (e) { say("Mic unavailable: " + ((e && e.message) || e)); }
+        micBtn.setAttribute("aria-pressed", "true");
+        say("Listening. Headphones keep the backing track out of the microphone.");
+      } catch (e) { say("The microphone is not available (" + ((e && e.message) || e) + "). Allow it in the browser’s site settings, then try again."); }
     }
     function micOff() {
       if (s.micStream) s.micStream.getTracks().forEach((t) => t.stop());
       try { s.mic && s.mic.src.disconnect(); } catch (e) {}
-      s.micStream = null; s.mic = null; micBtn.textContent = "Mic on";
+      s.micStream = null; s.mic = null; micBtn.setAttribute("aria-pressed", "false");
     }
     function pollMic() {
       if (!s.mic || !s.playing) return;
@@ -306,7 +322,7 @@
       s.tr = v;
       s.model = SC.singAlongModel(res, v);
       s.schedFrom = s.t;
-      trNote.style.display = v !== 0 ? "" : "none";
+      trNote.hidden = v === 0;
       trSel.value = v;
     }
 
@@ -323,23 +339,88 @@
       const ps = s.model.notes.map((n) => n.p);
       let lo = ps.length ? Math.min(...ps) - 2 : 55, hi = ps.length ? Math.max(...ps) + 2 : 79;
       if (hi - lo < 12) { const c = (hi + lo) / 2; lo = c - 6; hi = c + 6; }
-      g.strokeStyle = "rgba(127,127,127,.18)"; g.lineWidth = 1;
-      for (let p = Math.ceil(lo); p <= hi; p++) {
-        if ([1, 3, 6, 8, 10].includes(((p % 12) + 12) % 12)) continue;
-        const y = laneY(p, lo, hi, H); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+      const tu = (res.tuning_cents || 0) / 100;
+      const pxs = 22050 / 512, up = laneY(84.5 + s.tr, lo, hi, H), down = laneY(23.5 + s.tr, lo, hi, H);
+      g.globalAlpha = 0.8;
+      for (const im of glows) if (im.complete && im.naturalWidth) {
+        g.drawImage(im, laneX(off, s.t, W, NOW, WIN), up, (im.naturalWidth / pxs / WIN) * W, down - up);
       }
-      const nh = Math.max(6, ((H - 16) / (hi - lo)) * 0.9);
+      g.globalAlpha = 1;
+      const homePc = r.key ? ((["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"].indexOf(r.key.split(" ")[0].replace("Db","C#").replace("Eb","D#").replace("Gb","F#").replace("Ab","G#").replace("Bb","A#"))) + 12) % 12 : -1;
+      g.lineWidth = 1;
+      for (let p = Math.ceil(lo); p <= hi; p++) {
+        const pc = ((p % 12) + 12) % 12;
+        if ([1, 3, 6, 8, 10].includes(pc)) continue;
+        const y = laneY(p, lo, hi, H);
+        g.strokeStyle = pc === 0 ? "rgba(127,127,127,.28)" : "rgba(127,127,127,.12)";
+        g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+      }
+      if (homePc >= 0) {
+        g.save(); g.setLineDash([8, 6]); g.strokeStyle = g.fillStyle = col.ink; g.globalAlpha = 0.6; g.lineWidth = 1.4; g.font = "11px system-ui, sans-serif";
+        for (let p = Math.floor(lo); p <= Math.ceil(hi); p++) {
+          if (((p % 12) + 12) % 12 !== homePc) continue;
+          const y = laneY(p + s.tr + tu, lo, hi, H);
+          g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+          g.fillText("home " + String(r.key).split(" ")[0].replace("#", "♯").replace(/b$/, "♭"), 8, y - 4);
+        }
+        g.restore();
+      }
+      // phrase ticks along the top edge
+      if (Array.isArray(res.phrases)) {
+        g.fillStyle = col.voc;
+        for (const ph of res.phrases) {
+          const x = laneX(ph.t, s.t, W, NOW, WIN);
+          if (x >= -2 && x <= W + 2) g.fillRect(x, 0, 1.5, 8);
+        }
+      }
+      // flowing harmony ribbon
+      if (flow && flowChk.checked && Array.isArray(flow.pitch)) {
+        g.strokeStyle = col.flow; g.lineWidth = 2.5; g.globalAlpha = 0.7; g.beginPath();
+        let pen = false;
+        const i0 = Math.max(0, Math.floor(((s.t - WIN * NOW) - (flow.t || 0)) * flow.fps));
+        const i1 = Math.min(flow.pitch.length - 1, Math.ceil(((s.t + WIN * (1 - NOW)) - (flow.t || 0)) * flow.fps));
+        for (let i = i0; i <= i1; i++) {
+          const v = flow.pitch[i];
+          if (v == null || !Number.isFinite(v)) { pen = false; continue; }
+          const x = laneX((flow.t || 0) + i / flow.fps, s.t, W, NOW, WIN);
+          const y = laneY(Math.min(hi, Math.max(lo, v + s.tr + tu)), lo, hi, H);
+          if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
+        }
+        g.stroke(); g.globalAlpha = 1;
+      }
+      const nh = Math.max(6, Math.min(16, ((H - 16) / (hi - lo)) * 0.7));
       s.model.notes.forEach((n) => {
         const x = laneX(n.t, s.t, W, NOW, WIN), w = Math.max(3, (n.d / WIN) * W);
         if (x + w < 0 || x > W) return;
-        g.fillStyle = s.t >= n.t && s.t < n.t + n.d ? "#f5a623" : "#4a90d9";
+        const active = s.t >= n.t && s.t < n.t + n.d;
+        g.fillStyle = col.mel;
+        g.globalAlpha = active ? 1 : 0.5;
         g.beginPath();
         const y = laneY(n.p, lo, hi, H) - nh / 2;
-        if (g.roundRect) g.roundRect(x, y, w, nh, 3); else g.rect(x, y, w, nh);
+        if (g.roundRect) g.roundRect(x, y, w, nh, nh / 2); else g.rect(x, y, w, nh);
         g.fill();
+        if (active) { g.strokeStyle = col.ink; g.lineWidth = 1.5; g.stroke(); }
       });
+      g.globalAlpha = 1;
+      // continuous target vocal line (emerald)
+      if (res.vocal_line && Array.isArray(res.vocal_line.pitch)) {
+        const vl = res.vocal_line;
+        g.strokeStyle = col.voc; g.lineWidth = 2.6; g.lineJoin = "round"; g.beginPath();
+        let pen = false, prev = null;
+        const i0 = Math.max(0, Math.floor(((s.t - WIN * NOW) - (vl.t || 0)) * vl.fps));
+        const i1 = Math.min(vl.pitch.length - 1, Math.ceil(((s.t + WIN * (1 - NOW)) - (vl.t || 0)) * vl.fps));
+        for (let i = i0; i <= i1; i++) {
+          const v = vl.pitch[i];
+          if (v == null || !Number.isFinite(v) || (prev != null && Math.abs(v - prev) > 3)) { pen = false; prev = v; continue; }
+          prev = v;
+          const x = laneX((vl.t || 0) + i / vl.fps, s.t, W, NOW, WIN);
+          const y = laneY(Math.min(hi, Math.max(lo, v + s.tr)), lo, hi, H);
+          if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
+        }
+        g.stroke();
+      }
       // live mic line: a visual guide only, no grading
-      g.strokeStyle = "#e0457b"; g.lineWidth = 2.5; g.lineJoin = "round"; g.beginPath();
+      g.strokeStyle = col.ink; g.lineWidth = 3; g.lineJoin = "round"; g.beginPath();
       let pen = false;
       for (const h of s.micHist) {
         if (h.m == null || h.t < s.t - WIN * NOW || h.t > s.t + 0.05) { pen = false; continue; }
@@ -347,7 +428,7 @@
         if (pen) g.lineTo(x, y); else { g.moveTo(x, y); pen = true; }
       }
       g.stroke();
-      g.strokeStyle = "rgba(127,127,127,.8)"; g.lineWidth = 1.5;
+      g.strokeStyle = col.now; g.lineWidth = 2;
       g.beginPath(); g.moveTo(W * NOW, 0); g.lineTo(W * NOW, H); g.stroke();
     }
 
@@ -370,16 +451,15 @@
       if (key !== shownKey) {
         shownKey = key; lyA = a; lyric.textContent = ""; wordEls = [];
         for (let i = a; i < b; i++) {
-          const span = el("span"); span.style.cssText = "display:inline-flex;flex-direction:column;align-items:center";
+          const span = el("span", { className: "sa-word" });
           span.appendChild(el("span", { textContent: w[i].w }));
-          if (w[i].roman) { const rm = el("small", { textContent: w[i].roman }); rm.style.opacity = ".7"; span.appendChild(rm); }
+          if (w[i].roman) span.appendChild(el("small", { textContent: w[i].roman }));
           lyric.appendChild(span); wordEls[i - a] = span;
         }
       }
       wordEls.forEach((e, k) => {
-        const on = lyA + k === wi;
-        e.style.color = on ? "#f5a623" : ""; e.style.fontWeight = on ? "700" : "400";
-        e.style.opacity = lyA + k < wi ? ".55" : "1";
+        e.classList.toggle("now", lyA + k === wi);
+        e.classList.toggle("sung", lyA + k < wi);
       });
     }
 
@@ -407,15 +487,17 @@
     // ---- wiring
     playBtn.onclick = () => (s.playing ? stop() : start());
     seek.oninput = () => seekTo(+seek.value);
-    loopSel.onchange = () => {
-      s.loop = +loopSel.value;
-      const lr = loopRange(); if (lr && (s.t < lr[0] || s.t >= lr[1])) seekTo(lr[0]);
-    };
-    speedSel.onchange = () => {
-      s.speed = +speedSel.value;
-      s.stems.forEach((m) => { m.el.playbackRate = s.speed; m.el.preservesPitch = true; });
+    function setLoop(range) {
+      s.loop = range || null;
+      if (s.loop && (s.t < s.loop[0] || s.t >= s.loop[1])) seekTo(s.loop[0]);
+    }
+    function setSpeed(v) {
       if (s.ctx) { s.clockT = s.t; s.clockWall = s.ctx.currentTime; }
-    };
+      s.speed = v;
+      s.stems.forEach((m) => { m.el.playbackRate = v; m.el.preservesPitch = true; });
+    }
+    loopSel.onchange = () => { const x = sections[+loopSel.value]; setLoop(x && [x.t, x.t + x.d]); };
+    speedSel.onchange = () => setSpeed(+speedSel.value);
     trSel.onchange = () => setTranspose(+trSel.value);
     guideVol.oninput = () => {
       s.guide = +guideVol.value;
@@ -436,7 +518,7 @@
     };
 
     s.raf = requestAnimationFrame(tick);
-    return { destroy };
+    return { play: start, stop, seek: seekTo, setLoop, setSpeed, time: () => s.t, playing: () => s.playing, destroy };
   }
 
   globalThis.SingAlong = {

@@ -404,6 +404,6 @@
 
   globalThis.SongCore = {
     normalizeResult, roman, transposeChord, transposeKey, scaleDegree, bars, chordAt, estimateKey,
-    leftHand, arrangement, toMidi, toMultitrackMidi, singAlongModel, applyOverrides, parseChord,
+    leftHand, arrangement, toMidi, toMultitrackMidi, singAlongModel, applyOverrides, parseChord, chordTones,
   };
 })();
