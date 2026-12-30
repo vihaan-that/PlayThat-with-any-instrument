@@ -211,8 +211,10 @@ body.no-song .pick { margin-left: auto; }
 .part button:focus-visible { outline-offset: -2px; }
 @container (max-width: 110px) { .part .jump small { display: none; } }
 @container (max-width: 64px) { .part .again { display: none; } }
-.audition { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0 0; }
-.audition label { margin-left: 10px; }
+.audition > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0 0; }
+.audition > div > span { min-width: 8.5em; }
+.audition > label { display: inline-block; margin-top: 12px; }
+.audition > label[hidden] { display: none; }
 #mediaNote { font-size: 13px; margin-top: 8px; }
 #mediaNote:empty { display: none; }
 #v-listen .cols > .block:first-child { position: sticky; top: var(--top); max-height: calc(100dvh - var(--top) - 64px); overflow-y: auto; }
