@@ -33,24 +33,36 @@ Deno.test("keyAction: the letters belong to the on-screen keyboard while practis
   for (const k of ["k", "z"]) assertEquals(P.keyAction(k, { song: true, view: "play", piano: true }), null);
 });
 
-Deno.test("auditionPlan uses separated stems when there are some", () => {
-  const stems = ["vocals", "bass", "drums", "other"], layers = ["melody", "bass"];
-  assertEquals(P.auditionPlan("song", false, stems, layers, true), { media: 1, gains: null, notes: [], flow: false });
-  assertEquals(P.auditionPlan("vocals", false, stems, layers, true).gains, { vocals: 1 });
-  const along = P.auditionPlan("bass", true, stems, layers, true);
-  assertEquals([along.media, Object.keys(along.gains)], [0.3, ["bass"]]);
-  assertEquals(along.media + along.gains.bass, 1);
-  assertEquals(P.auditionPlan("rest", false, stems, layers, true).gains, { bass: 1, drums: 1, other: 1 });
+const STEMS = ["vocals", "bass", "drums", "other"], LAYERS = ["melody", "bass"];
+const plan = (on, along, stems, media) => P.hearPlan(new Set(on), along, stems, LAYERS, media);
+
+Deno.test("hearPlan: every part on is the recording itself, one part off is the separated ones that are left", () => {
+  const all = P.songKeys(STEMS, LAYERS, true);
+  assertEquals(plan(all, false, STEMS, true), { media: 1, gains: null, notes: [], flow: false });
+  assertEquals(plan(all.filter((k) => k !== "stem:vocals"), false, STEMS, true).gains, { bass: 1, drums: 1, other: 1 });
+  assertEquals(plan([], false, STEMS, true), { media: 0, gains: {}, notes: [], flow: false });
 });
 
-Deno.test("auditionPlan falls back to the written notes, so no choice is silent", () => {
-  const layers = ["melody", "bass", "acoustic_guitar"];
-  assertEquals(P.auditionPlan("song", false, [], layers, false).notes.length, 3);
-  assertEquals(P.auditionPlan("bass", false, [], layers, true), { media: 0, gains: null, notes: [["bass", 1]], flow: false });
-  assertEquals(P.auditionPlan("bass", true, [], layers, true).media, 0.45);
-  assertEquals(P.auditionPlan("vocals", true, [], layers, false).notes, [["melody", 1], ["bass", 0.3], ["acoustic_guitar", 0.3]]);
-  assertEquals(P.auditionPlan("flow", false, [], layers, true), { media: 0, gains: null, notes: [], flow: true });
-  assertEquals(P.auditionPlan("flow", true, [], layers, true).media, 1);
+Deno.test("hearPlan: parts mix freely, real sound with written notes and the flow guide", () => {
+  assertEquals(plan(["stem:vocals", "notes:bass", "chords", "flow"], false, STEMS, true),
+    { media: 0, gains: { vocals: 1 }, notes: [["bass", 1]], flow: true });
+  const along = plan(["stem:bass"], true, STEMS, true);
+  assertEquals([along.media, Object.keys(along.gains)], [0.3, ["bass"]]);
+  assertEquals(along.media + along.gains.bass, 1);
+});
+
+Deno.test("hearPlan without separated parts, and without a recording", () => {
+  assertEquals(plan(["song", "notes:melody"], false, [], true), { media: 1, gains: null, notes: [["melody", 1]], flow: false });
+  assertEquals(plan(["notes:melody"], true, [], true).media, 0.3);
+  assertEquals(plan(P.songKeys([], LAYERS, false), false, [], false), { media: 0, gains: null, notes: [["melody", 1], ["bass", 1]], flow: false });
+  assertEquals(plan(["notes:melody"], true, [], false).notes, [["melody", 1], ["bass", 0.3]]);
+});
+
+Deno.test("Vocals + chords is the real voice whenever the song has one", () => {
+  const pick = (stems, media) => P.quickPicks(stems, LAYERS, media, true).find(([label]) => label.startsWith("Vocals"));
+  assertEquals(pick(STEMS, true), ["Vocals + chords", ["stem:vocals", "chords"]]);
+  assertEquals(pick([], true), ["Vocals + chords (notes)", ["notes:melody", "chords"]]);
+  assertEquals(P.quickPicks(STEMS, LAYERS, true, false).map(([label]) => label), ["Whole song", "All off"]);   // no chords found
 });
 
 Deno.test("factChips says 'probably' when unsure and drops it once the user decides", () => {

@@ -65,6 +65,23 @@ def test_lyrics_endpoint_needs_a_vocals_stem(serve, tmp_path):
     assert serve.lyrics_job("j1", "la la")[0] == 409
 
 
+def test_prebuilt_songs_carry_their_separated_parts(serve, tmp_path, monkeypatch):
+    import json
+    monkeypatch.setattr(serve, "ROOT", tmp_path)
+    work = tmp_path / "jobs" / "lines-full" / "work"
+    sep = work / "0" / "sep" / "htdemucs_6s" / "mix"
+    sep.mkdir(parents=True)
+    for name in ("vocals", "bass", "vocals_padded"):
+        (sep / f"{name}.wav").write_bytes(b"")
+    for i in (0, 1):   # song 1 was never separated
+        (work / f"{i}.five.json").write_text(json.dumps([{"t": f"Song {i}", "i": f"n{i}"}]))
+    serve.load_lines_full_jobs()
+    job = serve.JOBS["f00000000000"]
+    assert set(job["result"]["stems"]) == {"vocals", "bass"}
+    assert serve.job_vocals(job) == (sep / "vocals.wav").resolve()   # so its lyrics can be lined up too
+    assert serve.JOBS["f00000000001"]["result"]["stems"] == {}
+
+
 def test_parse_range(serve):
     pr = serve.parse_range
     assert pr(None, 100) is None and pr("items=1-2", 100) is None and pr("bytes=-", 100) is None
@@ -88,7 +105,7 @@ def test_glow_endpoint_errors_and_cache(serve, tmp_path):
     assert code == 200 and data == fake_png
 
 
-def test_static_files_answer_range_requests(serve, tmp_path):
+def test_static_files_answer_range_requests(serve, tmp_path, monkeypatch):
     import threading
     import urllib.error
     import urllib.request
@@ -104,6 +121,12 @@ def test_static_files_answer_range_requests(serve, tmp_path):
         assert r.status == 206 and r.read() == bytes(range(10, 20))
         assert r.headers["Content-Range"] == "bytes 10-19/1024"
         assert urllib.request.urlopen(url).read() == f.read_bytes()   # no Range: the whole file
+        # "from here on" is answered a piece at a time, so six stems never hold all of a browser's connections
+        monkeypatch.setattr(serve, "RANGE_PIECE", 100)
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=1000-"}))
+        assert r.read() == f.read_bytes()[1000:]
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=20-"}))
+        assert r.status == 206 and r.headers["Content-Range"] == "bytes 20-119/1024" and len(r.read()) == 100
         try:
             urllib.request.urlopen(urllib.request.Request(url, headers={"Range": "bytes=5000-"}))
             raise AssertionError("expected 416")

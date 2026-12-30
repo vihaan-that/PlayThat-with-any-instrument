@@ -234,7 +234,8 @@ def load_lines_full_jobs():
                 **({"lead": {"label": "Lead line where nobody sings", "notes": lead_notes}} if lead_notes else {}),
                 "bass": {"label": "Bass line" if has_bass else "Lowest voice (no bass player)", "drum": drum, "notes": bass_notes},
             },
-            "stems": {},
+            "stems": {p.stem: "/" + p.relative_to(ROOT).as_posix() for p in sorted((base / "work" / stem / "sep").rglob("*.wav"))
+                      if not p.stem.endswith("_padded")},
             "media": f"/lines-full/{tag}_s.m4a",
             "glow_voc": f"/lines-full/{tag}v.png",
             "glow_rest": f"/lines-full/{tag}.png",
@@ -281,13 +282,6 @@ def control_job(job_id: str, action: str) -> tuple[int, dict]:
     else:
         return 400, {"error": "action must be pause, resume or cancel"}
     return 200, {k: job.get(k) for k in PUBLIC}
-
-
-def clean_old_jobs(days=3):
-    if JOBS_DIR.exists():
-        for d in JOBS_DIR.iterdir():
-            if d.is_dir() and time.time() - d.stat().st_mtime > days * 86400:
-                shutil.rmtree(d, ignore_errors=True)
 
 
 # ---------------------------------------------------------------------- DAW export
@@ -449,6 +443,9 @@ class _Limited(io.RawIOBase):
         super().close()
 
 
+RANGE_PIECE = 2 << 20  # about 12 s of a wav stem. A whole file would hold one of the browser's 6 connections while it plays
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT), **kw)
@@ -470,6 +467,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return None
         start, end = span
+        if rng.strip().endswith("-"):   # "from here on": the browser asks again for the rest when it needs it
+            end = min(end, start + RANGE_PIECE - 1)
         f = open(path, "rb")
         f.seek(start)
         self.send_response(206)
@@ -653,8 +652,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    if os.environ.get("PLAYTHAT_NO_CLEAN") != "1":
-        clean_old_jobs()
     load_saved_jobs()
     LINES_FULL_DIR = load_lines_full_jobs()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)

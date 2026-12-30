@@ -44,20 +44,28 @@ function matchNote(m, all, got, anyOctave) {
   return same.find(p => !got.has(p)) ?? same[0];
 }
 
-const partOf = name => name === 'melody' || /vocal|voice/i.test(name) ? 'vocals' : /bass/i.test(name) ? 'bass' : 'rest';
-// What sounds for a listening choice. stems/layers = names that exist; media = there is a recording.
+// What can sound, by key: 'song' = the recording, 'stem:x' = a separated part of it, 'notes:x' = a written layer on the
+// synth, 'chords' and 'flow' = the app's own backing. songKeys = the ones that make up the whole song.
+const songKeys = (stems, layers, media) => media ? (stems.length ? stems.map(s => 'stem:' + s) : ['song']) : layers.map(k => 'notes:' + k);
+
+// What sounds with the keys in `on` switched on; along = the parts that are off play quietly underneath.
 // -> {media: volume of the recording, gains: {stem: 0..1} | null, notes: [[layer, gain]] for the synth, flow}
-function auditionPlan(pick, along, stems, layers, media) {
-  const whole = media ? { media: 1, gains: null, notes: [], flow: false } : { media: 0, gains: null, notes: layers.map(k => [k, 1]), flow: false };
-  if (pick === 'song') return whole;
-  if (pick === 'flow') return along ? { ...whole, flow: true } : { media: 0, gains: null, notes: [], flow: true };
-  const hit = name => pick === 'rest' ? partOf(name) !== 'vocals' : partOf(name) === pick;
-  const under = along ? 0.3 : 0;
-  // "along" is the recording turned down under the chosen stem, not every stem at once: a browser opens 6 connections to a server
-  if (media && stems.some(hit)) return { media: under, gains: Object.fromEntries(stems.filter(hit).map(s => [s, 1 - under])), notes: [], flow: false };
-  const notes = layers.filter(hit).map(k => [k, 1]);
-  return media ? { media: along ? 0.45 : 0, gains: null, notes, flow: false }
-    : { media: 0, gains: null, notes: along ? notes.concat(layers.filter(k => !hit(k)).map(k => [k, under])) : notes, flow: false };
+function hearPlan(on, along, stems, layers, media) {
+  const under = along ? 0.3 : 0, whole = songKeys(stems, layers, media).every(k => on.has(k));
+  return {
+    // the recording stands in for "all parts on" and for "along": a browser opens only 6 connections to a server
+    media: !media ? 0 : whole ? 1 : under,
+    gains: media && stems.length && !whole ? Object.fromEntries(stems.filter(s => on.has('stem:' + s)).map(s => [s, 1 - under])) : null,
+    notes: layers.map(k => [k, on.has('notes:' + k) ? 1 : media ? 0 : under]).filter(([, gain]) => gain),
+    flow: on.has('flow'),
+  };
+}
+
+// The one-click mixes: [label, keys]
+function quickPicks(stems, layers, media, hasChords) {
+  const real = media && stems.includes('vocals'), voice = real ? 'stem:vocals' : layers.includes('melody') ? 'notes:melody' : null;
+  return [['Whole song', songKeys(stems, layers, media)],
+    ...(hasChords && voice ? [['Vocals + chords' + (real ? '' : ' (notes)'), [voice, 'chords']]] : []), ['All off', []]];
 }
 
 // The facts in the top bar. soft = the app is not sure of it, mine = the user set it.
@@ -83,7 +91,7 @@ function factChips(v) {
   return out;
 }
 
-// The chords as quiet notes: the bass note at C2 and the chord from C3, for "Vocals + chords".
+// The chords as quiet notes: the bass note at C2 and the chord from C3.
 function chordBed(chords) {
   return (chords || []).flatMap(c => {
     const x = globalThis.SongCore.chordTones(c.name);
@@ -91,7 +99,7 @@ function chordBed(chords) {
   });
 }
 
-globalThis.PlayThat = { _pure: { chordBed, clock, pretty, parseMeterLabel, keyAction, matchNote, partOf, auditionPlan, factChips } };
+globalThis.PlayThat = { _pure: { chordBed, clock, pretty, parseMeterLabel, keyAction, matchNote, songKeys, hearPlan, quickPicks, factChips } };
 if (typeof document === 'undefined') return;   // under test: the helpers are all there is
 
 const $ = id => document.getElementById(id);
@@ -588,7 +596,7 @@ $('micBtn').onclick = async () => {
 const SC = SongCore;
 const App = {
   base: null, ov: {}, view: null, name: '', jobId: null, start: 0, quick: false, open: 0,
-  tab: 'home', lab: 'path', pick: 'song', along: false, over: false, soloed: null,
+  tab: 'home', lab: 'path', hear: null, along: false, soloed: null,   // hear = the keys switched on, null = the whole song
   dirty: {}, lesson: null, spectral: null, lastArr: null, library: [], libCache: {}, tlMounted: false,
   mute: new Set(), solo: new Set(), ragas: null,
 };
@@ -692,22 +700,24 @@ const T = {
   },
   syncStems(force) {
     const g = T.sing ? {} : T.gains || {}, on = T.playing(), t = Math.max(0, T.time() - App.start);
+    // keep only what sounds: each loaded stem holds one of the browser's 6 connections to the server
+    for (const name of Object.keys(T.stems)) if (!(g[name] > 0)) T.freeStem(name);
     for (const [name, level] of Object.entries(g)) {
-      if ((!on || level <= 0) && !T.stems[name]) continue;   // load only what sounds: a browser opens 6 connections to a server
+      if (level <= 0 || (!on && !T.stems[name])) continue;
       const s = T.stem(name); if (!s) continue;
       s.gain.gain.value = level;
-      if (level <= 0) { s.el.pause(); continue; }
       if (force || Math.abs(s.el.currentTime - t) > 0.08) { try { s.el.currentTime = t; } catch (e) { /* loading */ } }
       s.el.playbackRate = T.rate;
       if (on && s.el.paused) s.el.play().catch(() => {});
       if (!on && !s.el.paused) s.el.pause();
     }
-    for (const [n, s] of Object.entries(T.stems)) if (!(n in g) && !s.el.paused) s.el.pause();
   },
-  dropStems() {   // removing the source also frees its connection
-    for (const s of Object.values(T.stems)) { s.el.pause(); s.el.removeAttribute('src'); s.el.load(); }
-    T.stems = {};
+  freeStem(name) {   // removing the source also frees its connection
+    const s = T.stems[name];
+    s.el.pause(); s.el.removeAttribute('src'); s.el.load(); s.gain.disconnect();
+    delete T.stems[name];
   },
+  dropStems() { Object.keys(T.stems).forEach(T.freeStem); },
   reset() {
     T.pause(); T.sing = null; T.dropStems(); T.gains = null; T.loop = null; T.loopAt = -1; T.stopAt = null;
     media.removeAttribute('src'); media.load();
@@ -752,7 +762,7 @@ media.addEventListener('loadedmetadata', () => {
 });
 media.addEventListener('error', () => {
   if (!T.hasMedia || !media.getAttribute('src')) return;
-  T.at = T.lastT > 0 ? T.lastT : 0; T.hasMedia = false; T.running = false; $('videoBtn').hidden = true; showVideo(false);
+  T.at = T.lastT > 0 ? T.lastT : 0; T.hasMedia = false; T.running = false; App.hear = null; $('videoBtn').hidden = true; showVideo(false);
   applySound(); renderAudition();
   $('mediaNote').textContent = 'This browser cannot play the recording, so you hear the written notes instead.';
 });
@@ -781,46 +791,69 @@ $('videoClose').onclick = () => { showVideo(false); $('videoBtn').focus(); };
 // layers worth playing as notes: not the drums, nor the made-up arrangement and chord tracks
 const soundLayers = () => Object.keys((App.view || {}).layers || {}).filter(k => !/drum|perc|arrangement|chords/i.test(k) && App.view.layers[k].notes.length);
 const stemNames = () => T.hasMedia ? Object.keys((App.view || {}).stems || {}) : [];
-const planFor = pick => auditionPlan(pick, App.along, stemNames(), soundLayers(), T.hasMedia);
+const wholeSong = () => new Set(songKeys(stemNames(), soundLayers(), T.hasMedia));
+const heard = () => App.hear || wholeSong();
+const planFor = (on, along) => hearPlan(on, along, stemNames(), soundLayers(), T.hasMedia);
+const chordNotes = () => chordBed(SpectralView._pure.chordListForView(App.view, 'combined'));
 function applySound() {
   if (!App.view) return;
   let p;
   if (App.tab === 'studio') p = mixPlan();
-  else if (App.tab !== 'listen') p = planFor('song');
+  else if (App.tab !== 'listen') p = planFor(wholeSong());
   else if (App.soloed) {
     const n = App.soloed;
     p = stemNames().includes(n) ? { media: 0, gains: { [n]: 1 }, notes: [], flow: false }
       : { media: 0, gains: null, notes: soundLayers().filter(k => LessonUI._pure.stemOf(k, {}) === n).map(k => [k, 1]), flow: false };
-  } else p = planFor(App.pick === 'chords' ? 'vocals' : App.pick);
-  const bed = App.tab === 'listen' && !App.soloed && App.pick === 'chords'
-    ? chordBed(SpectralView._pure.chordListForView(App.view, 'combined')).map(n => ({ ...n, gain: 0.6 })) : [];
-  media.muted = p.media === 0; media.volume = bed.length && p.media ? 0.7 : p.media || 1;
+  } else p = planFor(heard(), App.along);
+  const bed = App.tab === 'listen' && !App.soloed && heard().has('chords')
+    ? chordNotes().map(n => ({ ...n, gain: 0.6 })) : [];
+  media.muted = p.media === 0; media.volume = p.media === 1 && (bed.length || p.notes.length) ? 0.7 : p.media || 1;
   T.gains = p.gains;
   LayerSynth.cut();
   LayerSynth.notes = sounding(bed.concat(p.notes.flatMap(([k, gain]) => {
     const l = App.view.layers[k], down = k === 'melody' ? 12 * (+l.octave || 0) : 0;
     return l.notes.map(n => ({ ...n, p: n.p - down, gain }));
   })));
-  if (App.spectral) App.spectral.setFlow(App.tab === 'listen' && (p.flow || App.over));
+  if (App.spectral) App.spectral.setFlow(App.tab === 'listen' && p.flow);
   T.syncStems(true);
 }
-function setPick(pick) {
-  App.pick = pick; App.over = false; App.soloed = null;
-  applySound(); renderAudition();
-  if (!T.playing()) T.play();
+function hearPart(key, on) {
+  App.hear = new Set(heard()); App.soloed = null;
+  if (on) App.hear.add(key); else App.hear.delete(key);
+  applySound(); markAudition();
 }
+const STEM_NAMES = { vocals: 'Vocals', bass: 'Bass', drums: 'Drums', guitar: 'Guitar', piano: 'Piano', other: 'Other instruments' };
+const quickNow = () => quickPicks(stemNames(), soundLayers(), T.hasMedia, chordNotes().length > 0);
 function renderAudition() {
-  const real = stemNames(), written = name => real.some(s => partOf(s) === name) ? '' : ' (notes)';
-  const picks = [['song', T.hasMedia ? 'Song' : 'All parts (notes)'], ['vocals', 'Vocals' + written('vocals')], ['chords', 'Vocals + chords' + written('vocals')], ['bass', 'Bass' + written('bass')],
-    ['rest', 'Instruments' + (real.some(s => partOf(s) !== 'vocals') ? '' : ' (notes)')], ['flow', 'Flow guide']]
-    .filter(([k]) => k === 'song' || (k === 'flow' ? SpectralView._pure.hasFlow(App.view)
-      : k === 'chords' ? chordBed(SpectralView._pure.chordListForView(App.view, 'combined')).length && (p => p.gains || p.notes.length)(planFor('vocals'))
-      : (p => p.gains || p.notes.length)(planFor(k))));
-  if (!picks.some(([k]) => k === App.pick)) App.pick = 'song';
-  $('audition').innerHTML = `<span class="muted">Hear</span>` + picks.map(([k, label]) => `<button class="btn" type="button" data-pick="${k}" aria-pressed="${k === App.pick}">${label}</button>`).join('') +
-    (['song', 'chords'].includes(App.pick) ? '' : `<label><input type="checkbox" id="along"${App.along ? ' checked' : ''}> Play along with the song</label>`);
+  if (!App.view) { $('audition').innerHTML = ''; return; }
+  const stems = stemNames(), order = Object.keys(STEM_NAMES).filter(s => stems.includes(s));
+  const row = (label, buttons) => buttons.length ? `<div role="group" aria-label="${label}"><span class="muted">${label}</span>${buttons.join('')}</div>` : '';
+  const part = ([key, label]) => `<button class="btn" type="button" data-part="${esc(key)}">${esc(label)}</button>`;
+  $('audition').innerHTML = row('Hear', quickNow().map(([label], i) => `<button class="btn" type="button" data-quick="${i}">${label}</button>`)) +
+    row('Real sound', (!T.hasMedia ? [] : order.length ? order.map(s => ['stem:' + s, STEM_NAMES[s]]) : [['song', 'Recording']]).map(part)) +
+    row('Played by the app', [...(chordNotes().length ? [['chords', 'Chords']] : []), ...(SpectralView._pure.hasFlow(App.view) ? [['flow', 'Flow guide']] : []),
+      ...soundLayers().map(k => ['notes:' + k, App.view.layers[k].label || k])].map(part)) +
+    `<label id="alongLbl"><input type="checkbox" id="along"> Play the parts that are off quietly underneath</label>`;
+  markAudition();
 }
-$('audition').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) setPick(b.dataset.pick); };
+function markAudition() {   // in place, so a button keeps the keyboard focus while you switch it on and off
+  const on = heard(), quick = quickNow();
+  for (const b of $('audition').querySelectorAll('[data-part]')) press2(b, on.has(b.dataset.part));
+  for (const b of $('audition').querySelectorAll('[data-quick]')) {
+    const keys = (quick[b.dataset.quick] || [])[1];
+    press2(b, keys && keys.length === on.size && keys.every(k => on.has(k)));
+  }
+  $('along').checked = App.along; $('alongLbl').hidden = [...wholeSong()].every(k => on.has(k));
+}
+$('audition').onclick = e => {
+  const part = e.target.closest('[data-part]'), quick = e.target.closest('[data-quick]');
+  if (part) hearPart(part.dataset.part, part.getAttribute('aria-pressed') !== 'true');
+  if (!quick) return;
+  const keys = quickNow()[quick.dataset.quick][1];
+  App.hear = new Set(keys); App.soloed = null;
+  applySound(); markAudition();
+  if (keys.length && !T.playing()) T.play();
+};
 $('audition').onchange = e => { if (e.target.id === 'along') { App.along = e.target.checked; applySound(); } };
 
 // ---------- the parts of the song ----------
@@ -872,7 +905,7 @@ function closeSong() {
   Synth.stop(); Song.stopPlay(); T.reset();
   $('tlCover').checked = false; $('songPractice').hidden = true;
   Practice.sec = -1; Song.notes = []; Song.steps = []; Song.sections = []; Song.raw = null; Song.sel = 0;
-  Object.assign(App, { base: null, view: null, quick: false, lastArr: null, mute: new Set(), solo: new Set(), pick: 'song', along: false, over: false, soloed: null, jobId: null, start: 0 });
+  Object.assign(App, { base: null, view: null, quick: false, lastArr: null, mute: new Set(), solo: new Set(), hear: null, along: false, soloed: null, jobId: null, start: 0 });
 }
 // the in-browser engine has notes only: just the step-by-step practice
 function showQuick(name, url) {
@@ -950,9 +983,7 @@ function renderSpectral() {
     glowInstUrl: id && ONLINE ? (App.view.glow_rest || glow('rest')) : null,
     onSeek: t => T.play(t),
     onFlow: on => {
-      App.over = on;
-      if (!on && App.pick === 'flow') { App.pick = 'song'; renderAudition(); }
-      applySound();
+      hearPart('flow', on);
       if (on && !T.playing()) T.play();
     } };
   try {
@@ -1053,7 +1084,7 @@ function setCover(key, value) {
 // ---------- Studio: timeline, song facts, export ----------
 // what mute and solo leave sounding: the stems when the song was separated, otherwise the written notes
 function mixPlan() {
-  const whole = planFor('song'), audible = k => App.solo.size ? App.solo.has(k) : !App.mute.has(k);
+  const whole = planFor(wholeSong()), audible = k => App.solo.size ? App.solo.has(k) : !App.mute.has(k);
   if (!App.mute.size && !App.solo.size) return whole;
   const stems = stemNames(), layers = Object.keys(App.view.layers || {});
   if (!stems.length) return { media: 0, gains: null, notes: soundLayers().filter(audible).map(k => [k, 1]), flow: false };
@@ -1809,7 +1840,7 @@ function go(tab) {
   if (was === 'sing' && tab !== 'sing') leaveSing();
   if (was === 'play' && tab !== 'play') Song.stopPlay();
   if (was === 'lab' && tab !== 'lab') buildPiano(48, 84);
-  App.tab = tab; App.over = false; App.soloed = null;
+  App.tab = tab; App.soloed = null;
   document.body.classList.toggle('no-song', !hasSong());
   $('transport').hidden = !hasSong();
   document.querySelectorAll('.view').forEach(v => { v.hidden = v.id !== 'v-' + tab; });
@@ -1874,7 +1905,11 @@ function noEngine(why) { const s = $('trEngine'); s.value = 'quick'; s.options[0
 go('home');
 try {   // the last song you had open
   const saved = JSON.parse(localStorage.getItem('pianoCoachSong') || 'null');
-  if (saved && saved.result) openSong(saved.result, { name: saved.name, id: saved.id, start: saved.start });
+  if (saved && saved.result) {
+    const reopen = job => { if (!hasSong()) openSong((job && job.result) || saved.result, { name: saved.name, id: saved.id, start: saved.start }); };
+    // the server's copy may know more by now than the one kept here
+    if (saved.id && ONLINE) fetch('/api/job?id=' + saved.id).then(r => r.json()).then(reopen, () => reopen()); else reopen();
+  }
   else if (saved && saved.notes && saved.notes.length) { showQuick(saved.name); Song.notes = saved.notes; Song.quickControls(); setDuration(); Song.analyze(); go('play'); }
 } catch (e) { console.warn('could not restore the last song', e); }
 renderSwitcher();
